@@ -2,6 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ApiBaseService } from './api-base.service';
+import { AuthService } from './auth.service';
 
 export interface ChatGroupDto {
   id: number;
@@ -113,7 +114,7 @@ export class ChatService implements OnDestroy {
   private pausedMessageCallback: ((msgs: any[]) => void) | null = null;
   private readonly visibilityHandler = () => this.onVisibilityChange();
 
-  constructor(private http: HttpClient, private apiBase: ApiBaseService) {
+  constructor(private http: HttpClient, private apiBase: ApiBaseService, private authService: AuthService) {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.visibilityHandler);
     }
@@ -283,9 +284,14 @@ export class ChatService implements OnDestroy {
       if (!g.lastMessageTime) return;
 
       const lastMsgTime = g.lastMessageTime; // ISO-8601 string
+      const lastMsg = g.lastMessage || '';
+      const colonIdx = lastMsg.indexOf(': ');
+      const senderName = colonIdx >= 0 ? lastMsg.slice(0, colonIdx) : '';
+      const content = colonIdx >= 0 ? lastMsg.slice(colonIdx + 2) : lastMsg;
+      const ownMessage = !!senderName && senderName === this.authService.getCurrentUser()?.username;
 
       // Auto-mark current active group as read (user is looking at it)
-      if (g.id === this.currentPollGroupId) {
+      if (g.id === this.currentPollGroupId || ownMessage) {
         localStorage.setItem(`chat_seen_${g.id}`, lastMsgTime);
       }
 
@@ -294,13 +300,9 @@ export class ChatService implements OnDestroy {
       if (isUnread) unread++;
 
       // Detect new message since last poll (only for non-active groups)
-      if (this.globalPollInitialized && g.id !== this.currentPollGroupId) {
+      if (this.globalPollInitialized && g.id !== this.currentPollGroupId && !ownMessage) {
         const prevTime = this.lastKnownGroupTimes.get(g.id);
         if (prevTime && lastMsgTime > prevTime) {
-          const lastMsg    = g.lastMessage || '';
-          const colonIdx   = lastMsg.indexOf(': ');
-          const senderName = colonIdx >= 0 ? lastMsg.slice(0, colonIdx) : '';
-          const content    = colonIdx >= 0 ? lastMsg.slice(colonIdx + 2) : lastMsg;
           // Don't show toast notification for muted groups
           if (!this.isGroupMuted(g.id)) {
             this.newMessageAlertSubject.next({

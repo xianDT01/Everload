@@ -8,6 +8,7 @@
   color: var(--ml-text);
   position: relative;
 }
+:host-context(.ml-shell:not([data-background="solid"])) .mb-bar { background: transparent; }
 
 /* ── Left: track info ── */
 .mb-track {
@@ -647,6 +648,8 @@
 }
 
 /* ═══ Añadir a playlist (popover) ═══ */
+:host-context(.ml-shell[data-bar="top"]) .mb-eq-panel,
+:host-context(.ml-shell[data-bar="top"]) .mb-pl-menu { bottom: auto; top: calc(100% + 10px); max-height: calc(100dvh - 96px); overflow-y: auto; }
 .mb-pl-wrap { position: relative; display: inline-flex; }
 
 .mb-pl-backdrop {

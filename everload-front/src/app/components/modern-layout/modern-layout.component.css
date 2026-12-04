@@ -6,6 +6,7 @@
 }
 
 .ml-shell {
+  isolation: isolate;
   --ml-bg: var(--color-black, #0c0c0e);
   --ml-panel: color-mix(in srgb, var(--color-black, #0c0c0e) 72%, transparent);
   --ml-main: var(--color-black, #0c0c0e);
@@ -23,7 +24,7 @@
   grid-template:
     "sidebar main"   1fr
     "player  player" 68px
-    / 220px 1fr;
+    / var(--ml-nav-width, 220px) minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
   background: var(--ml-bg);
@@ -36,7 +37,7 @@
   grid-template:
     "sidebar main queue"   1fr
     "player  player player" 68px
-    / 220px 1fr 280px;
+    / var(--ml-nav-width, 220px) minmax(0, 1fr) var(--ml-queue-width, 280px);
 }
 
 /* Bar at top */
@@ -44,14 +45,14 @@
   grid-template:
     "player  player" 68px
     "sidebar main"   1fr
-    / 220px 1fr;
+    / var(--ml-nav-width, 220px) minmax(0, 1fr);
 }
 
 .ml-shell[data-bar="top"].ml-queue-open {
   grid-template:
     "player  player  player" 68px
     "sidebar main    queue"  1fr
-    / 220px 1fr 280px;
+    / var(--ml-nav-width, 220px) minmax(0, 1fr) var(--ml-queue-width, 280px);
 }
 
 .ml-shell[data-bar="top"] .ml-bottombar {
@@ -92,9 +93,35 @@
   backdrop-filter: blur(40px) saturate(180%);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
 }
-@media (max-width: 640px) {
+.ml-ambient-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: var(--ml-background-intensity, .55); background: linear-gradient(125deg, var(--ml-ambient-start, #484657), var(--ml-ambient-middle, #374c49) 50%, var(--ml-ambient-end, #413342)); }
+.ml-ambient-artwork { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(64px) saturate(.8); opacity: .65; }
+.ml-shell:not([data-background="solid"]) { --ml-main: transparent; --ml-panel: color-mix(in srgb, var(--color-black) 18%, transparent); }
+.ml-shell:not([data-background="solid"]) .ml-queue { background: color-mix(in srgb, var(--color-black) 18%, transparent); }
+.ml-shell[data-skin="ambient"] { --ml-nav-width: 164px; --ml-grid-gap: 14px; --ml-card-padding: 8px; --ml-cover-radius: 6px; }
+.ml-shell[data-skin="ambient"] .ml-sidebar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ml-shell[data-skin="compact"] { --ml-nav-width: 176px; --ml-grid-gap: 12px; --ml-card-padding: 10px; --ml-cover-radius: 3px; }
+.ml-shell[data-skin="studio"] { --ml-nav-width: 244px; --ml-grid-gap: 28px; --ml-card-padding: 20px; --ml-cover-radius: 8px; }
+.ml-shell[data-covers="small"] { --ml-cover-size: 140px; --ml-artist-size: 120px; --ml-artist-cover: 110px; --ml-home-artist: 100px; }
+.ml-shell[data-covers="large"] { --ml-cover-size: 240px; --ml-artist-size: 210px; --ml-artist-cover: 200px; --ml-home-artist: 180px; }
+.ml-shell[data-queue-side="left"].ml-queue-open {
+  grid-template: "sidebar queue main" minmax(0, 1fr) "player player player" 68px
+    / var(--ml-nav-width, 220px) var(--ml-queue-width, 280px) minmax(0, 1fr);
+}
+.ml-shell[data-bar="top"][data-queue-side="left"].ml-queue-open {
+  grid-template: "player player player" 68px "sidebar queue main" minmax(0, 1fr)
+    / var(--ml-nav-width, 220px) var(--ml-queue-width, 280px) minmax(0, 1fr);
+}
+.ml-shell[data-queue-side="left"] .ml-queue { border-left: 0; border-right: 1px solid var(--ml-border); }
+@media (max-width: 1100px) {
+  .ml-shell { --ml-nav-width: 176px; --ml-queue-width: 240px !important; }
+}
+@media (max-width: 760px) {
+  .ml-shell:not([data-background="solid"]) .ml-queue { background: var(--color-black); }
   .ml-shell, .ml-shell.ml-queue-open { grid-template: "sidebar main" minmax(0, 1fr) "player player" 68px / 64px minmax(0, 1fr); }
   .ml-shell[data-bar="top"], .ml-shell[data-bar="top"].ml-queue-open { grid-template: "player player" 68px "sidebar main" minmax(0, 1fr) / 64px minmax(0, 1fr); }
-  .ml-queue { position: absolute; right: 0; top: 0; bottom: 68px; width: min(280px, calc(100% - 64px)); z-index: 10; background: var(--ml-bg); }
+  .ml-shell[data-queue-side="left"].ml-queue-open { grid-template: "sidebar main" minmax(0, 1fr) "player player" 68px / 64px minmax(0, 1fr); }
+  .ml-shell[data-bar="top"][data-queue-side="left"].ml-queue-open { grid-template: "player player" 68px "sidebar main" minmax(0, 1fr) / 64px minmax(0, 1fr); }
+  .ml-queue { position: absolute; right: 0; top: 0; bottom: 68px; width: min(var(--ml-queue-width, 280px), calc(100% - 64px)); z-index: 10; background: var(--ml-bg); }
+  .ml-shell[data-queue-side="left"] .ml-queue { left: 64px; right: auto; }
   .ml-shell[data-bar="top"] .ml-queue { top: 68px; bottom: 0; }
 }

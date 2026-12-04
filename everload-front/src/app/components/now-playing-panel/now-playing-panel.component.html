@@ -827,13 +827,13 @@
     </ng-container>
   </div>
 
-  <div class="np-messenger-window" data-desktop-window="messenger" *ngIf="messengerOpen && !isFullscreen && !messengerMinimized" (click)="$event.stopPropagation()" [class.is-buzzing]="messengerBuzzing" [ngStyle]="messengerWindowStyle">
-    <div class="np-msn-titlebar" (mousedown)="beginWindowDrag($event, 'messenger')">
+  <div class="np-messenger-window np-msn-directory" data-desktop-window="messenger" *ngIf="messengerOpen && !isFullscreen" [hidden]="messengerMinimized" (click)="$event.stopPropagation()" [class.is-buzzing]="messengerBuzzing" [ngStyle]="messengerWindowStyle" [style.--msn-accent]="messengerAppearance.accent">
+    <div class="np-msn-titlebar" (mousedown)="beginWindowDrag($event, 'messenger')" (dblclick)="toggleMessengerMaximize()">
       <div class="np-msn-titlecopy">
         <span class="np-msn-logo"></span>
-        <strong>MSN Messenger</strong>
+        <strong>EverLoad Messenger</strong>
       </div>
-      <div class="np-msn-winctrls" (mousedown)="$event.stopPropagation()">
+      <div class="np-msn-winctrls" (mousedown)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
         <button class="np-msn-wcbtn" (click)="minimizeWindow('messenger')" [title]="'PLAYER.MINIMIZE' | translate">_</button>
         <button class="np-msn-wcbtn np-msn-max-btn" (click)="toggleMessengerMaximize()" [title]="messengerMaximized ? ('PLAYER.RESTORE' | translate) : ('PLAYER.MAXIMIZE' | translate)">
           <span *ngIf="!messengerMaximized"></span>
@@ -841,25 +841,6 @@
         </button>
         <button class="np-msn-wcbtn close" (click)="closeMessengerWindow()">×</button>
       </div>
-    </div>
-    <div class="np-msn-menubar">
-      <span>{{ 'WINDOWS.MENU_FILE' | translate }}</span>
-      <span>{{ 'WINDOWS.MSN_MENU_CONTACTS' | translate }}</span>
-      <span>{{ 'WINDOWS.MSN_MENU_ACTIONS' | translate }}</span>
-      <span>{{ 'WINDOWS.MENU_TOOLS' | translate }}</span>
-      <span>{{ 'WINDOWS.MENU_HELP' | translate }}</span>
-    </div>
-    <div class="np-msn-toolbar">
-      <button type="button" (click)="openMessengerContacts()" [title]="'CHAT.NEW_PRIVATE_CHAT' | translate">
-        <span class="msn-tool-icon invite">+</span><span>{{ 'WINDOWS.MSN_MENU_CONTACTS' | translate }}</span>
-      </button>
-      <button type="button" (click)="openMessengerGroup()" title="{{ 'CHAT.CREATE_GROUP' | translate }}">
-        <span class="msn-tool-icon group">&#9679;</span><span>{{ 'CHAT.NEW_GROUP' | translate }}</span>
-      </button>
-      <button type="button" (click)="triggerMessengerBuzz()" [disabled]="!messengerHasActiveConversation" [title]="'WINDOWS.MSN_BUZZ_TOOLTIP' | translate">
-        <span class="msn-tool-icon buzz">!</span><span>{{ 'WINDOWS.MSN_BUZZ' | translate }}</span>
-      </button>
-      <span class="np-msn-toolbar-brand">msn</span>
     </div>
     <div class="np-msn-me">
       <div class="np-msn-me-pic">
@@ -871,14 +852,9 @@
         <span class="np-msn-me-status"><span class="np-msn-dot"></span>{{ 'WINDOWS.MSN_STATUS_AVAILABLE' | translate }}</span>
         <em>{{ messengerPersonalMessage }}</em>
       </div>
-      <button class="np-msn-buzz-btn" (click)="triggerMessengerBuzz()" [title]="'WINDOWS.MSN_BUZZ_TOOLTIP' | translate">{{ 'WINDOWS.MSN_BUZZ' | translate }}</button>
     </div>
     <div class="np-messenger-chatwrap">
-      <app-chat
-        [embedded]="true"
-        (messageSent)="playMsnMessageSent()"
-        (buzzReceived)="onMessengerBuzzReceived($event)">
-      </app-chat>
+      <app-xp-messenger-directory [active]="!messengerMinimized" (conversation)="openMessengerConversation($event)" (appearanceChange)="messengerAppearance = $event"></app-xp-messenger-directory>
     </div>
     <ng-container *ngIf="!messengerMaximized">
       <span class="np-resize-handle top-left" (mousedown)="beginWindowResize($event, 'messenger', 'left', 'top')"></span>
@@ -887,6 +863,28 @@
       <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, 'messenger', 'right', 'bottom')"></span>
     </ng-container>
   </div>
+
+  <ng-container *ngIf="!isFullscreen">
+    <section *ngFor="let conversation of messengerConversations" class="np-messenger-window np-msn-conversation" [attr.data-desktop-window]="conversation.target" [ngStyle]="conversationStyle(conversation)" [hidden]="conversation.minimized" [class.inactive]="activeDesktopWindow !== conversation.target" [class.is-buzzing]="conversation.buzzing" role="dialog" [attr.aria-label]="conversationName(conversation.group)" (click)="$event.stopPropagation()">
+      <header class="np-msn-titlebar" (mousedown)="beginWindowDrag($event, conversation.target)" (dblclick)="toggleConversationMaximize(conversation)">
+        <div class="np-msn-titlecopy"><span class="np-msn-logo" aria-hidden="true"></span><strong>{{ conversationName(conversation.group) }}</strong></div>
+        <div class="np-msn-winctrls" (mousedown)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
+          <button type="button" class="np-msn-wcbtn" (click)="minimizeWindow(conversation.target)" [title]="'PLAYER.MINIMIZE' | translate" [attr.aria-label]="'PLAYER.MINIMIZE' | translate"><mat-icon>remove</mat-icon></button>
+          <button type="button" class="np-msn-wcbtn" (click)="toggleConversationMaximize(conversation)" [title]="(conversation.maximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate" [attr.aria-label]="(conversation.maximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate"><mat-icon>{{ conversation.maximized ? 'filter_none' : 'crop_square' }}</mat-icon></button>
+          <button type="button" class="np-msn-wcbtn close" (click)="closeMessengerConversation(conversation)" [title]="'WINDOWS.MSN_CLOSE' | translate" [attr.aria-label]="'WINDOWS.MSN_CLOSE' | translate"><mat-icon>close</mat-icon></button>
+        </div>
+      </header>
+      <div class="np-messenger-chatwrap">
+        <app-chat [embedded]="true" [desktopConversation]="conversation.group" [conversationActive]="!conversation.minimized && activeDesktopWindow === conversation.target && isOpen" (messageSent)="playMsnMessageSent()" (buzzReceived)="buzzConversation(conversation)"></app-chat>
+      </div>
+      <ng-container *ngIf="!conversation.maximized">
+        <span class="np-resize-handle top-left" (mousedown)="beginWindowResize($event, conversation.target, 'left', 'top')"></span>
+        <span class="np-resize-handle top-right" (mousedown)="beginWindowResize($event, conversation.target, 'right', 'top')"></span>
+        <span class="np-resize-handle bottom-left" (mousedown)="beginWindowResize($event, conversation.target, 'left', 'bottom')"></span>
+        <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, conversation.target, 'right', 'bottom')"></span>
+      </ng-container>
+    </section>
+  </ng-container>
 
   <div class="np-youtube-window" data-desktop-window="youtube" *ngIf="youtubeDownloaderOpen && !isFullscreen && !youtubeDownloaderMinimized" (click)="$event.stopPropagation()" [ngStyle]="youtubeWindowStyle">
     <div class="np-youtube-titlebar" (mousedown)="beginWindowDrag($event, 'youtube')">
@@ -1272,13 +1270,24 @@
         <div class="np-snake-dead-header">
           <span class="np-snake-dead-title">GAME OVER</span>
           <span class="np-snake-dead-score">{{ 'WINDOWS.SNAKE_SCORE' | translate }}: <strong>{{ snakeScore }}</strong></span>
-          <button class="np-snake-start-btn np-snake-lb-replay" (click)="startSnake(); $event.stopPropagation()">
+          <button class="np-snake-start-btn np-snake-lb-replay" [disabled]="snakeScoreSaveState === 'saving' || snakeScoreSaveState === 'error'" (click)="startSnake(); $event.stopPropagation()">
             ▶ {{ 'WINDOWS.SNAKE_PLAY_AGAIN' | translate }}
           </button>
         </div>
 
+        <p class="np-snake-feedback" role="status" *ngIf="snakeScoreSaveState === 'saving' || snakeScoreSaveState === 'saved'">
+          {{ (snakeScoreSaveState === 'saving' ? 'WINDOWS.SNAKE_SAVING' : 'WINDOWS.SNAKE_SAVED') | translate }}
+        </p>
+        <div class="np-snake-feedback" role="alert" *ngIf="snakeScoreSaveState === 'error'">
+          {{ 'WINDOWS.SNAKE_SAVE_ERROR' | translate }}
+          <button (click)="retrySnakeScore()">{{ 'ADMIN.RETRY' | translate }}</button>
+        </div>
+        <div class="np-snake-feedback" role="alert" *ngIf="snakeLeaderboardError">
+          {{ 'WINDOWS.SNAKE_LOAD_ERROR' | translate }}
+          <button (click)="loadSnakeLeaderboard()">{{ 'ADMIN.RETRY' | translate }}</button>
+        </div>
         <div class="np-snake-lb-loading" *ngIf="snakeLeaderboardLoading">⏳</div>
-        <div class="np-snake-lb-empty" *ngIf="!snakeLeaderboardLoading && snakeLeaderboard.length === 0">
+        <div class="np-snake-lb-empty" *ngIf="!snakeLeaderboardLoading && !snakeLeaderboardError && snakeScoreSaveState !== 'saving' && snakeScoreSaveState !== 'error' && snakeLeaderboard.length === 0">
           {{ 'WINDOWS.SNAKE_NO_SCORES' | translate }}
         </div>
         <table class="np-snake-lb-table" *ngIf="!snakeLeaderboardLoading && snakeLeaderboard.length > 0">
@@ -1315,8 +1324,12 @@
 
       <!-- Manual leaderboard view (🏆 button, during ready/playing) -->
       <div class="np-snake-lb" *ngIf="snakeShowLeaderboard && snakeStatus !== 'dead'">
+        <div class="np-snake-feedback" role="alert" *ngIf="snakeLeaderboardError">
+          {{ 'WINDOWS.SNAKE_LOAD_ERROR' | translate }}
+          <button (click)="loadSnakeLeaderboard()">{{ 'ADMIN.RETRY' | translate }}</button>
+        </div>
         <div class="np-snake-lb-loading" *ngIf="snakeLeaderboardLoading">⏳</div>
-        <div class="np-snake-lb-empty" *ngIf="!snakeLeaderboardLoading && snakeLeaderboard.length === 0">
+        <div class="np-snake-lb-empty" *ngIf="!snakeLeaderboardLoading && !snakeLeaderboardError && snakeLeaderboard.length === 0">
           {{ 'WINDOWS.SNAKE_NO_SCORES' | translate }}
         </div>
         <table class="np-snake-lb-table" *ngIf="!snakeLeaderboardLoading && snakeLeaderboard.length > 0">
@@ -1396,6 +1409,10 @@
 
   <!-- ═══ CONTEXT MENU ═══ -->
   <div class="np-ctx-menu" *ngIf="ctxMenuOpen" [style.left.px]="ctxMenuX" [style.top.px]="ctxMenuY" (click)="$event.stopPropagation()">
+    <button class="np-ctx-item" (click)="showDesktop()">{{ 'WINDOWS.SHOW_DESKTOP' | translate }}</button>
+    <button class="np-ctx-item" (click)="arrangeDesktopWindows('cascade')">{{ 'WINDOWS.CASCADE_WINDOWS' | translate }}</button>
+    <button class="np-ctx-item" (click)="arrangeDesktopWindows('tile')">{{ 'WINDOWS.TILE_WINDOWS' | translate }}</button>
+    <div class="np-ctx-sep"></div>
     <button class="np-ctx-item" (click)="openWallpaperSettings(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_WALLPAPER' | translate }}</button>
     <button class="np-ctx-item" (click)="openCalculator(); closeCtxMenu()">{{ 'WINDOWS.CALCULATOR' | translate }}</button>
     <button class="np-ctx-item" (click)="openNotepad(); closeCtxMenu()">{{ 'WINDOWS.NOTEPAD' | translate }}</button>
@@ -1408,6 +1425,14 @@
     <button class="np-ctx-item" (click)="toggleFullscreen(); closeCtxMenu()">{{ 'WINDOWS.START_FULLSCREEN' | translate }}</button>
   </div>
 
+  <div *ngIf="windowMenu as menu" class="np-window-system-menu" role="menu" [attr.aria-label]="'WINDOWS.WINDOW_ACTIONS' | translate" [style.left.px]="menu.x" [style.top.px]="menu.y" (click)="$event.stopPropagation()" (contextmenu)="$event.preventDefault(); $event.stopPropagation()" (keydown)="onWindowMenuKeydown($event)">
+    <button type="button" role="menuitem" [disabled]="!isWindowMaximized(menu.target)" (click)="runWindowMenuAction('restore')"><mat-icon>filter_none</mat-icon>{{ 'PLAYER.RESTORE' | translate }}</button>
+    <button type="button" role="menuitem" (click)="runWindowMenuAction('minimize')"><mat-icon>remove</mat-icon>{{ 'PLAYER.MINIMIZE' | translate }}</button>
+    <button type="button" role="menuitem" [disabled]="!canMaximizeWindow(menu.target) || isWindowMaximized(menu.target)" (click)="runWindowMenuAction('maximize')"><mat-icon>crop_square</mat-icon>{{ 'PLAYER.MAXIMIZE' | translate }}</button>
+    <div role="separator"></div>
+    <button type="button" role="menuitem" class="close-action" (click)="runWindowMenuAction('close')"><mat-icon>close</mat-icon>{{ 'WINDOWS.START_CLOSE' | translate }}</button>
+  </div>
+
   <div class="np-desktop-taskbar" [class.hidden]="isFullscreen" [style.height.px]="desktopTaskbarHeight">
     <button class="np-chrome-resize taskbar-resize" aria-label="Redimensionar barra de tareas" title="Arrastrar para cambiar la altura" (mousedown)="beginChromeResize($event, 'taskbar')"></button>
     <button class="np-start-btn" (click)="toggleStartMenu()">
@@ -1417,6 +1442,10 @@
       <span>{{ 'WINDOWS.TASKBAR_START' | translate }}</span>
     </button>
     <div class="np-taskband">
+      <button type="button" class="np-show-desktop" (click)="showDesktop()" [title]="'WINDOWS.SHOW_DESKTOP' | translate" [attr.aria-label]="'WINDOWS.SHOW_DESKTOP' | translate"><mat-icon>desktop_windows</mat-icon></button>
+      <button type="button" class="np-task-chip np-msn-task" *ngFor="let conversation of messengerConversations" [class.active]="activeDesktopWindow === conversation.target && !conversation.minimized" [class.minimized]="conversation.minimized" [class.unread]="isMessengerUnread(conversation.group)" (click)="toggleConversationTask(conversation)" [title]="conversationName(conversation.group)">
+        <span class="np-task-icon messenger"></span><span>{{ conversationName(conversation.group) }}</span><i *ngIf="isMessengerUnread(conversation.group)"></i>
+      </button>
       <button class="np-task-chip"
               *ngIf="desktopExplorerOpen"
               [class.active]="activeDesktopWindow === 'explorer' && !explorerMinimized"

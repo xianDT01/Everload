@@ -2,6 +2,7 @@ import { ModernBottombarComponent } from './modern-bottombar.component';
 import { MusicService } from '../../../services/music.service';
 import { AuthService } from '../../../services/auth.service';
 import { of } from 'rxjs';
+import { ModernAppearanceService } from '../modern-appearance.service';
 
 describe('Modern metadata permissions', () => {
   let component: ModernBottombarComponent;
@@ -16,7 +17,7 @@ describe('Modern metadata permissions', () => {
     nas.updateMetadata.and.returnValue(of({}));
     nas.uploadTrackCover.and.returnValue(of({}));
     component = new ModernBottombarComponent({} as any, { invalidateOverview: () => {} } as any,
-      {} as any, { showToast: () => {} } as any, nas, auth);
+      {} as any, { showToast: () => {} } as any, nas, auth, new ModernAppearanceService());
     component.state = { pathId: 1, currentTrack: { path: 'song.mp3', name: 'Song', source: 'nas' } } as any;
   });
 
@@ -90,7 +91,7 @@ describe('ModernBottombarComponent — stream quality selector', () => {
   afterEach(() => localStorage.clear());
 
   function createComponent(): ModernBottombarComponent {
-    return new ModernBottombarComponent(musicSpy as any, {} as any, {} as any, {} as any, {} as any, { canManageNas: () => false } as any);
+    return new ModernBottombarComponent(musicSpy as any, {} as any, {} as any, {} as any, {} as any, { canManageNas: () => false } as any, new ModernAppearanceService());
   }
 
   it('exposes MusicService.QUALITY_OPTIONS as the selectable presets', () => {

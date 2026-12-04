@@ -21,6 +21,49 @@
   --color-neutral-900: #1c1c1e;
 }
 
+.theme-ambient-amber, .theme-ambient-moss, .theme-ambient-dusk {
+  --color-black: #251c16;
+  --color-white: #f4ecd9;
+  --color-slate-400: #cabb9e;
+  --color-slate-500: #b0a085;
+  --color-neutral-900: #342a20;
+  --color-indigo-400: #f0d98d;
+  --color-indigo-500: #dcc268;
+  --color-indigo-600: #ead89d;
+  --color-indigo-900: #44361a;
+  --color-green-500: #b5c482;
+  --color-purple-600: #b69aaa;
+  --color-purple-700: #947c91;
+  --color-red-400: #efab97;
+  --ml-ambient-start: #bc6a24;
+  --ml-ambient-middle: #898020;
+  --ml-ambient-end: #553443;
+}
+.theme-ambient-moss {
+  --color-black: #15221e;
+  --color-neutral-900: #21372e;
+  --color-white: #eef4dc;
+  --color-slate-400: #becdb4;
+  --color-slate-500: #9cad9a;
+  --color-indigo-400: #b7dba8;
+  --color-indigo-500: #a2c795;
+  --ml-ambient-start: #486d4b;
+  --ml-ambient-middle: #477772;
+  --ml-ambient-end: #393856;
+}
+.theme-ambient-dusk {
+  --color-black: #241b25;
+  --color-neutral-900: #382737;
+  --color-white: #fae6e0;
+  --color-slate-400: #d6b9bf;
+  --color-slate-500: #b89ca8;
+  --color-indigo-400: #efb8ac;
+  --color-indigo-500: #dca89f;
+  --ml-ambient-start: #96554b;
+  --ml-ambient-middle: #674b70;
+  --ml-ambient-end: #334557;
+}
+
 /* ─── Gruvbox Classic ──────────────────────────────────── */
 .theme-gruvbox-classic {
   --color-black:   #282828;
@@ -485,3 +528,18 @@
 .ml-shell ::-webkit-scrollbar-thumb { background: var(--color-slate-500); border-radius: 3px; }
 .ml-shell ::-webkit-scrollbar-thumb:hover { background: var(--color-slate-400); }
 .ml-shell ::-webkit-scrollbar-corner { background: var(--color-black); }
+
+.ml-shell.ml-reduced-motion *, .ml-shell.ml-reduced-motion *::before, .ml-shell.ml-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-shell *, .ml-shell *::before, .ml-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

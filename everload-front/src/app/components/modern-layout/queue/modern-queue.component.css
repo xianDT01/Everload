@@ -6,6 +6,9 @@
   backdrop-filter: blur(20px);
   border-left: 1px solid color-mix(in srgb, var(--color-white) 8%, transparent);
 }
+:host-context(.ml-shell:not([data-background="solid"])) .mq-panel { background: transparent; backdrop-filter: none; }
+:host-context(.ml-shell[data-skin="ambient"]) .mq-header { padding: 14px 12px; }
+:host-context(.ml-shell[data-skin="ambient"]) .mq-title { font-size: 12px; }
 
 .mq-header {
   display: flex;

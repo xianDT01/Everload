@@ -27,7 +27,7 @@
       <svg width="28" height="28" viewBox="0 0 24 24" fill="#1db954">
         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
       </svg>
-      <span class="sidebar-brand">{{ 'MUSIC.NAS_LIBRARY_LOGO' | translate }}</span>
+      <span class="sidebar-brand">EverWave</span>
       <button class="sidebar-collapse-btn"
               (click)="toggleSidebarCollapsed($event)"
               [title]="sidebarCollapsed ? 'Expandir barra lateral' : 'Contraer barra lateral'">
@@ -42,7 +42,7 @@
     <!-- Personal Collections -->
     <div class="sidebar-section">
       <ul class="collections-list">
-        <li class="collection-item" [class.active]="currentView === 'home' || (currentView === 'folder' && !currentSubPath)" (click)="goHome()">
+        <li class="collection-item" [title]="'MUSIC.VIEW_HOME' | translate" tabindex="0" (keydown.enter)="goHome()" (keydown.space)="$event.preventDefault(); goHome()" [class.active]="currentView === 'home' || (currentView === 'folder' && !currentSubPath)" (click)="goHome()">
           <div class="collection-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
           </div>
@@ -53,13 +53,13 @@
 
     <div class="sidebar-section custom-height">
       <ul class="collections-list">
-        <li class="collection-item" [class.active]="currentView === 'liked'" (click)="setView('liked')">
+        <li class="collection-item" [title]="'MUSIC.VIEW_LIKED' | translate" tabindex="0" (keydown.enter)="setView('liked')" (keydown.space)="$event.preventDefault(); setView('liked')" [class.active]="currentView === 'liked'" (click)="setView('liked')">
           <div class="collection-icon custom-bg-heart">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
           </div>
           <span class="collection-name">{{ 'MUSIC.VIEW_LIKED' | translate }}</span>
         </li>
-        <li class="collection-item" [class.active]="currentView === 'history'" (click)="setView('history')">
+        <li class="collection-item" [title]="'MUSIC.VIEW_HISTORY' | translate" tabindex="0" (keydown.enter)="setView('history')" (keydown.space)="$event.preventDefault(); setView('history')" [class.active]="currentView === 'history'" (click)="setView('history')">
           <div class="collection-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.25 2.52.75-1.23-3.5-2.06V8h-1.5z"/></svg>
           </div>

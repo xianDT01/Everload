@@ -22,6 +22,13 @@
 }
 .player-island *, .player-island *::before, .player-island *::after { box-sizing: border-box; }
 .player-island.expanded { width: 460px; border-radius: 28px; }
+.player-island.has-notification:not(.expanded) { width: 420px; border-radius: 28px; }
+.island-notification { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 8px; overflow: hidden; border-radius: 20px; animation: island-notice-enter 320ms cubic-bezier(.2,.8,.2,1); }
+.island-notification.with-music { border-top: 1px solid #30383c; margin-top: 7px; border-radius: 0 0 20px 20px; }
+[data-notice-type='error'] .island-art { background: #48292d; color: #ffb1b8; }
+[data-notice-type='warning'] .island-art { background: #3e351b; color: #ffe198; }
+.island-notice-actions { display: flex; flex: 0 0 auto; align-items: center; }
+@keyframes island-notice-enter { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
 .player-island.floating-island { top: max(12px, env(safe-area-inset-top)); left: 50%; }
 .island-top { display: flex; align-items: center; gap: 4px; min-height: 42px; }
 .player-island.positioned-island { transform: none; bottom: auto; }
@@ -41,6 +48,9 @@
 .island-track strong, .island-track > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .island-track strong { font-size: 12px; line-height: 16px; font-weight: 600; }
 .island-track > span { color: #a8b1b9; font-size: 11px; line-height: 14px; }
+.island-notice-copy { text-align: left; }
+.island-notice-copy strong, .island-notice-copy > span { white-space: normal; overflow-wrap: anywhere; }
+.island-notice-copy > span { color: #c2cbd0; font-size: 12px; line-height: 18px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .island-wave { display: flex; align-items: center; gap: 2px; height: 24px; padding: 0 5px; flex-shrink: 0; }
 .island-wave i { width: 2px; height: 4px; background: #6bd5c8; border-radius: 1px; }
 .is-playing .island-wave i { animation: island-wave 850ms ease-in-out infinite alternate; }

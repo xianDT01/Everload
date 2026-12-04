@@ -28,6 +28,6 @@
 </aside>
 <app-global-player *ngIf="!isModernRoute && !isSetupRoute && !musicService.globalPlayerHidden" [mode]="playerMode" [headerIsland]="hasPlayerHeader"></app-global-player>
 <app-now-playing-panel *ngIf="!isModernRoute && !isSetupRoute"></app-now-playing-panel>
-<app-notification-toast></app-notification-toast>
+<app-notification-toast [islandActive]="!isModernRoute && !isSetupRoute && !musicService.globalPlayerHidden && playerMode === 'island'"></app-notification-toast>
 <app-pwa-update-banner></app-pwa-update-banner>
 <app-offline-banner></app-offline-banner>

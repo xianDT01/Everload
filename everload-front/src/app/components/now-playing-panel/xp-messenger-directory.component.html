@@ -1,0 +1,35 @@
+<div class="directory" [style.--msn-accent]="appearance.accent" [style.--msn-paper]="appearance.background">
+  <div class="directory-tools">
+    <label class="search"><mat-icon>search</mat-icon><input type="search" [(ngModel)]="search" [placeholder]="'WINDOWS.MSN_FIND_CONTACT' | translate" [attr.aria-label]="'WINDOWS.MSN_FIND_CONTACT' | translate" /></label>
+    <button type="button" class="tool" (click)="settingsOpen = !settingsOpen" [attr.aria-expanded]="settingsOpen" [title]="'CHAT.APPEARANCE' | translate" [attr.aria-label]="'CHAT.APPEARANCE' | translate"><mat-icon>palette</mat-icon></button>
+    <button type="button" class="tool" (click)="creatingGroup = true" [title]="'CHAT.NEW_GROUP' | translate" [attr.aria-label]="'CHAT.NEW_GROUP' | translate"><mat-icon>group_add</mat-icon></button>
+  </div>
+  <div class="appearance" *ngIf="settingsOpen">
+    <fieldset><legend>{{ 'WINDOWS.MSN_COLOR' | translate }}</legend><button type="button" *ngFor="let color of accents" class="swatch" [style.background]="color" [attr.aria-label]="color" [attr.aria-pressed]="appearance.accent === color" (click)="setAppearance('accent', color)"></button></fieldset>
+    <fieldset><legend>{{ 'WINDOWS.MSN_BACKGROUND' | translate }}</legend><button type="button" *ngFor="let color of backgrounds" class="swatch" [style.background]="color" [attr.aria-label]="color" [attr.aria-pressed]="appearance.background === color" (click)="setAppearance('background', color)"></button></fieldset>
+  </div>
+  <div class="contact-list">
+    <p class="status" *ngIf="loading" role="status">{{ 'WINDOWS.MSN_LOADING_CONTACTS' | translate }}</p>
+    <p class="status error" *ngIf="error" role="alert">{{ 'WINDOWS.MSN_CONTACT_ERROR' | translate }}</p>
+    <section *ngFor="let section of sections; trackBy: trackSection">
+      <button type="button" class="section" (click)="toggleSection(section.id)" [attr.aria-expanded]="!collapsed.has(section.id)"><mat-icon>{{ collapsed.has(section.id) ? 'chevron_right' : 'expand_more' }}</mat-icon>{{ section.label | translate }} <small>({{ section.users.length }})</small></button>
+      <ng-container *ngIf="!collapsed.has(section.id)">
+        <div class="contact" *ngFor="let user of section.users; trackBy: trackUser">
+          <button type="button" class="person" (click)="open(user)" [disabled]="!!openingUser" [title]="user.username">
+            <span class="avatar"><img *ngIf="avatar(user.avatarUrl) as image; else initial" [src]="image" alt="" /><ng-template #initial>{{ user.username.charAt(0).toUpperCase() }}</ng-template><i [class.online]="user.online"></i></span>
+            <span class="person-name">{{ user.username }}<small>{{ (user.online ? 'CHAT.ONLINE' : 'CHAT.OFFLINE') | translate }}</small></span>
+            <span class="unread" *ngIf="isUnread(user)"><i [title]="'CHAT.UNREAD' | translate"></i></span>
+          </button>
+          <button type="button" class="favorite tool" [class.selected]="favorites.has(user.username)" [attr.aria-pressed]="favorites.has(user.username)" [title]="'WINDOWS.MSN_FAVORITE' | translate" [attr.aria-label]="('WINDOWS.MSN_FAVORITE' | translate) + ': ' + user.username" (click)="toggleFavorite(user)"><mat-icon>{{ favorites.has(user.username) ? 'star' : 'star_border' }}</mat-icon></button>
+        </div>
+        <p class="empty" *ngIf="!section.users.length">{{ 'WINDOWS.MSN_NO_CONTACTS' | translate }}</p>
+      </ng-container>
+    </section>
+    <section>
+      <button type="button" class="section" (click)="toggleSection('groups')" [attr.aria-expanded]="!collapsed.has('groups')"><mat-icon>{{ collapsed.has('groups') ? 'chevron_right' : 'expand_more' }}</mat-icon>{{ 'WINDOWS.MSN_GROUPS' | translate }} <small>({{ filteredGroups.length }})</small></button>
+      <ng-container *ngIf="!collapsed.has('groups')"><button type="button" class="group" *ngFor="let group of filteredGroups" (click)="conversation.emit(group)"><mat-icon>{{ group.type === 'ANNOUNCEMENT' ? 'campaign' : 'groups' }}</mat-icon><span>{{ group.name }}</span><i class="unread-dot" *ngIf="chat.isGroupUnread(group)" [title]="'CHAT.UNREAD' | translate"></i></button></ng-container>
+    </section>
+  </div>
+  <footer><span class="connection"></span>EverLoad Messenger<span>{{ users.length }}</span></footer>
+</div>
+<app-create-group-modal *ngIf="creatingGroup" (created)="groupCreated($event)" (cancelled)="creatingGroup = false"></app-create-group-modal>

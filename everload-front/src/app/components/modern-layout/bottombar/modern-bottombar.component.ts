@@ -6,6 +6,7 @@ import { ModernStateService } from '../modern-state.service';
 import { NotificationService } from '../../../services/notification.service';
 import { NasService } from '../../../services/nas.service';
 import { AuthService } from '../../../services/auth.service';
+import { ModernAppearanceService } from '../modern-appearance.service';
 
 @Component({
   selector: 'app-modern-bottombar',
@@ -43,7 +44,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   readonly eqLabels = ['60', '250', '1k', '4k', '16k'];
   crossfade = 0;
   channelMode: 'stereo' | 'mono' | 'left' | 'right' | 'swap' = 'stereo';
-  reduceAnimations = false;
+  get reduceAnimations() { return this.appearance.value.reducedMotion; }
   normalize = false;
   private volumeScrollStep = 0.05;
 
@@ -85,13 +86,12 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     private router: Router,
     private notify: NotificationService,
     private nas: NasService,
-    private auth: AuthService
+    private auth: AuthService,
+    private appearance: ModernAppearanceService
   ) {}
 
   ngOnInit() {
     this.crossfade = this.music.crossfadeDuration;
-    this.reduceAnimations = localStorage.getItem('mpl_reduce_animations') === 'true';
-    this.applyReduceAnimations();
     this.normalize = localStorage.getItem('mpl_normalize') === 'true';
     this.music.setNormalize(this.normalize);
     const step = parseFloat(localStorage.getItem('mpl_vol_scroll_step') ?? '5');
@@ -433,9 +433,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   }
 
   toggleReduceAnimations() {
-    this.reduceAnimations = !this.reduceAnimations;
-    localStorage.setItem('mpl_reduce_animations', String(this.reduceAnimations));
-    this.applyReduceAnimations();
+    this.appearance.update({ reducedMotion: !this.reduceAnimations });
   }
 
   toggleNormalize() {
@@ -444,9 +442,6 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     this.music.setNormalize(this.normalize);
   }
 
-  private applyReduceAnimations() {
-    document.documentElement.classList.toggle('reduce-animations', this.reduceAnimations);
-  }
 
   // ── Queue / Fullscreen ────────────────────────────────────────────────────
 

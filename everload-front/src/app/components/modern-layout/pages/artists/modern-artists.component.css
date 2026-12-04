@@ -33,16 +33,16 @@
 
 .mart-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ml-artist-size, 150px)), 1fr));
+  gap: var(--ml-grid-gap, 24px);
 }
 
 .mart-card { cursor: pointer; text-align: center; position: relative; }
 
 .mart-circle {
   position: relative;
-  width: 140px;
-  height: 140px;
+  width: min(100%, var(--ml-artist-cover, 140px));
+  aspect-ratio: 1;
   border-radius: 50%;
   overflow: hidden;
   background:

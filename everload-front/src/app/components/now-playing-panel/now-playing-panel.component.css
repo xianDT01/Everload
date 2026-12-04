@@ -5739,6 +5739,9 @@
   overflow-y: auto;
 }
 .np-snake-canvas { display: block; }
+.np-snake-feedback { color: #ddd; font-size: 12px; text-align: center; max-width: 260px; margin: 4px 0; }
+.np-snake-feedback button { display: block; margin: 6px auto; cursor: pointer; }
+.np-snake-start-btn:disabled { opacity: 0.5; cursor: wait; transform: none; }
 .np-snake-controls {
   position: absolute;
   inset: 0;

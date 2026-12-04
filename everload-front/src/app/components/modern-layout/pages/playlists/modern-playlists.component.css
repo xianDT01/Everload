@@ -61,12 +61,12 @@
 /* ── Grid of playlist cards ── */
 .mpl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ml-cover-size, 180px)), 1fr));
+  gap: var(--ml-grid-gap, 20px);
 }
 
 .mpl-card {
-  padding: 14px;
+  padding: var(--ml-card-padding, 14px);
   background: var(--ml-card);
   border-radius: 12px;
   cursor: pointer;
@@ -80,7 +80,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: var(--ml-cover-radius, 8px);
   background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(168,85,247,0.25));
   display: flex;
   align-items: center;

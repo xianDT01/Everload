@@ -88,4 +88,17 @@ describe('Chat dialog appearance and controls', () => {
     expect(component.isLoading).toBeFalse();
     pending.complete(); fixture.destroy();
   });
+
+  it('does not preserve announcement privileges just because the user created the channel', () => {
+    service.getMembers.and.returnValue(of([{ username: 'Demo', role: 'READONLY' }, { username: 'Adrian', role: 'READONLY' }] as any));
+    const fixture = TestBed.createComponent(GroupInfoModalComponent);
+    fixture.componentInstance.group = { ...group, type: 'ANNOUNCEMENT', currentUserRole: 'READONLY' };
+    fixture.detectChanges();
+    expect(fixture.componentInstance.isCreator).toBeTrue();
+    expect(fixture.componentInstance.isAdmin).toBeFalse();
+    expect(fixture.componentInstance.canManageUser({ username: 'Adrian', role: 'READONLY' } as any)).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.badge-admin')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.avatar-edit-overlay')).toBeNull();
+    fixture.destroy();
+  });
 });

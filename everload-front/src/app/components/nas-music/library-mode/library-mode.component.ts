@@ -62,7 +62,7 @@ interface LibraryCustomPreset {
 @Component({
   selector: 'app-library-mode',
   templateUrl: './library-mode.component.html',
-  styleUrls: ['./library-mode.component.css']
+  styleUrls: ['./library-mode.component.css', './everwave-shell.css']
 })
 export class LibraryModeComponent implements OnInit, AfterViewInit, OnDestroy {
   private static readonly PLAYER_SKIN_KEY = 'nas_library_player_skin_v1';

@@ -20,6 +20,7 @@ import { ModernSearchComponent } from './pages/search/modern-search.component';
 import { ModernDownloadsComponent } from './pages/downloads/modern-downloads.component';
 import { ModernYtMusicComponent } from './pages/ytmusic/modern-ytmusic.component';
 import { ModernSettingsComponent } from './pages/settings/modern-settings.component';
+import { ModernAppearanceComponent } from './pages/settings/modern-appearance.component';
 import { ModernQueueComponent } from './queue/modern-queue.component';
 import { ModernFullscreenComponent } from './fullscreen/modern-fullscreen.component';
 
@@ -61,6 +62,7 @@ const routes: Routes = [
     ModernYtMusicComponent,
     ModernDownloadsComponent,
     ModernSettingsComponent,
+    ModernAppearanceComponent,
     ModernQueueComponent,
     ModernFullscreenComponent,
   ],

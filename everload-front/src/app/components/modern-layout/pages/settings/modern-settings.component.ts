@@ -5,8 +5,6 @@ import { MusicService } from '../../../../services/music.service';
 const LS = {
   BACK_BEHAVIOR:      'mpl_back_behavior',
   CROSSFADE:          'mpl_crossfade_seconds',
-  BAR_POSITION:       'mpl_bar_position',
-  REDUCE_ANIMATIONS:  'mpl_reduce_animations',
   SORT_ORDER:         'mpl_sort_order',
   SIDEBAR_ORDER:      'mpl_sidebar_order',
   VOLUME:             'mpl_volume',
@@ -20,7 +18,6 @@ const LS = {
 };
 
 export type BackBehavior = 'rewind-then-prev' | 'always-prev';
-export type BarPosition = 'bottom' | 'top';
 export type SortOrder = 'title' | 'artist' | 'album';
 export type ArtistPhotoSource = 'deezer' | 'album_cover';
 export type ChannelMode = 'stereo' | 'mono' | 'left' | 'right' | 'swap';
@@ -39,8 +36,6 @@ export class ModernSettingsComponent implements OnInit {
 
   backBehavior: BackBehavior = 'rewind-then-prev';
   crossfade = 0;
-  barPosition: BarPosition = 'bottom';
-  reduceAnimations = false;
   sortOrder: SortOrder = 'title';
   sidebarOrder: string[] = [...DEFAULT_SIDEBAR_ORDER];
   volume = 1;
@@ -84,8 +79,6 @@ export class ModernSettingsComponent implements OnInit {
   load() {
     this.backBehavior      = (localStorage.getItem(LS.BACK_BEHAVIOR) as BackBehavior) || 'rewind-then-prev';
     this.crossfade         = Number(localStorage.getItem(LS.CROSSFADE) ?? '0');
-    this.barPosition       = (localStorage.getItem(LS.BAR_POSITION) as BarPosition) || 'bottom';
-    this.reduceAnimations  = localStorage.getItem(LS.REDUCE_ANIMATIONS) === 'true';
     this.sortOrder         = (localStorage.getItem(LS.SORT_ORDER) as SortOrder) || 'title';
     this.volume            = parseFloat(localStorage.getItem(LS.VOLUME) ?? '1');
     if (!isFinite(this.volume)) this.volume = 1;
@@ -134,31 +127,7 @@ export class ModernSettingsComponent implements OnInit {
     this.music.crossfadeDuration = v;
   }
 
-  // ── Bar position ───────────────────────────────────────────────────────────
 
-  setBarPosition(v: BarPosition) {
-    this.barPosition = v;
-    localStorage.setItem(LS.BAR_POSITION, v);
-    this.applyBarPosition();
-  }
-
-  private applyBarPosition() {
-    const shell = document.querySelector('.ml-shell') as HTMLElement | null;
-    if (!shell) return;
-    shell.setAttribute('data-bar', this.barPosition);
-  }
-
-  // ── Reduce animations ─────────────────────────────────────────────────────
-
-  setReduceAnimations(v: boolean) {
-    this.reduceAnimations = v;
-    localStorage.setItem(LS.REDUCE_ANIMATIONS, String(v));
-    this.applyReduceAnimations();
-  }
-
-  private applyReduceAnimations() {
-    document.body.classList.toggle('reduce-animations', this.reduceAnimations);
-  }
 
   // ── Sort order ────────────────────────────────────────────────────────────
 
@@ -279,8 +248,6 @@ export class ModernSettingsComponent implements OnInit {
   private applyAll() {
     this.applyBackBehavior();
     this.music.crossfadeDuration = this.crossfade;
-    this.applyBarPosition();
-    this.applyReduceAnimations();
     this.applyFont();
     this.applySidebarOrder();
     // Apply persisted EQ and channel mode to active player

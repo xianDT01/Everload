@@ -28,7 +28,8 @@ describe('EverWave home layout', () => {
   };
 
   it('shows four albums, artists and recent songs in the overview', () => {
-    expect(fixture.nativeElement.querySelectorAll('.ew-album').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.ew-continue-grid .ew-album').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.ew-playlists .ew-album').length).toBe(1);
     expect(fixture.nativeElement.querySelectorAll('.ew-artist').length).toBe(1);
     expect(fixture.nativeElement.querySelectorAll('.ew-track').length).toBe(1);
   });
@@ -81,12 +82,59 @@ describe('EverWave home layout', () => {
     fixture.componentRef.setInput('artists', Array.from({ length: 65 }, (_, i) => ({ artist: `Artist ${i}`, pathId: 1, tracks: [component.albums[0].track] })));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.ew-artists-overview .ew-artist').length).toBe(48);
-    fixture.nativeElement.querySelector('.ew-see-all').click();
+    fixture.nativeElement.querySelector('.ew-artists').closest('section').querySelector('.ew-see-all').click();
     fixture.detectChanges();
     expect(component.filter).toBe('artists');
     expect(fixture.nativeElement.querySelector('.ew-artists-overview')).toBeNull();
     fixture.nativeElement.querySelector('.ew-more').click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.ew-artist').length).toBe(65);
+  });
+  it('opens the actual playlist directly from the overview without starting playback', () => {
+    const playlist = spyOn(component.playlistOpen, 'emit');
+    const album = spyOn(component.albumPlay, 'emit');
+    fixture.nativeElement.querySelector('.ew-playlists .ew-album').click();
+    expect(playlist).toHaveBeenCalledWith(component.playlists[0]);
+    expect(album).not.toHaveBeenCalled();
+  });
+  it('opens the full album collection from its overview shortcut', () => {
+    fixture.nativeElement.querySelector('.ew-continue-grid').closest('section').querySelector('.ew-see-all').click();
+    fixture.detectChanges();
+    expect(component.filter).toBe('albums');
+    expect(fixture.nativeElement.querySelectorAll('.ew-album').length).toBe(6);
+  });
+  it('changes the featured album without playing until the play button is pressed', () => {
+    const play = spyOn(component.albumPlay, 'emit');
+    fixture.nativeElement.querySelectorAll('.ew-feature-navigation button')[1].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ew-feature h2').textContent).toBe('Album 1');
+    expect(play).not.toHaveBeenCalled();
+    fixture.nativeElement.querySelector('.ew-feature-play').click();
+    expect(play).toHaveBeenCalledWith(component.albums[1]);
+  });
+  it('wraps featured navigation and supports an empty or fallback library', () => {
+    component.changeFeatured(-1);
+    expect(component.featuredAlbum).toBe(component.albums[5]);
+    fixture.componentRef.setInput('continueAlbums', []);
+    fixture.detectChanges();
+    expect(component.featuredAlbum).toBe(component.albums[5]);
+    fixture.componentRef.setInput('albums', []);
+    fixture.detectChanges();
+    component.changeFeatured(1);
+    expect(component.featuredAlbum).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('.ew-feature')).toBeNull();
+  });
+  it('plays real albums from the discovery shelf', () => {
+    const play = spyOn(component.albumPlay, 'emit');
+    fixture.nativeElement.querySelectorAll('.ew-shelf .ew-album')[2].click();
+    expect(play).toHaveBeenCalledWith(component.albums[2]);
+  });
+  it('skips missing feature covers and removes the feature if none are available', () => {
+    component.featuredCoverFailed(component.albums[0]);
+    expect(component.featuredAlbum).toBe(component.albums[1]);
+    component.albums.forEach(album => component.featuredCoverFailed(album));
+    fixture.componentRef.setInput('coverRevision', 1);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ew-feature')).toBeNull();
   });
 });

@@ -15,7 +15,7 @@
 <div class="chat-container" [class.chat-modern]="!embedded" [ngClass]="'theme-' + currentTheme">
 
   <!-- ═══ SIDEBAR ═══════════════════════════════════════════════════════ -->
-  <aside class="chat-sidebar" [class.hidden]="!sidebarVisible">
+  <aside class="chat-sidebar" *ngIf="!desktopConversation" [class.hidden]="!sidebarVisible">
     <div class="sidebar-header">
       <button *ngIf="embedded" class="back-btn" (click)="goHome()" [title]="'CHAT.BACK_TO_HOME' | translate"><mat-icon>arrow_back</mat-icon></button>
       <span class="sidebar-title">{{ 'CHAT.MESSAGES_TITLE' | translate }}</span>
@@ -118,7 +118,7 @@
     <ng-container *ngIf="selectedGroup">
       <!-- Header -->
       <div class="chat-header">
-        <button class="mobile-back" (click)="backToSidebar()" [attr.aria-label]="'CHAT.MESSAGES_TITLE' | translate"><mat-icon>arrow_back</mat-icon></button>
+        <button *ngIf="!desktopConversation" class="mobile-back" (click)="backToSidebar()" [attr.aria-label]="'CHAT.MESSAGES_TITLE' | translate"><mat-icon>arrow_back</mat-icon></button>
         <div class="chat-header-avatar-wrap">
           <div class="chat-header-avatar" [class.announcement-avatar]="isAnnouncementGroup(selectedGroup)">
             <img *ngIf="getGroupAvatarUrl(selectedGroup)" [src]="getGroupAvatarUrl(selectedGroup)!" class="header-avatar-img" [alt]="getGroupDisplayName(selectedGroup)" />
@@ -159,6 +159,7 @@
                 (click)="toggleSearch()"
                 [class.active]="searchMode"
                 [title]="'CHAT.SEARCH_TOGGLE' | translate" [attr.aria-label]="'CHAT.SEARCH_TOGGLE' | translate"><mat-icon>search</mat-icon></button>
+        <button *ngIf="desktopConversation && canSendMessage()" type="button" class="chat-search-toggle-btn" [disabled]="buzzBusy" (click)="sendDesktopBuzz()" [title]="'WINDOWS.MSN_BUZZ_TOOLTIP' | translate" [attr.aria-label]="'WINDOWS.MSN_BUZZ_TOOLTIP' | translate"><mat-icon>vibration</mat-icon></button>
 
         <!-- Chat options menu -->
         <div class="chat-options-wrap" *ngIf="canManageChat()">

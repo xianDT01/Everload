@@ -1,10 +1,11 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewChecked, HostListener, Output, EventEmitter, Input } from '@angular/core';
+import { Component, OnInit, OnDestroy, OnChanges, SimpleChanges, ViewChild, ElementRef, AfterViewChecked, HostListener, Output, EventEmitter, Input } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ChatService, ChatGroupDto, ChatMessageDto, ActiveUser, YoutubeSharePayload, MemberDto } from '../../services/chat.service';
 import { NotificationService } from '../../services/notification.service';
 import { AuthService } from '../../services/auth.service';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { EMPTY, Subscription, timer } from 'rxjs';
+import { catchError, exhaustMap } from 'rxjs/operators';
 import { MusicService } from '../../services/music.service';
 import { PlayerPreferencesService } from '../../services/player-preferences.service';
 
@@ -13,8 +14,10 @@ import { PlayerPreferencesService } from '../../services/player-preferences.serv
   templateUrl: './chat.component.html',
   styleUrls: ['./chat.component.css', './chat-modern.css', './chat-dialog.css']
 })
-export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
+export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChecked {
   @Input() embedded = false;
+  @Input() desktopConversation: ChatGroupDto | null = null;
+  @Input() conversationActive = true;
   @Output() messageSent = new EventEmitter<void>();
   @Output() buzzReceived = new EventEmitter<ChatMessageDto>();
   @ViewChild('messagesContainer') messagesContainer!: ElementRef;
@@ -90,9 +93,14 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   @ViewChild('chatOptionsBtnRef') chatOptionsBtnRef!: ElementRef;
 
   private groupsSub!: Subscription;
+  private authSub?: Subscription;
   private routeSub?: Subscription;
   private pendingGroupId: number | null = null;
   private messagesSub?: Subscription;
+  private desktopPolling?: Subscription;
+  private initialized = false;
+  buzzBusy = false;
+  private lastDesktopBuzz = 0;
   private shouldScrollToBottom = false;
   private userScrolledUp = false;  // true when user has scrolled above the bottom
 
@@ -111,9 +119,10 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     const savedTheme = localStorage.getItem('chat_theme');
     if (savedTheme) this.currentTheme = savedTheme;
 
-    const user = this.authService.getCurrentUser();
-    this.currentUsername = user?.username || '';
-    this.isAdmin = user?.role === 'ADMIN';
+    this.authSub = this.authService.currentUser$.subscribe(user => {
+      this.currentUsername = user?.username || '';
+      this.isAdmin = user?.role === 'ADMIN';
+    });
 
     this.groupsSub = this.chatService.groups$.subscribe(groups => {
       this.groups = groups;
@@ -123,6 +132,11 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
       this.openPendingGroup();
     });
 
+    this.initialized = true;
+    if (this.desktopConversation) {
+      this.selectGroup(this.desktopConversation);
+      return;
+    }
     this.chatService.refreshGroups();
     this.chatService.startGroupsPolling();
 
@@ -135,6 +149,50 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     });
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!this.initialized || !this.desktopConversation) return;
+    if (changes['desktopConversation']) {
+      if (this.selectedGroup?.id !== this.desktopConversation.id) this.selectGroup(this.desktopConversation);
+      else this.selectedGroup = this.desktopConversation;
+    }
+    if (changes['conversationActive']) this.startDesktopPolling();
+  }
+
+  private startDesktopPolling(): void {
+    this.desktopPolling?.unsubscribe();
+    if (!this.conversationActive || !this.selectedGroup) return;
+    const groupId = this.selectedGroup.id;
+    this.desktopPolling = timer(0, 5000).pipe(
+      exhaustMap(() => document.hidden ? EMPTY : this.chatService.getMessages(groupId).pipe(catchError(() => EMPTY)))
+    ).subscribe(msgs => {
+      if (this.selectedGroup?.id !== groupId) return;
+      const lastKnown = this.messages.length ? this.messages[this.messages.length - 1].id : -1;
+      const incomingBuzz = lastKnown >= 0 && msgs.find(msg => msg.id > lastKnown && msg.messageType === 'BUZZ' && !this.isOwnMessage(msg));
+      const changed = msgs.length !== this.messages.length || (msgs.length ? msgs[msgs.length - 1].id : -1) !== lastKnown;
+      this.messages = msgs;
+      if (incomingBuzz) this.buzzReceived.emit(incomingBuzz);
+      if (!this.userScrolledUp && changed) {
+        this.shouldScrollToBottom = true;
+        this.chatService.markGroupRead(groupId);
+        this.chatService.markRead(groupId).subscribe({ error: () => {} });
+      }
+      if (changed) this.refreshReadStatus(groupId);
+    });
+  }
+
+  sendDesktopBuzz(): void {
+    if (!this.selectedGroup || !this.canSendMessage() || this.buzzBusy || Date.now() - this.lastDesktopBuzz < 5000) return;
+    this.buzzBusy = true;
+    this.lastDesktopBuzz = Date.now();
+    this.chatService.sendBuzz(this.selectedGroup.id).subscribe({
+      next: msg => { this.buzzBusy = false; this.messages = [...this.messages, msg]; this.buzzReceived.emit(msg); },
+      error: () => {
+        this.buzzBusy = false;
+        this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.ERROR_SEND_MESSAGE'));
+      }
+    });
+  }
+
   private openPendingGroup(): void {
     const group = this.groups.find(g => g.id === this.pendingGroupId);
     if (!group) return;
@@ -144,10 +202,14 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   ngOnDestroy(): void {
     this.groupsSub?.unsubscribe();
+    this.authSub?.unsubscribe();
     this.routeSub?.unsubscribe();
     this.messagesSub?.unsubscribe();
-    this.chatService.stopPolling();
-    this.chatService.stopGroupsPolling();
+    this.desktopPolling?.unsubscribe();
+    if (!this.desktopConversation) {
+      this.chatService.stopPolling();
+      this.chatService.stopGroupsPolling();
+    }
   }
 
   ngAfterViewChecked(): void {
@@ -204,7 +266,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.showMutePicker = false;
     this.showChatOptions = false;
     this.messagesSub?.unsubscribe();
-    this.chatService.stopPolling();
+    if (!this.desktopConversation) this.chatService.stopPolling();
 
     // Load members for @mention autocomplete
     if (group.type !== 'PRIVATE') {
@@ -226,6 +288,10 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.chatService.markRead(group.id).subscribe({ error: () => {} });
     this.readStatus = {};
 
+    if (this.desktopConversation) {
+      this.startDesktopPolling();
+      return;
+    }
     this.messagesSub = this.chatService.getMessages(group.id).subscribe({
       next: msgs => {
         if (this.selectedGroup?.id !== group.id) return;

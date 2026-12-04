@@ -46,6 +46,20 @@
   </div>
 
   <!-- Edit mode panel -->
+  <ng-container *ngIf="appearance.value.skin === 'ambient'">
+    <section class="mh-ambient-now" *ngIf="ambientSelection as selection">
+      <img [src]="coverFor(selection.track, selection.pathId)" alt="" (error)="$any($event.target).style.visibility='hidden'">
+      <div class="mh-ambient-copy">
+        <span>{{ 'MUSIC.APPEARANCE.CONTINUE' | translate }}</span>
+        <strong>{{ selection.track.title || selection.track.album || selection.track.name }}</strong>
+        <small>{{ selection.track.artist }}</small>
+      </div>
+      <button type="button" (click)="playAmbient()" [attr.aria-label]="(music.mainPlayer.state.playing ? 'MUSIC.MODERN_PAUSE' : 'MUSIC.MODERN_PLAY') | translate">
+        <mat-icon>{{ music.mainPlayer.state.playing ? 'pause' : 'play_arrow' }}</mat-icon>
+        {{ (music.mainPlayer.state.playing ? 'MUSIC.MODERN_PAUSE' : 'MUSIC.MODERN_PLAY') | translate }}
+      </button>
+    </section>
+  </ng-container>
   <div class="mh-edit-panel" *ngIf="editMode">
     <div class="mh-edit-section" *ngFor="let section of homeSections; let i = index" [class.mh-edit-section--hidden]="!section.enabled">
       <span class="mh-edit-label">{{ sectionLabelKey(section.key) | translate }}</span>
@@ -67,7 +81,7 @@
   <div class="mh-sections-container">
 
     <!-- Featured banner -->
-    <div *ngIf="isEnabled('featured') && featured" [style.order]="sectionOrder('featured')">
+    <div *ngIf="isEnabled('featured') && featured && appearance.value.skin !== 'ambient'" [style.order]="sectionOrder('featured')">
       <div class="mh-featured"
            [class.mh-feat-fading]="featuredFade"
            [style.background-image]="'url(' + coverFor(featured.track, featured.pathId) + ')'">

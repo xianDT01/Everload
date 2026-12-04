@@ -1,13 +1,32 @@
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { ModernHomeComponent } from './modern-home.component';
+import { ModernAppearanceService } from '../../modern-appearance.service';
+
+describe('Modern ambient continue-listening banner', () => {
+  it('uses the active track before the featured recommendation and toggles playback', () => {
+    const track = { path: 'current.mp3', title: 'Current track' } as any;
+    const player = { state: { currentTrack: track, pathId: 7 }, togglePlay: jasmine.createSpy() };
+    const component = new ModernHomeComponent({ mainPlayer: player } as any, {} as any, {} as any, {} as any, {} as any);
+    expect(component.ambientSelection).toEqual({ track, pathId: 7 });
+    component.playAmbient(); expect(player.togglePlay).toHaveBeenCalledTimes(1);
+  });
+  it('falls back to the featured album when playback has not started', () => {
+    const component = new ModernHomeComponent({ mainPlayer: { state: { currentTrack: null } } } as any,
+      {} as any, {} as any, {} as any, {} as any);
+    component.featured = { track: { path: 'featured.mp3' } as any, pathId: 3 };
+    spyOn(component, 'playFeatured');
+    expect(component.ambientSelection).toBe(component.featured);
+    component.playAmbient(); expect(component.playFeatured).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('ModernHomeComponent recommendations', () => {
   it('does not keep loading when there is no accessible library', () => {
     const pathId$ = new BehaviorSubject<number | null>(null);
     const component = new ModernHomeComponent(
       { coverReady$: of() } as any, { pathId$ } as any,
-      { url: '/modern/home', events: of() } as any, {} as any);
+      { url: '/modern/home', events: of() } as any, {} as any, new ModernAppearanceService());
     spyOn<any>(component, 'loadYtPlaylists').and.stub();
     component.ngOnInit();
     expect(component.loading).toBeFalse();
@@ -38,7 +57,7 @@ describe('ModernHomeComponent recommendations', () => {
     const state: any = { getOverview: (_pathId: number, limit?: number) =>
       !limit && data.fullOverview ? data.fullOverview : of({ tracks: data.tracks || [], indexing: data.indexing || false }) };
     const auth: any = { getCurrentUser: () => ({ createdAt: data.createdAt }) };
-    const component = new ModernHomeComponent(music, state, {} as any, auth);
+    const component = new ModernHomeComponent(music, state, {} as any, auth, new ModernAppearanceService());
     spyOn<any>(component, 'checkFeaturedFav').and.stub();
     spyOn<any>(component, 'startFeaturedRotation').and.stub();
     spyOn<any>(component, 'resolveAutoArtistImages').and.stub();

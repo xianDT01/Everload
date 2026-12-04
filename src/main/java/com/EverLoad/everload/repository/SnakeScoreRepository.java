@@ -17,7 +17,7 @@ public interface SnakeScoreRepository extends JpaRepository<SnakeScore, Long> {
     @Query("SELECT s.user.username, MAX(s.score), s.user.avatarFilename " +
            "FROM SnakeScore s " +
            "GROUP BY s.user.id, s.user.username, s.user.avatarFilename " +
-           "ORDER BY MAX(s.score) DESC")
+           "ORDER BY MAX(s.score) DESC, s.user.username ASC")
     List<Object[]> findLeaderboard(Pageable pageable);
 
     Optional<SnakeScore> findTopByUserOrderByScoreDesc(User user);

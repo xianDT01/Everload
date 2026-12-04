@@ -200,7 +200,12 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private sendHeartbeat(): void {
-    this.http.post(`${this.chatService.BASE}/api/presence/heartbeat`, {})
-      .subscribe({ error: () => {} });
+    this.http.post<{ username: string; role: string } | null>(`${this.chatService.BASE}/api/presence/heartbeat`, {})
+      .subscribe({
+        next: account => {
+          if (account) this.authService.synchronizeAccountRole(account.username, account.role);
+        },
+        error: () => {}
+      });
   }
 }

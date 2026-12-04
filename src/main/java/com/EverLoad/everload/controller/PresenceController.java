@@ -18,10 +18,17 @@ public class PresenceController {
 
     /** Frontend sends this every ~30 s to signal the user is still active. */
     @PostMapping("/heartbeat")
-    public ResponseEntity<Void> heartbeat(@AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<HeartbeatResponse> heartbeat(@AuthenticationPrincipal UserDetails userDetails) {
         presenceService.heartbeat(userDetails.getUsername());
-        return ResponseEntity.ok().build();
+        String role = userDetails.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(authority -> authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring("ROLE_".length()))
+                .findFirst().orElse("");
+        return ResponseEntity.ok(new HeartbeatResponse(userDetails.getUsername(), role));
     }
+
+    public record HeartbeatResponse(String username, String role) {}
 
     /**
      * Frontend sends this on explicit logout or on tab-close (fetch keepalive).

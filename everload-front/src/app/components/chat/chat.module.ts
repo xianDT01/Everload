@@ -32,6 +32,7 @@ const routes: Routes = [
   ],
   exports: [
     ChatComponent,
+    CreateGroupModalComponent,
   ]
 })
 export class ChatModule {}

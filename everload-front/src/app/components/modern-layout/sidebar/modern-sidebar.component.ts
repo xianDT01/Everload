@@ -93,7 +93,7 @@ export class ModernSidebarComponent implements OnInit, OnDestroy {
     const button = event?.currentTarget as HTMLElement | undefined;
     const shell = this.host.nativeElement.closest('.ml-shell') as HTMLElement | null;
     const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!button || reduced) {
+    if (!button || reduced || shell?.classList.contains('ml-reduced-motion')) {
       this.router.navigate([target]);
       return;
     }

@@ -169,6 +169,13 @@ export class AuthService {
     this.currentUserSubject.next(updated);
   }
 
+  synchronizeAccountRole(username: string, role: unknown): void {
+    const current = this.getCurrentUser();
+    if (!current || current.username !== username || current.role === role) return;
+    if (role !== 'ADMIN' && role !== 'NAS_USER' && role !== 'BASIC_USER') return;
+    this.updateStoredUser({ role });
+  }
+
   private loadFromStorage(): AuthResponse | null {
     try {
       const stored = localStorage.getItem('auth_user');

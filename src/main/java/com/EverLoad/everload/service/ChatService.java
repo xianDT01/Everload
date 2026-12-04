@@ -158,7 +158,7 @@ public class ChatService {
         GroupMember member = groupMemberRepository.findByGroupAndUser(group, sender)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
-        if (member.getRole() == MemberRole.READONLY) {
+        if (effectiveMemberRole(member) == MemberRole.READONLY) {
             throw new ChatServiceException("Read-only member cannot send messages");
         }
 
@@ -234,7 +234,7 @@ public class ChatService {
                 .map(m -> {
                     Map<String, Object> info = new HashMap<>();
                     info.put("username", m.getUser().getUsername());
-                    info.put("role", m.getRole().name());
+                    info.put("role", effectiveMemberRole(m).name());
                     info.put("avatarUrl", buildAvatarUrl(m.getUser()));
                     info.put("joinedAt", m.getJoinedAt());
                     return info;
@@ -250,7 +250,7 @@ public class ChatService {
         GroupMember requesterMember = groupMemberRepository.findByGroupAndUser(group, requester)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
-        if (requesterMember.getRole() != MemberRole.ADMIN) {
+        if (effectiveMemberRole(requesterMember) != MemberRole.ADMIN) {
             throw new ChatServiceException("Only admins can add members");
         }
 
@@ -303,7 +303,7 @@ public class ChatService {
         GroupMember requesterMember = groupMemberRepository.findByGroupAndUser(group, requester)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
-        if (requesterMember.getRole() != MemberRole.ADMIN) {
+        if (effectiveMemberRole(requesterMember) != MemberRole.ADMIN) {
             throw new ChatServiceException("Only admins can edit group info");
         }
 
@@ -321,7 +321,7 @@ public class ChatService {
         GroupMember requesterMember = groupMemberRepository.findByGroupAndUser(group, requester)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
-        if (requesterMember.getRole() != MemberRole.ADMIN) {
+        if (effectiveMemberRole(requesterMember) != MemberRole.ADMIN) {
             throw new ChatServiceException("Only admins can edit group image");
         }
 
@@ -335,6 +335,10 @@ public class ChatService {
     public void updateMemberRole(Long groupId, String username, String newRole, User requester) {
         ChatGroup group = chatGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
+
+        if (group.getType() == GroupType.ANNOUNCEMENT) {
+            throw new ChatServiceException("Announcement roles follow account roles");
+        }
 
         if (!group.getCreatedBy().getId().equals(requester.getId())) {
             throw new ChatServiceException("Only the group creator can manage admin roles");
@@ -367,7 +371,7 @@ public class ChatService {
         GroupMember requesterMember = groupMemberRepository.findByGroupAndUser(group, requester)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
-        if (requesterMember.getRole() != MemberRole.ADMIN) {
+        if (effectiveMemberRole(requesterMember) != MemberRole.ADMIN) {
             throw new ChatServiceException("Only admins can kick members");
         }
 
@@ -429,7 +433,7 @@ public class ChatService {
         GroupMember member = groupMemberRepository.findByGroupAndUser(group, user)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
-        if (group.getType() != GroupType.PRIVATE && member.getRole() != MemberRole.ADMIN) {
+        if (group.getType() != GroupType.PRIVATE && effectiveMemberRole(member) != MemberRole.ADMIN) {
             throw new ChatServiceException("Only group admins can clear messages");
         }
 
@@ -448,7 +452,7 @@ public class ChatService {
         GroupMember member = groupMemberRepository.findByGroupAndUser(group, user)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
-        if (group.getType() != GroupType.PRIVATE && member.getRole() != MemberRole.ADMIN) {
+        if (group.getType() != GroupType.PRIVATE && effectiveMemberRole(member) != MemberRole.ADMIN) {
             throw new ChatServiceException("Only group admins can delete the group");
         }
 
@@ -489,7 +493,7 @@ public class ChatService {
                 .map(m -> {
                     Map<String, Object> info = new HashMap<>();
                     info.put("username", m.getUser().getUsername());
-                    info.put("role", m.getRole().name());
+                    info.put("role", effectiveMemberRole(m).name());
                     info.put("avatarUrl", buildAvatarUrl(m.getUser()));
                     info.put("joinedAt", m.getJoinedAt());
                     return info;
@@ -665,7 +669,7 @@ public class ChatService {
         for (GroupMember member : members) {
             User memberUser = member.getUser();
             if (memberUser.getId().equals(currentUser.getId())) {
-                currentUserRole = member.getRole().name();
+                currentUserRole = effectiveMemberRole(member).name();
                 continue;
             }
             partnerUsername = memberUser.getUsername();
@@ -682,10 +686,18 @@ public class ChatService {
     private String currentUserRole(List<GroupMember> members, User currentUser) {
         for (GroupMember member : members) {
             if (member.getUser().getId().equals(currentUser.getId())) {
-                return member.getRole().name();
+                return effectiveMemberRole(member).name();
             }
         }
         return null;
+    }
+
+    private MemberRole effectiveMemberRole(GroupMember member) {
+        // Announcement privileges follow the live account role, not the role at join time.
+        if (member.getGroup().getType() == GroupType.ANNOUNCEMENT) {
+            return member.getUser().getRole() == Role.ADMIN ? MemberRole.ADMIN : MemberRole.READONLY;
+        }
+        return member.getRole();
     }
 
     private ChatMessageDto toMessageDto(ChatMessage m) {

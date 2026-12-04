@@ -1,0 +1,44 @@
+:host { display: flex; flex: 1; min-height: 0; min-width: 0; font: 12px Tahoma, Verdana, sans-serif; color: #233344; }
+.directory { display: flex; flex-direction: column; width: 100%; min-height: 0; background: var(--msn-paper); }
+button, input { font: inherit; letter-spacing: 0; }
+button { cursor: pointer; color: inherit; box-shadow: none; text-transform: none; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--msn-accent); outline-offset: -2px; }
+.directory-tools { display: flex; gap: 5px; padding: 8px; background: #e7eef7; border-bottom: 1px solid #b6c8dd; }
+.search { display: flex; align-items: center; flex: 1; min-width: 0; background: white; border: 1px solid #9bb1c9; border-radius: 3px; }
+mat-icon { width: 20px; height: 20px; font-size: 20px; flex-shrink: 0; }
+.search mat-icon { margin-left: 5px; color: #63778e; }
+input { width: 100%; min-width: 0; border: 0; padding: 6px; background: transparent; color: #233344; }
+.tool { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; padding: 3px; border: 1px solid transparent; border-radius: 3px; background: transparent; }
+.tool:hover { border-color: #9cb5d3; background: #fff; }
+.appearance { padding: 8px 12px; border-bottom: 1px solid #bccfe0; background: white; animation: reveal .16s ease-out; }
+fieldset { display: flex; gap: 8px; padding: 5px 0; margin: 0; border: 0; }
+legend { padding: 2px 0; font-size: 11px; color: #4a6078; }
+.swatch { width: 25px; height: 25px; border: 1px solid #71869b; border-radius: 4px; padding: 0; }
+.swatch[aria-pressed=true] { outline: 2px solid var(--msn-accent); outline-offset: 2px; }
+.contact-list { flex: 1; min-height: 0; overflow-y: auto; padding: 5px 0 12px; scrollbar-width: thin; }
+.section { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 31px; padding: 4px 10px; text-align: left; background: transparent; border: 0; color: var(--msn-accent); font-weight: bold; }
+.section small { color: #6b7b8c; font-weight: normal; }
+.contact { display: flex; align-items: center; margin: 1px 9px 1px 20px; border: 1px solid transparent; border-radius: 3px; }
+.contact:hover, .group:hover { background: #fff; border-color: #bfd1e6; }
+.person { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 5px 3px; border: 0; background: transparent; text-align: left; }
+.person:disabled { cursor: progress; }
+.avatar { width: 30px; height: 30px; flex-shrink: 0; position: relative; display: grid; place-items: center; color: var(--msn-accent); font-size: 17px; background: #e2eaf5; border: 1px solid #aebed0; border-radius: 4px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+.avatar i { position: absolute; bottom: -2px; right: -3px; width: 9px; height: 9px; border: 2px solid var(--msn-paper); border-radius: 50%; background: #929eaa; }
+.avatar i.online, .connection { background: #26995c; }
+.person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-name small { display: block; color: #627385; font-size: 10px; margin-top: 3px; }
+.favorite { color: #8998a7; }
+.favorite.selected { color: #a16d0c; }
+.group { display: flex; gap: 9px; align-items: center; width: calc(100% - 32px); margin: 2px 9px 2px 23px; padding: 7px 5px; border: 1px solid transparent; border-radius: 3px; background: transparent; text-align: left; }
+.group span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group mat-icon { color: var(--msn-accent); }
+.unread:empty { display: none; }
+.unread i, .unread-dot { display: block; width: 7px; height: 7px; background: var(--msn-accent); border-radius: 50%; flex-shrink: 0; }
+.status, .empty { margin: 4px 16px 9px 34px; color: #6b7b8c; font-size: 11px; }
+.error { color: #a22d36; }
+footer { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-top: 1px solid #bfcedd; background: #e8eff7; color: #4c627c; font-size: 10px; }
+footer span:last-child { margin-left: auto; }
+.connection { width: 6px; height: 6px; border-radius: 50%; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .appearance { animation: none; } }

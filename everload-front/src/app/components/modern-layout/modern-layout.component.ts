@@ -2,34 +2,10 @@ import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MusicService } from '../../services/music.service';
 import { ModernStateService } from './modern-state.service';
+import { ModernAppearanceService } from './modern-appearance.service';
 
-export const THEMES = [
-  { id: 'default',           label: 'Default',          dark: true },
-  { id: 'catppuccin',        label: 'Catppuccin Mocha',  dark: true },
-  { id: 'dracula',           label: 'Dracula',           dark: true },
-  { id: 'nord',              label: 'Nord',              dark: true },
-  { id: 'gruvbox',           label: 'Gruvbox',           dark: true },
-  { id: 'gruvbox-classic',   label: 'Gruvbox Classic',   dark: true },
-  { id: 'gruvbox-dark-soft', label: 'Gruvbox Soft',      dark: true },
-  { id: 'rosepine',          label: 'Rosé Pine',         dark: true },
-  { id: 'onedarkpro',        label: 'One Dark Pro',      dark: true },
-  { id: 'ayu-dark',          label: 'Ayu Dark',          dark: true },
-  { id: 'ayu-mirage',        label: 'Ayu Mirage',        dark: true },
-  { id: 'kanagawa-dragon',   label: 'Kanagawa Dragon',   dark: true },
-  { id: 'everforest',        label: 'Everforest Dark',   dark: true },
-  { id: 'ef-night',          label: 'Ef Night',          dark: true },
-  { id: 'midnight',          label: 'Midnight',          dark: true },
-  { id: 'osmium',            label: 'Osmium',            dark: true },
-  { id: 'vague',             label: 'Vague',             dark: true },
-  { id: 'kettek16',          label: 'kettek16',          dark: true },
-  { id: 'default-light',     label: 'Default Light',     dark: false },
-  { id: 'catppuccin-latte',  label: 'Catppuccin Latte',  dark: false },
-  { id: 'rosepine-dawn',     label: 'Rosé Pine Dawn',    dark: false },
-  { id: 'everforest-light',  label: 'Everforest Light',  dark: false },
-  { id: 'gruvbox-light',     label: 'Gruvbox Light',     dark: false },
-  { id: 'ayu-light',         label: 'Ayu Light',         dark: false },
-  { id: 'onelight',          label: 'One Light',         dark: false },
-];
+import { THEMES } from './modern-themes';
+export { THEMES } from './modern-themes';
 
 const DEFAULT_MODERN_THEME = 'gruvbox-classic';
 
@@ -44,11 +20,19 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
   showFullscreen = false;
   private subs: Subscription[] = [];
 
-  constructor(private music: MusicService, public modState: ModernStateService) {}
+  constructor(private music: MusicService, public modState: ModernStateService,
+    public appearance: ModernAppearanceService) {}
 
   ngOnInit() {
-    this.currentTheme = localStorage.getItem('modern_theme') || DEFAULT_MODERN_THEME;
+    let previousSkin = '';
     this.subs.push(
+      this.appearance.changes$.subscribe(prefs => {
+        if (prefs.skin === 'ambient' && previousSkin !== 'ambient' && !this.modState.showQueue
+          && window.matchMedia('(min-width: 1101px)').matches) this.modState.toggleQueue();
+        previousSkin = prefs.skin;
+      }),
+      this.appearance.theme$.subscribe(id => this.currentTheme =
+        THEMES.some(theme => theme.id === id) ? id : DEFAULT_MODERN_THEME),
       this.modState.showQueue$.subscribe(v => this.showQueue = v),
       this.modState.showFullscreen$.subscribe(v => this.showFullscreen = v),
       this.music.playerOpenRequested$.subscribe(() => {
@@ -59,9 +43,15 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() { this.subs.forEach(s => s.unsubscribe()); }
 
+  get ambientArtwork(): string | null {
+    const player = this.music.mainPlayer?.state;
+    const track = player?.currentTrack;
+    if (!track) return null;
+    return `url(${JSON.stringify(this.music.getCoverUrlWithCache(player.pathId ?? track.nasPathId ?? 0, track.path, track.source))})`;
+  }
+
   setTheme(id: string) {
-    this.currentTheme = id;
-    localStorage.setItem('modern_theme', id);
+    if (THEMES.some(theme => theme.id === id)) this.appearance.setTheme(id);
   }
 
   @HostListener('document:keydown', ['$event'])

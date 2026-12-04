@@ -1,4 +1,13 @@
-<div class="ml-shell" [ngClass]="['theme-' + currentTheme, showQueue ? 'ml-queue-open' : '']">
+<div class="ml-shell" [ngClass]="['theme-' + currentTheme, showQueue ? 'ml-queue-open' : '']"
+     [attr.data-bar]="appearance.value.bar" [attr.data-skin]="appearance.value.skin"
+     [attr.data-queue-side]="appearance.value.queueSide" [attr.data-covers]="appearance.value.covers"
+     [class.ml-reduced-motion]="appearance.value.reducedMotion"
+     [attr.data-background]="appearance.value.background"
+     [style.--ml-background-intensity]="appearance.value.backgroundIntensity / 100"
+     [style.--ml-queue-width]="appearance.value.queueWidth + 'px'">
+  <div *ngIf="appearance.value.background !== 'solid'" class="ml-ambient-backdrop" aria-hidden="true">
+    <div *ngIf="appearance.value.background === 'artwork'" class="ml-ambient-artwork" [style.background-image]="ambientArtwork"></div>
+  </div>
   <app-modern-sidebar class="ml-sidebar" [currentTheme]="currentTheme" (themeChange)="setTheme($event)"></app-modern-sidebar>
   <main class="ml-main">
     <router-outlet></router-outlet>

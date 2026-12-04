@@ -5,6 +5,7 @@
   </div>
 
   <!-- Volume -->
+  <app-modern-appearance></app-modern-appearance>
   <section class="mst-section">
     <h2 class="mst-section-title">{{ 'MUSIC.MODERN_SETTINGS_DEFAULT_VOLUME' | translate }}</h2>
     <p class="mst-section-desc">{{ 'MUSIC.MODERN_SETTINGS_DEFAULT_VOLUME_DESC' | translate }}</p>
@@ -54,19 +55,7 @@
     </div>
   </section>
 
-  <!-- Bar position -->
-  <section class="mst-section">
-    <h2 class="mst-section-title">{{ 'MUSIC.MODERN_SETTINGS_PLAYER_BAR' | translate }}</h2>
-    <p class="mst-section-desc">{{ 'MUSIC.MODERN_SETTINGS_PLAYER_BAR_DESC' | translate }}</p>
-    <div class="mst-chip-group">
-      <button class="mst-chip" [class.mst-chip-active]="barPosition === 'bottom'" (click)="setBarPosition('bottom')">
-        {{ 'MUSIC.MODERN_SETTINGS_BOTTOM' | translate }}
-      </button>
-      <button class="mst-chip" [class.mst-chip-active]="barPosition === 'top'" (click)="setBarPosition('top')">
-        {{ 'MUSIC.MODERN_SETTINGS_TOP' | translate }}
-      </button>
-    </div>
-  </section>
+
 
   <!-- Sort order -->
   <section class="mst-section">
@@ -78,17 +67,7 @@
     </div>
   </section>
 
-  <!-- Reduce animations -->
-  <section class="mst-section mst-section-row">
-    <div>
-      <h2 class="mst-section-title">{{ 'MUSIC.MODERN_REDUCE_ANIMATIONS' | translate }}</h2>
-      <p class="mst-section-desc">{{ 'MUSIC.MODERN_SETTINGS_REDUCE_ANIMATIONS_DESC' | translate }}</p>
-    </div>
-    <button class="mst-toggle" [class.mst-toggle-on]="reduceAnimations"
-            (click)="setReduceAnimations(!reduceAnimations)">
-      {{ reduceAnimations ? ('MUSIC.UI_ON' | translate) : ('MUSIC.UI_OFF' | translate) }}
-    </button>
-  </section>
+
 
   <!-- Font -->
   <section class="mst-section">

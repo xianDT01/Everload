@@ -5,6 +5,7 @@ import { ArtistProfileDto, CommunityDiscoverDto, MusicService, MusicMetadataDto,
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
 import { homeArtistNames, homePersonalization, rankHomeArtists } from '../../../../services/home-artist-ranking';
+import { ModernAppearanceService } from '../../modern-appearance.service';
 
 interface AlbumCard {
   album: string;
@@ -82,7 +83,18 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   @ViewChild('exploreRow') exploreRowRef?: ElementRef<HTMLElement>;
   @ViewChild('ytPlaylistsRow') ytPlaylistsRowRef?: ElementRef<HTMLElement>;
 
-  constructor(public music: MusicService, private state: ModernStateService, private router: Router, private auth: AuthService) {}
+  constructor(public music: MusicService, private state: ModernStateService, private router: Router,
+    private auth: AuthService, public appearance: ModernAppearanceService) {}
+
+  get ambientSelection(): { track: MusicMetadataDto; pathId: number } | null {
+    const player = this.music.mainPlayer?.state;
+    return player?.currentTrack ? { track: player.currentTrack, pathId: player.pathId ?? player.currentTrack.nasPathId ?? 0 } : this.featured;
+  }
+
+  playAmbient(): void {
+    if (this.music.mainPlayer.state.currentTrack) this.music.mainPlayer.togglePlay();
+    else this.playFeatured();
+  }
 
   ngOnInit() {
     this.isFlow = this.router.url.startsWith('/modern/flow');

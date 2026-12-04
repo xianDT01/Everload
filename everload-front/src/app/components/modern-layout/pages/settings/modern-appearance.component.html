@@ -1,0 +1,63 @@
+<section id="appearance" class="appearance" *ngIf="appearance.changes$ | async as prefs">
+  <header>
+    <h2>{{ 'MUSIC.APPEARANCE.TITLE' | translate }}</h2>
+    <div class="actions">
+      <button type="button" class="queue-toggle" (click)="state.toggleQueue()" [title]="'MUSIC.MODERN_QUEUE' | translate"
+              [attr.aria-label]="'MUSIC.MODERN_QUEUE' | translate" [attr.aria-expanded]="state.showQueue$ | async"><mat-icon>queue_music</mat-icon></button>
+      <button type="button" class="reset" (click)="appearance.reset()" [title]="'MUSIC.MODERN_RESET' | translate"
+              [attr.aria-label]="'MUSIC.MODERN_RESET' | translate"><mat-icon>restart_alt</mat-icon></button>
+    </div>
+  </header>
+  <fieldset>
+    <legend>{{ 'MUSIC.APPEARANCE.SKIN' | translate }}</legend>
+    <div class="skins">
+      <label class="skin" *ngFor="let skin of skins" [class.selected]="prefs.skin === skin">
+        <input type="radio" name="modern-skin" [checked]="prefs.skin === skin" (change)="appearance.selectSkin(skin)">
+        <span class="preview" [attr.data-preview]="skin" aria-hidden="true"><i></i><b></b><b></b><b></b><em></em></span>
+        <span>{{ ('MUSIC.APPEARANCE.' + skin.toUpperCase()) | translate }}</span>
+      </label>
+    </div>
+  </fieldset>
+  <div class="controls">
+    <label><span>{{ 'MUSIC.APPEARANCE.THEME' | translate }}</span>
+      <select [ngModel]="appearance.theme$ | async" (ngModelChange)="appearance.setTheme($event)">
+        <option *ngFor="let theme of themes" [value]="theme.id">{{ theme.label }}</option>
+      </select>
+    </label>
+    <label><span>{{ 'MUSIC.MODERN_SETTINGS_PLAYER_BAR' | translate }}</span>
+      <select [ngModel]="prefs.bar" (ngModelChange)="appearance.update({bar: $event})">
+        <option value="bottom">{{ 'MUSIC.MODERN_SETTINGS_BOTTOM' | translate }}</option>
+        <option value="top">{{ 'MUSIC.MODERN_SETTINGS_TOP' | translate }}</option>
+      </select>
+    </label>
+    <label><span>{{ 'MUSIC.APPEARANCE.QUEUE_SIDE' | translate }}</span>
+      <select [ngModel]="prefs.queueSide" (ngModelChange)="appearance.update({queueSide: $event})">
+        <option value="right">{{ 'MUSIC.APPEARANCE.RIGHT' | translate }}</option>
+        <option value="left">{{ 'MUSIC.APPEARANCE.LEFT' | translate }}</option>
+      </select>
+    </label>
+    <label><span>{{ 'MUSIC.APPEARANCE.COVERS' | translate }}</span>
+      <select [ngModel]="prefs.covers" (ngModelChange)="appearance.update({covers: $event})">
+        <option *ngFor="let size of sizes" [value]="size">{{ ('MUSIC.APPEARANCE.' + size.toUpperCase()) | translate }}</option>
+      </select>
+    </label>
+    <label class="wide"><span>{{ 'MUSIC.APPEARANCE.QUEUE_WIDTH' | translate }} <output>{{ prefs.queueWidth }} px</output></span>
+      <input type="range" min="240" max="420" step="10" [value]="prefs.queueWidth"
+        (input)="appearance.update({queueWidth: +$any($event.target).value})">
+    </label>
+    <label class="wide"><span>{{ 'MUSIC.APPEARANCE.BACKGROUND' | translate }}</span>
+      <select [ngModel]="prefs.background" (ngModelChange)="appearance.update({background: $event})">
+        <option value="solid">{{ 'MUSIC.APPEARANCE.SOLID' | translate }}</option>
+        <option value="ambient">{{ 'MUSIC.APPEARANCE.AMBIENT' | translate }}</option>
+        <option value="artwork">{{ 'MUSIC.APPEARANCE.ARTWORK' | translate }}</option>
+      </select>
+    </label>
+    <label class="wide" *ngIf="prefs.background !== 'solid'"><span>{{ 'MUSIC.APPEARANCE.INTENSITY' | translate }} <output>{{ prefs.backgroundIntensity }}%</output></span>
+      <input type="range" min="0" max="80" step="5" [value]="prefs.backgroundIntensity"
+        (input)="appearance.update({backgroundIntensity: +$any($event.target).value})">
+    </label>
+    <label class="motion wide"><span>{{ 'MUSIC.MODERN_REDUCE_ANIMATIONS' | translate }}</span>
+      <input type="checkbox" [checked]="prefs.reducedMotion" (change)="appearance.update({reducedMotion: $any($event.target).checked})">
+    </label>
+  </div>
+</section>

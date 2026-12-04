@@ -1,0 +1,66 @@
+/* Auxiliary desktop windows only; player skins keep their own chrome. */
+.np-desktop-shell :is(.np-explorer-window, .np-music-manager-window, .np-messenger-window, .np-youtube-window, .np-browser-window, .np-mines-window, .np-calc-window, .np-notepad-window, .np-eq-window, .np-snake-window) {
+  border-radius: 6px 6px 0 0;
+  border-width: 1px;
+  box-shadow: 0 5px 18px #0005, inset 0 1px #ffffff60;
+}
+.np-desktop-shell :is(.np-window-titleactions, .np-msn-winctrls) { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.np-desktop-shell :is(.np-window-titleactions, .np-msn-winctrls) > button {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  min-width: 23px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #fff9;
+  border-radius: 3px;
+  background: linear-gradient(#edf5ff, #90afd3);
+  color: #173c6d;
+  box-shadow: inset 0 0 0 1px #426998;
+  font: bold 14px Tahoma, Verdana, sans-serif;
+  cursor: pointer;
+}
+.np-desktop-shell :is(.np-window-titleactions, .np-msn-winctrls) > :is(.close, .np-explorer-close) {
+  background: linear-gradient(#f7c0aa, #be4938);
+  color: white;
+  box-shadow: inset 0 0 0 1px #9c3d31;
+}
+.np-desktop-shell :is(.np-window-titleactions, .np-msn-winctrls) > button:hover { filter: brightness(1.12); }
+.np-desktop-shell :is(.np-window-titleactions, .np-msn-winctrls) > button:active { filter: brightness(.92); }
+.np-desktop-shell button:focus-visible { outline: 2px solid #173c6d; outline-offset: -3px; }
+.np-window-system-menu, .np-desktop-shell .np-ctx-menu, .np-desktop-shell .np-exp-ctx-menu {
+  box-sizing: border-box;
+  padding: 3px;
+  border: 1px solid #8797aa;
+  border-radius: 2px;
+  background: #f7f8fa;
+  color: #213247;
+  box-shadow: 3px 4px 10px #0004;
+  font: 12px Tahoma, Verdana, sans-serif;
+}
+.np-window-system-menu { position: fixed; z-index: 12000; width: 210px; animation: xp-menu-in .1s ease-out; }
+.np-window-system-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 31px;
+  padding: 5px 9px;
+  text-align: left;
+  font: inherit;
+  letter-spacing: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  cursor: pointer;
+}
+.np-window-system-menu > button:hover:not(:disabled), .np-window-system-menu > button:focus-visible { background: #245db5; color: white; outline: none; }
+.np-window-system-menu > button:disabled { color: #89929e; cursor: default; }
+.np-window-system-menu .close-action { font-weight: bold; }
+.np-window-system-menu mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.np-window-system-menu > div { height: 1px; margin: 3px 4px; background: #c6cdd6; }
+@keyframes xp-menu-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .np-window-system-menu { animation: none; } }

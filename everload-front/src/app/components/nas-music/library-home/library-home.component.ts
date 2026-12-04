@@ -44,6 +44,28 @@ export class LibraryHomeComponent {
   @Output() retry = new EventEmitter<void>();
 
   filter: HomeFilter = 'all';
+  featuredIndex = 0;
+  private failedFeaturedCovers = new Set<string>();
+  get featuredAlbums(): LibraryHomeAlbum[] {
+    const seen = new Set<string>();
+    return [...this.continueAlbums, ...this.albums].filter(album => {
+      const key = this.albumKey(0, album);
+      if (seen.has(key) || this.failedFeaturedCovers.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 12);
+  }
+  get featuredAlbum(): LibraryHomeAlbum | undefined {
+    const items = this.featuredAlbums;
+    return items[this.featuredIndex % items.length];
+  }
+  featuredCoverFailed(album: LibraryHomeAlbum): void {
+    this.failedFeaturedCovers.add(this.albumKey(0, album));
+  }
+  changeFeatured(direction: number): void {
+    const count = this.featuredAlbums.length;
+    if (count) this.featuredIndex = (this.featuredIndex + direction + count) % count;
+  }
   limit = 48;
   readonly filters: HomeFilter[] = ['all', 'albums', 'artists', 'playlists'];
   constructor(private music: MusicService) {}

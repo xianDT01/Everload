@@ -1,0 +1,94 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+import { THEMES } from './modern-themes';
+
+export interface ModernAppearance {
+  skin: 'original' | 'compact' | 'studio' | 'ambient';
+  bar: 'bottom' | 'top';
+  queueSide: 'right' | 'left';
+  queueWidth: number;
+  covers: 'default' | 'small' | 'large';
+  reducedMotion: boolean;
+  background: 'solid' | 'ambient' | 'artwork';
+  backgroundIntensity: number;
+}
+
+export const DEFAULT_APPEARANCE: Readonly<ModernAppearance> = {
+  skin: 'original', bar: 'bottom', queueSide: 'right', queueWidth: 280,
+  covers: 'default', reducedMotion: false, background: 'solid', backgroundIntensity: 55,
+};
+const KEY = 'modern_appearance_v1';
+
+@Injectable({ providedIn: 'root' })
+export class ModernAppearanceService {
+  private readonly state = new BehaviorSubject<ModernAppearance>(this.read());
+  readonly changes$ = this.state.asObservable();
+  private readonly themeState = new BehaviorSubject(this.validTheme(this.get('modern_theme')));
+  readonly theme$ = this.themeState.asObservable();
+  get value(): ModernAppearance { return this.state.value; }
+
+  update(patch: Partial<ModernAppearance>): void {
+    const next = this.validate({ ...this.value, ...patch });
+    this.state.next(next);
+    this.set(KEY, JSON.stringify(next));
+    // Keep existing preference readers compatible.
+    this.set('mpl_bar_position', next.bar);
+    this.set('mpl_reduce_animations', String(next.reducedMotion));
+  }
+
+  setTheme(id: string): void {
+    const theme = this.validTheme(id);
+    this.themeState.next(theme);
+    this.set('modern_theme', theme);
+  }
+
+  selectSkin(skin: ModernAppearance['skin']): void {
+    if (skin === 'ambient') {
+      this.update({ skin, bar: 'bottom', queueSide: 'right', queueWidth: 260,
+        covers: 'small', background: 'ambient', backgroundIntensity: 55 });
+      this.setTheme('ambient-amber');
+    } else {
+      this.update({ skin });
+    }
+  }
+
+  reset(): void {
+    this.update({ ...DEFAULT_APPEARANCE });
+    this.setTheme('gruvbox-classic');
+  }
+
+  private read(): ModernAppearance {
+    try {
+      const saved = this.get(KEY);
+      if (saved) return this.validate(JSON.parse(saved));
+    } catch { /* Invalid preferences must never prevent opening the player. */ }
+    return this.validate({ bar: this.get('mpl_bar_position'),
+      reducedMotion: this.get('mpl_reduce_animations') === 'true' });
+  }
+
+  private validate(raw: unknown): ModernAppearance {
+    const p = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+    return {
+      skin: p['skin'] === 'compact' || p['skin'] === 'studio' || p['skin'] === 'ambient' ? p['skin'] : 'original',
+      bar: p['bar'] === 'top' ? 'top' : 'bottom',
+      queueSide: p['queueSide'] === 'left' ? 'left' : 'right',
+      queueWidth: typeof p['queueWidth'] === 'number' && Number.isFinite(p['queueWidth'])
+        ? Math.min(420, Math.max(240, Math.round(p['queueWidth']))) : 280,
+      covers: p['covers'] === 'small' || p['covers'] === 'large' ? p['covers'] : 'default',
+      reducedMotion: p['reducedMotion'] === true,
+      background: p['background'] === 'ambient' || p['background'] === 'artwork' ? p['background'] : 'solid',
+      backgroundIntensity: typeof p['backgroundIntensity'] === 'number' && Number.isFinite(p['backgroundIntensity'])
+        ? Math.min(80, Math.max(0, Math.round(p['backgroundIntensity']))) : 55,
+    };
+  }
+
+  private get(key: string): string | null {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  private validTheme(id: string | null): string {
+    return THEMES.some(theme => theme.id === id) ? id! : 'gruvbox-classic';
+  }
+  private set(key: string, value: string): void {
+    try { localStorage.setItem(key, value); } catch { /* Keep session controls usable if storage is blocked. */ }
+  }
+}

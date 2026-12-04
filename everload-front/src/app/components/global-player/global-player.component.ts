@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import anime from 'animejs/lib/anime.es.js';
 import { MusicService, PlayerState, MusicMetadataDto } from '../../services/music.service';
+import { NotificationService, ToastNotification } from '../../services/notification.service';
 
 @Component({
   selector: 'app-global-player',
@@ -19,6 +20,8 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
   }
   get mode(): 'full' | 'mini' | 'island' | 'hidden' { return this.currentMode; }
   islandExpanded = false;
+  islandNotices: ToastNotification[] = [];
+  private islandNoticeId: string | null = null;
   @Input() headerIsland = true;
   islandCoverFailed = false;
   islandLocked = false;
@@ -51,10 +54,18 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
     private router: Router,
     private host: ElementRef<HTMLElement>,
     private zone: NgZone,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    private notifications: NotificationService
   ) {}
 
   ngOnInit(): void {
+    this.subs.push(this.notifications.toasts$.subscribe(notices => {
+      const newNotice = notices[notices.length - 1]?.id !== this.islandNotices[this.islandNotices.length - 1]?.id;
+      if (newNotice) this.islandNoticeId = null;
+      const countChanged = notices.length !== this.islandNotices.length;
+      this.islandNotices = notices;
+      if (countChanged || newNotice) this.scheduleIslandFit();
+    }));
     try {
       const saved = JSON.parse(localStorage.getItem(this.islandStorageKey) || 'null');
       if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
@@ -93,6 +104,31 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
   }
 
   // ── Controls ──────────────────────────────────────────────────────────────
+
+  get activeIslandNotices(): ToastNotification[] {
+    const notice = this.islandNotices.find(item => item.id === this.islandNoticeId) || this.islandNotices[this.islandNotices.length - 1];
+    return notice ? [notice] : [];
+  }
+
+  trackIslandNotice(_index: number, notice: ToastNotification): string { return notice.id; }
+
+  nextIslandNotice(): void {
+    const index = this.islandNotices.findIndex(item => item.id === this.activeIslandNotices[0]?.id);
+    this.islandNoticeId = this.islandNotices[(index + 1) % this.islandNotices.length]?.id || null;
+    this.scheduleIslandFit();
+  }
+
+  dismissIslandNotice(id: string): void { this.notifications.dismissToast(id); }
+
+  openIslandChat(notice: ToastNotification): void {
+    if (!notice.chatGroupId) return;
+    this.notifications.dismissToast(notice.id);
+    this.router.navigate(['/chat'], { queryParams: { group: notice.chatGroupId } });
+  }
+
+  islandNoticeIcon(type: string): string {
+    return ({ success: 'check_circle', error: 'error_outline', warning: 'warning_amber', info: 'notifications_none' } as Record<string, string>)[type] || 'notifications_none';
+  }
 
   toggleIsland(): void {
     this.islandExpanded = !this.islandExpanded;
@@ -175,7 +211,7 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
   fitIsland(): void {
     if (!this.islandPosition || !this.islandElement) return;
     const rect = this.islandElement.getBoundingClientRect();
-    const width = Math.min(this.islandExpanded ? 460 : 350, window.innerWidth - 32);
+    const width = Math.min(this.islandExpanded ? 460 : this.islandNotices.length ? 420 : 350, window.innerWidth - 32);
     this.islandPosition = {
       x: Math.max(12, Math.min(this.islandPosition.x, window.innerWidth - width - 12)),
       y: Math.max(12, Math.min(this.islandPosition.y, window.innerHeight - rect.height - 12))

@@ -105,7 +105,7 @@ export class GroupInfoModalComponent implements OnInit, OnChanges {
   get isAdmin(): boolean {
     // Prefer myRole (from freshly loaded member list) over group.currentUserRole (may be stale)
     const role = this.myRole ?? this.group?.currentUserRole;
-    return role === 'ADMIN' || this.isCreator;
+    return role === 'ADMIN' || (this.group?.type !== 'ANNOUNCEMENT' && this.isCreator);
   }
 
   // ── Close ─────────────────────────────────────────────────────────────────
@@ -203,6 +203,7 @@ export class GroupInfoModalComponent implements OnInit, OnChanges {
   }
 
   canManageUser(target: MemberDto): boolean {
+    if (this.group?.type === 'ANNOUNCEMENT') return false;
     if (!this.currentUser) return false;
     if (target.username === this.currentUser) return false;
     if (this.isCreator) return true;
@@ -214,7 +215,7 @@ export class GroupInfoModalComponent implements OnInit, OnChanges {
   // ── Promote / Demote ──────────────────────────────────────────────────────
 
   setRole(username: string, role: string): void {
-    if (!this.isCreator) return;
+    if (!this.isCreator || this.group?.type === 'ANNOUNCEMENT') return;
     this.openMenuForUser = null;
     this.actionLoading = true;
     this.chatService.updateMemberRole(this.group.id, username, role).subscribe({

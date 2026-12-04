@@ -6,12 +6,12 @@
 
 .ma-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ml-cover-size, 180px)), 1fr));
+  gap: var(--ml-grid-gap, 24px);
 }
 
 .ma-card {
-  padding: 16px;
+  padding: var(--ml-card-padding, 16px);
   background: color-mix(in srgb, var(--color-white) 5%, transparent);
   border-radius: 12px;
   cursor: pointer;
@@ -24,7 +24,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: var(--ml-cover-radius, 8px);
   overflow: hidden;
   background: color-mix(in srgb, var(--color-white) 8%, transparent);
   margin-bottom: 12px;

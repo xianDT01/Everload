@@ -352,6 +352,81 @@ class ChatServiceTest {
         return User.builder().id(id).username(username).build();
     }
 
+    @Test
+    void announcementRolesReflectDemotionEvenWithAnOldAdminMembership() {
+        User user = user(1L, "listener");
+        user.setRole(Role.NAS_USER);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        GroupMember stale = GroupMember.builder().group(group).user(user).role(MemberRole.ADMIN).build();
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(groupRepository.findAllByType(GroupType.ANNOUNCEMENT)).thenReturn(List.of(group));
+        when(groupRepository.findGroupsByUserId(1L)).thenReturn(List.of(group));
+        when(memberRepository.existsByGroupAndUser(group, user)).thenReturn(true);
+        when(memberRepository.findByGroup(group)).thenReturn(List.of(stale));
+
+        assertEquals("READONLY", service.getGroupsForUser(user).get(0).getCurrentUserRole());
+        assertEquals("READONLY", service.getGroupMembers(2L, user).get(0).get("role"));
+        assertEquals("READONLY", service.adminGetGroupMembers(2L).get(0).get("role"));
+    }
+
+    @Test
+    void demotedAnnouncementAdminCannotSendMessagesOrChangeTheImage() {
+        User user = user(1L, "listener");
+        user.setRole(Role.NAS_USER);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        GroupMember stale = GroupMember.builder().group(group).user(user).role(MemberRole.ADMIN).build();
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.findByGroupAndUser(group, user)).thenReturn(Optional.of(stale));
+
+        assertThrows(ChatServiceException.class, () -> service.sendMessage(2L, new SendMessageRequest(), user));
+        assertThrows(ChatServiceException.class, () -> service.updateGroupImage(2L, mock(MultipartFile.class), user));
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void promotedAccountCanPostAnnouncementsWithAnOldReadonlyMembership() {
+        User user = user(1L, "publisher");
+        user.setRole(Role.ADMIN);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        GroupMember stale = GroupMember.builder().group(group).user(user).role(MemberRole.READONLY).build();
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.findByGroupAndUser(group, user)).thenReturn(Optional.of(stale));
+        when(messageRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        SendMessageRequest request = new SendMessageRequest();
+        request.setContent("Announcement");
+
+        assertEquals("Announcement", service.sendMessage(2L, request, user).getContent());
+    }
+
+    @Test
+    void ordinaryGroupAdminsRemainIndependentOfTheAccountRole() {
+        User user = user(1L, "group-owner");
+        user.setRole(Role.NAS_USER);
+        ChatGroup group = group(2L);
+        GroupMember admin = GroupMember.builder().group(group).user(user).role(MemberRole.ADMIN).build();
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.existsByGroupAndUser(group, user)).thenReturn(true);
+        when(memberRepository.findByGroup(group)).thenReturn(List.of(admin));
+
+        assertEquals("ADMIN", service.getGroupMembers(2L, user).get(0).get("role"));
+    }
+
+    @Test
+    void announcementRolesCannotBeOverriddenByTheGroupCreator() {
+        User creator = user(1L, "creator");
+        creator.setRole(Role.ADMIN);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        group.setCreatedBy(creator);
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+
+        assertThrows(ChatServiceException.class, () -> service.updateMemberRole(2L, "listener", "ADMIN", creator));
+        verify(memberRepository, never()).save(any());
+    }
+
     private ChatGroup group(Long id) {
         return ChatGroup.builder().id(id).name("group").type(GroupType.GROUP).build();
     }

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, Input, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { NotificationService, ToastNotification } from '../../services/notification.service';
 import { Router } from '@angular/router';
@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
   styleUrls: ['./notification-toast.component.css']
 })
 export class NotificationToastComponent implements OnInit, OnDestroy {
+  @Input() islandActive = false;
   toasts: ToastNotification[] = [];
   private sub!: Subscription;
 

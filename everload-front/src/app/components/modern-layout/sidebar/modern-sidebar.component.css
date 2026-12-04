@@ -7,6 +7,8 @@
   color: var(--ml-muted);
   user-select: none;
 }
+:host-context(.ml-shell[data-skin="ambient"]) .ms-item { font-size: 12px; border-radius: 5px; }
+:host-context(.ml-shell[data-skin="ambient"]) .ms-label { padding-block: 8px; }
 
 .ms-logo {
   display: flex;
@@ -229,7 +231,7 @@
   color: var(--ml-text);
   background: color-mix(in srgb, var(--ml-accent) 14%, transparent);
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .ms-nav { padding: 8px 4px; }
   .ms-player-switch { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
   .ms-player-switch button { padding: 6px 2px; font-size: 10px; }
