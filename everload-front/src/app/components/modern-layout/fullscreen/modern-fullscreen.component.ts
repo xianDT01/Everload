@@ -133,8 +133,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   get coverUrl(): string {
     const t = this.track;
     if (!t) return '';
-    const pathId = this.state?.pathId ?? t.nasPathId ?? 0;
-    return this.music.getCoverUrlWithCache(pathId, t.path, t.source);
+    return this.music.getPlaybackCoverUrl(t, this.state?.pathId);
   }
 
   fmt(s: number): string {
@@ -173,7 +172,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   }
 
   coverUrlFor(t: MusicMetadataDto): string {
-    return this.music.getCoverUrlWithCache(this.queuePathId, t.path, t.source);
+    return this.music.getPlaybackCoverUrl(t, this.queuePathId);
   }
 
   // ── Lyrics ───────────────────────────────────────────────────────────────

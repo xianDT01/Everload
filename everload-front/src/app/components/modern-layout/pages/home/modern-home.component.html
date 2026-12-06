@@ -4,7 +4,7 @@
       <div><span class="flow-eyebrow">{{ 'MUSIC.FLOW_FOR_YOU' | translate }}</span><h1>{{ 'MUSIC.FLOW_HOME' | translate }}</h1></div>
       <div class="flow-arrows"><button type="button" [attr.aria-label]="'MUSIC.MODERN_PREVIOUS' | translate" (click)="flowCardsRow.scrollBy({left: -420, behavior: 'smooth'})">‹</button><button type="button" [attr.aria-label]="'MUSIC.MODERN_NEXT' | translate" (click)="flowCardsRow.scrollBy({left: 420, behavior: 'smooth'})">›</button></div>
     </header>
-    <div class="flow-cards" #flowCardsRow>
+    <div class="flow-cards" #flowCardsRow appModernReveal>
       <button type="button" class="flow-card" *ngFor="let card of flowCards" (click)="playAlbum(card)" [title]="card.album + ' - ' + card.artist">
         <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
         <span class="flow-card-shade"></span><span class="flow-card-play" aria-hidden="true">▶</span>
@@ -20,7 +20,7 @@
     </nav>
     <section class="flow-listen" *ngIf="listenNow.length">
       <h2>{{ 'MUSIC.MODERN_LISTEN_NOW' | translate }}</h2>
-      <div class="flow-listen-grid">
+      <div class="flow-listen-grid" appModernReveal>
         <button type="button" class="flow-listen-item" *ngFor="let card of listenNow.slice(0, 8)" (click)="playAlbum(card)">
           <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
           <span><strong>{{ card.album }}</strong><small>{{ card.artist }}</small></span><span class="flow-inline-play" aria-hidden="true">▶</span>
@@ -48,7 +48,7 @@
   <!-- Edit mode panel -->
   <ng-container *ngIf="appearance.value.skin === 'ambient'">
     <section class="mh-ambient-now" *ngIf="ambientSelection as selection">
-      <img [src]="coverFor(selection.track, selection.pathId)" alt="" (error)="$any($event.target).style.visibility='hidden'">
+      <app-modern-cover class="mh-ambient-cover" [src]="coverFor(selection.track, selection.pathId)"></app-modern-cover>
       <div class="mh-ambient-copy">
         <span>{{ 'MUSIC.APPEARANCE.CONTINUE' | translate }}</span>
         <strong>{{ selection.track.title || selection.track.album || selection.track.name }}</strong>
@@ -82,9 +82,8 @@
 
     <!-- Featured banner -->
     <div *ngIf="isEnabled('featured') && featured && appearance.value.skin !== 'ambient'" [style.order]="sectionOrder('featured')">
-      <div class="mh-featured"
-           [class.mh-feat-fading]="featuredFade"
-           [style.background-image]="'url(' + coverFor(featured.track, featured.pathId) + ')'">
+      <div class="mh-featured">
+        <app-modern-cover class="mh-feature-cover" [src]="coverFor(featured.track, featured.pathId)"></app-modern-cover>
         <div class="mh-feat-overlay">
           <div class="mh-feat-label">{{ 'MUSIC.MODERN_FEATURED_ALBUM' | translate }}</div>
           <div class="mh-feat-title">{{ featured.track.album || featured.track.title }}</div>
@@ -118,7 +117,7 @@
       </div>
 
       <!-- Cards layout -->
-      <div class="mh-listen-grid" *ngIf="listenNowStyle === 'cards'">
+      <div class="mh-listen-grid" *ngIf="listenNowStyle === 'cards'" appModernReveal>
         <div class="mh-listen-card" *ngFor="let card of listenNow" (dblclick)="playAlbum(card)">
           <div class="mh-listen-cover">
             <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
@@ -157,7 +156,7 @@
           <button type="button" [title]="'MUSIC.MODERN_NEXT' | translate" (click)="scrollArtists(1)"><svg viewBox="0 0 24 24"><path d="m8.6 18 1.4 1.4 7.4-7.4L10 4.6 8.6 6l6 6-6 6Z"/></svg></button>
         </div>
       </div>
-      <div class="mh-artists-row" #artistsRow>
+      <div class="mh-artists-row" #artistsRow appModernReveal>
         <div class="mh-artist" *ngFor="let a of topArtists" (click)="openArtist(a)" [title]="'MUSIC.MODERN_VIEW_ARTIST_SONGS' | translate">
           <div class="mh-artist-circle">
             <img *ngIf="a.imageUrl || a.autoImageUrl" [src]="a.imageUrl || a.autoImageUrl" (error)="$any($event.target).style.display='none'" loading="lazy" />
@@ -179,7 +178,7 @@
           <button type="button" [title]="'MUSIC.MODERN_NEXT' | translate" (click)="scrollRecent(1)"><svg viewBox="0 0 24 24"><path d="m8.6 18 1.4 1.4 7.4-7.4L10 4.6 8.6 6l6 6-6 6Z"/></svg></button>
         </div>
       </div>
-      <div class="mh-albums-row mh-local-row" #recentRow>
+      <div class="mh-albums-row mh-local-row" #recentRow appModernReveal>
         <div class="mh-album-card mh-local-card" *ngFor="let card of recentlyAdded" (dblclick)="playAlbum(card)">
           <div class="mh-album-cover">
             <div class="mh-cover-fallback" [ngStyle]="coverFallbackStyle(card.album, card.artist)">

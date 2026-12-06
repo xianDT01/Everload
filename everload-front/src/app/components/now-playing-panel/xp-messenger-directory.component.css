@@ -1,4 +1,4 @@
-:host { display: flex; flex: 1; min-height: 0; min-width: 0; font: 12px Tahoma, Verdana, sans-serif; color: #233344; }
+:host { display: flex; position: relative; flex: 1; min-height: 0; min-width: 0; font: 12px Tahoma, Verdana, sans-serif; color: #233344; }
 .directory { display: flex; flex-direction: column; width: 100%; min-height: 0; background: var(--msn-paper); }
 button, input { font: inherit; letter-spacing: 0; }
 button { cursor: pointer; color: inherit; box-shadow: none; text-transform: none; }

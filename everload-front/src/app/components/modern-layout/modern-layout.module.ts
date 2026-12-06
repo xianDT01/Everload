@@ -23,6 +23,8 @@ import { ModernSettingsComponent } from './pages/settings/modern-settings.compon
 import { ModernAppearanceComponent } from './pages/settings/modern-appearance.component';
 import { ModernQueueComponent } from './queue/modern-queue.component';
 import { ModernFullscreenComponent } from './fullscreen/modern-fullscreen.component';
+import { ModernCoverComponent } from './modern-cover.component';
+import { ModernRevealDirective } from './modern-reveal.directive';
 
 const routes: Routes = [
   {
@@ -67,6 +69,8 @@ const routes: Routes = [
     ModernFullscreenComponent,
   ],
   imports: [
+    ModernCoverComponent,
+    ModernRevealDirective,
     MatIconModule,
     CommonModule,
     FormsModule,

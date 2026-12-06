@@ -34,6 +34,24 @@ describe('LibraryModeComponent unavailable NAS tracks', () => {
     expect(component.showHomeDashboard).toBeFalse();
   });
 
+  it('does not poison shared artwork metadata when a thumbnail fails and retries a changed URL', () => {
+    let version = 'initial';
+    music.getCoverUrlWithCache = jasmine.createSpy().and.callFake((id: number, path: string) => `${id}/${path}?${version}`);
+    music.hasCoverToShow = (t: any) => t.hasCover;
+    music.coverOverrideMap = new Map([['song.mp3', 'existing-artwork']]);
+    component.selectedPathId = 7;
+    const track = { path: 'song.mp3', nasPathId: 7, hasCover: true } as any;
+    const image = document.createElement('img');
+    component.onTrackCoverError({ target: image } as any, track);
+    expect(track.hasCover).toBeTrue();
+    expect(music.coverOverrideMap.get(track.path)).toBe('existing-artwork');
+    expect(music.fetchCoverIfNeeded).not.toHaveBeenCalled();
+    expect(component.hasCoverToShow(track)).toBeFalse();
+    version = 'refreshed';
+    expect(component.hasCoverToShow(track)).toBeTrue();
+    expect(component.hasCoverToShow({ ...track, nasPathId: 8 })).toBeTrue();
+  });
+
   it('loads full albums without merging different artists or including unavailable tracks', () => {
     const first = { path: 'a.mp3', album: 'Same album', artist: 'Artist A', title: 'A', available: true };
     const second = { path: 'b.mp3', album: 'Same album', artist: 'Artist B', title: 'B', available: true };

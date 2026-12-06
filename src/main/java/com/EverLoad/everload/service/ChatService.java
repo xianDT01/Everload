@@ -426,10 +426,6 @@ public class ChatService {
         ChatGroup group = chatGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
 
-        if (group.getType() == GroupType.ANNOUNCEMENT) {
-            throw new ChatServiceException("Cannot clear announcement channel");
-        }
-
         GroupMember member = groupMemberRepository.findByGroupAndUser(group, user)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
 
@@ -437,7 +433,25 @@ public class ChatService {
             throw new ChatServiceException("Only group admins can clear messages");
         }
 
+        chatMessageRepository.detachRepliesToGroup(groupId);
         chatMessageRepository.deleteByGroup(group);
+    }
+
+    @Transactional
+    public void deleteAnnouncementMessage(Long groupId, Long messageId, User user) {
+        ChatGroup group = chatGroupRepository.findById(groupId)
+                .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
+        GroupMember member = groupMemberRepository.findByGroupAndUser(group, user)
+                .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
+        if (group.getType() != GroupType.ANNOUNCEMENT || effectiveMemberRole(member) != MemberRole.ADMIN) {
+            throw new ChatServiceException("Only announcement administrators can delete messages");
+        }
+        ChatMessage message = chatMessageRepository.findById(messageId)
+                .filter(m -> m.getGroup().getId().equals(groupId))
+                .orElseThrow(() -> new ChatServiceException("Message not found"));
+        // Keep replies, but remove their reference to the deleted announcement.
+        chatMessageRepository.detachReplies(messageId);
+        chatMessageRepository.delete(message);
     }
 
     @Transactional

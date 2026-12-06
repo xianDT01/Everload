@@ -76,6 +76,31 @@ describe('Chat dialog appearance and controls', () => {
     fixture.destroy();
   });
 
+  it('uses an embedded XP dialog only when opened by Messenger', async () => {
+    const fixture = TestBed.createComponent(CreateGroupModalComponent);
+    fixture.componentInstance.windows = true;
+    fixture.componentInstance.modern = true;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.chat-dialog')).toBeNull();
+    const overlay = fixture.nativeElement.querySelector('.xp-dialog');
+    expect(getComputedStyle(overlay).position).toBe('absolute');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.modal-box')).backgroundColor).toBe('rgb(236, 233, 216)');
+    const checkbox = fixture.nativeElement.querySelector('input[type="checkbox"]');
+    checkbox.click(); fixture.detectChanges();
+    expect(fixture.componentInstance.selectedUsernames.has('Adrian')).toBeTrue();
+    const close = spyOn(fixture.componentInstance.cancelled, 'emit');
+    fixture.nativeElement.querySelector('.modal-close').click();
+    expect(close).toHaveBeenCalledTimes(1);
+    close.calls.reset();
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    const propagation = spyOn(escape, 'stopPropagation').and.callThrough();
+    fixture.nativeElement.querySelector('#chat-group-name').dispatchEvent(escape);
+    expect(propagation).toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  });
+
   it('submits the selected members once while a request is pending', () => {
     const pending = new Subject<ChatGroupDto>();
     service.createGroup.and.returnValue(pending);
@@ -87,6 +112,44 @@ describe('Chat dialog appearance and controls', () => {
     pending.next(group);
     expect(component.isLoading).toBeFalse();
     pending.complete(); fixture.destroy();
+  });
+
+  it('uses the XP information dialog without changing member permissions', async () => {
+    const fixture = TestBed.createComponent(GroupInfoModalComponent);
+    const component = fixture.componentInstance;
+    component.windows = true;
+    component.modern = true;
+    component.group = group;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.chat-dialog')).toBeNull();
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.xp-dialog')).position).toBe('absolute');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.modal-box')).backgroundColor).toBe('rgb(236, 233, 216)');
+    expect(component.isAdmin).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.edit-btn')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.member-item').length).toBe(2);
+    const closed = spyOn(component.close, 'emit');
+    component.openMenuForUser = 'Adrian'; fixture.detectChanges();
+    const escape = () => fixture.nativeElement.querySelector('.modal-close').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    escape(); fixture.detectChanges();
+    expect(component.openMenuForUser).toBeNull();
+    expect(closed).not.toHaveBeenCalled();
+    escape();
+    expect(closed).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  });
+
+  it('keeps the XP announcement information read-only for a demoted creator', () => {
+    service.getMembers.and.returnValue(of([{ username: 'Demo', role: 'READONLY' }] as any));
+    const fixture = TestBed.createComponent(GroupInfoModalComponent);
+    fixture.componentInstance.windows = true;
+    fixture.componentInstance.group = { ...group, type: 'ANNOUNCEMENT', currentUserRole: 'READONLY' };
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.xp-dialog')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.edit-btn')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.btn-add-member')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.avatar-edit-overlay')).toBeNull();
+    fixture.destroy();
   });
 
   it('does not preserve announcement privileges just because the user created the channel', () => {

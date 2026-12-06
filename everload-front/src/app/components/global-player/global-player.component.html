@@ -5,7 +5,8 @@
       <button type="button" class="island-button island-drag" [disabled]="islandLocked" (pointerdown)="startIslandDrag($event)" (keydown)="moveIslandWithKeyboard($event)" [title]="'CHAT.MOVE_PLAYER' | translate" [attr.aria-label]="'CHAT.MOVE_PLAYER' | translate"><mat-icon>drag_indicator</mat-icon></button>
       <button type="button" class="island-summary" (click)="toggleIsland()" [attr.aria-expanded]="islandExpanded" aria-controls="island-details" [title]="(islandExpanded ? 'CHAT.COLLAPSE_PLAYER' : 'CHAT.EXPAND_PLAYER') | translate">
         <span class="island-art">
-          <img *ngIf="playerHasCover() && !islandCoverFailed; else islandPlaceholder" [src]="playerCoverUrl()" alt="" (error)="islandCoverFailed = true" />
+          <img *ngIf="playerHasCover(); else islandPlaceholder" [src]="playerCoverUrl()" alt="" [style.display]="islandCoverFailed ? 'none' : null" (error)="islandCoverFailed = true" (load)="islandCoverFailed = false" />
+          <mat-icon *ngIf="playerHasCover() && islandCoverFailed" aria-hidden="true">music_note</mat-icon>
           <ng-template #islandPlaceholder><mat-icon aria-hidden="true">music_note</mat-icon></ng-template>
         </span>
         <span class="island-track"><strong>{{ state?.currentTrack?.title || state?.currentTrack?.name }}</strong><span>{{ state?.currentTrack?.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }}</span></span>

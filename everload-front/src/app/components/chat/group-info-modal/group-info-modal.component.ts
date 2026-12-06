@@ -6,10 +6,11 @@ import { NotificationService } from '../../../services/notification.service';
 @Component({
   selector: 'app-group-info-modal',
   templateUrl: './group-info-modal.component.html',
-  styleUrls: ['./group-info-modal.component.css', '../chat-dialog.css']
+  styleUrls: ['./group-info-modal.component.css', '../chat-dialog.css', '../chat-xp-dialog.css', './group-info-xp.css']
 })
 export class GroupInfoModalComponent implements OnInit, OnChanges {
   @Input() modern = false;
+  @Input() windows = false;
   @Input() group!: ChatGroupDto;
   @Output() close = new EventEmitter<void>();
   @Output() groupUpdated = new EventEmitter<void>();

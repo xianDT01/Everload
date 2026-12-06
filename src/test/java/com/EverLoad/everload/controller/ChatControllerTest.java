@@ -4,10 +4,13 @@ import com.everload.everload.model.User;
 import com.everload.everload.model.UserStatus;
 import com.everload.everload.repository.UserRepository;
 import com.everload.everload.service.ChatService;
+import com.everload.everload.service.ChatServiceException;
 import com.everload.everload.service.PresenceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.Month;
@@ -17,6 +20,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -24,6 +29,7 @@ class ChatControllerTest {
 
     private UserRepository userRepository;
     private PresenceService presenceService;
+    private ChatService chatService;
     private ChatController controller;
     private UserDetails principal;
 
@@ -31,7 +37,8 @@ class ChatControllerTest {
     void setUp() {
         userRepository = mock(UserRepository.class);
         presenceService = mock(PresenceService.class);
-        controller = new ChatController(mock(ChatService.class), userRepository, presenceService);
+        chatService = mock(ChatService.class);
+        controller = new ChatController(chatService, userRepository, presenceService);
         principal = mock(UserDetails.class);
         when(principal.getUsername()).thenReturn("current");
     }
@@ -59,6 +66,28 @@ class ChatControllerTest {
         assertEquals("2026-07-13T08:30:00Z", result.get(0).get("lastSeen"));
         assertEquals("online", result.get(1).get("username"));
         assertNull(result.get(1).get("lastSeen"));
+    }
+
+    @Test
+    void announcementDeletionRejectsMissingPermissionWithForbidden() {
+        User current = user(1L, "current", UserStatus.ACTIVE);
+        when(userRepository.findByUsername("current")).thenReturn(Optional.of(current));
+        doThrow(new ChatServiceException("Only announcement administrators can delete messages"))
+                .when(chatService).deleteAnnouncementMessage(2L, 3L, current);
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.deleteMessage(2L, 3L, principal));
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+    }
+
+    @Test
+    void announcementDeletionReportsMissingMessageWithNotFound() {
+        User current = user(1L, "current", UserStatus.ACTIVE);
+        when(userRepository.findByUsername("current")).thenReturn(Optional.of(current));
+        doThrow(new ChatServiceException("Message not found"))
+                .when(chatService).deleteAnnouncementMessage(2L, 3L, current);
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.deleteMessage(2L, 3L, principal));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
     }
 
     private User user(Long id, String username, UserStatus status) {

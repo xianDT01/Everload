@@ -11,6 +11,7 @@ import { LibraryModeComponent } from './library-mode/library-mode.component';
 import { DeckModeComponent } from './deck-mode/deck-mode.component';
 import { LibraryHomeComponent } from './library-home/library-home.component';
 import { PlaylistArtworkComponent } from './playlist-artwork/playlist-artwork.component';
+import { EverwaveRevealDirective } from './library-home/everwave-reveal.directive';
 
 const routes: Routes = [
   { path: '', component: NasMusicComponent },
@@ -24,6 +25,7 @@ const routes: Routes = [
     DeckModeComponent,
   ],
   imports: [
+    EverwaveRevealDirective,
     PlaylistArtworkComponent,
     CommonModule,
     FormsModule,

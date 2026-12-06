@@ -12,7 +12,7 @@ const DEFAULT_MODERN_THEME = 'gruvbox-classic';
 @Component({
   selector: 'app-modern-layout',
   templateUrl: './modern-layout.component.html',
-  styleUrls: ['./modern-layout.component.css']
+  styleUrls: ['./modern-layout.component.css', './modern-motion.css']
 })
 export class ModernLayoutComponent implements OnInit, OnDestroy {
   currentTheme = DEFAULT_MODERN_THEME;
@@ -47,7 +47,8 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
     const player = this.music.mainPlayer?.state;
     const track = player?.currentTrack;
     if (!track) return null;
-    return `url(${JSON.stringify(this.music.getCoverUrlWithCache(player.pathId ?? track.nasPathId ?? 0, track.path, track.source))})`;
+    const cover = this.music.getPlaybackCoverUrl(track, player.pathId);
+    return cover ? `url(${JSON.stringify(cover)})` : null;
   }
 
   setTheme(id: string) {

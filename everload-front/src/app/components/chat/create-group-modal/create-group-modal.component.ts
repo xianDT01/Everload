@@ -7,10 +7,11 @@ import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-create-group-modal',
   templateUrl: './create-group-modal.component.html',
-  styleUrls: ['./create-group-modal.component.css', '../chat-dialog.css']
+  styleUrls: ['./create-group-modal.component.css', '../chat-dialog.css', '../chat-xp-dialog.css']
 })
 export class CreateGroupModalComponent implements OnInit {
   @Input() modern = false;
+  @Input() windows = false;
   @Output() created = new EventEmitter<ChatGroupDto>();
   @Output() cancelled = new EventEmitter<void>();
 

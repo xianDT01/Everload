@@ -32,7 +32,7 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
   }
 
   coverUrl(t: MusicMetadataDto): string {
-    return this.music.getCoverUrlWithCache(this.pathId, t.path, t.source);
+    return this.music.getPlaybackCoverUrl(t, this.pathId);
   }
 
   fmt(s: number): string {

@@ -427,6 +427,65 @@ class ChatServiceTest {
         verify(memberRepository, never()).save(any());
     }
 
+    @Test
+    void currentAnnouncementAdminCanDeleteOthersMessagesAndClearButCannotDeleteChannel() {
+        User admin = user(1L, "moderator");
+        admin.setRole(Role.ADMIN);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        GroupMember stale = GroupMember.builder().group(group).user(admin).role(MemberRole.READONLY).build();
+        ChatMessage message = message(7L, group, user(3L, "author"), MessageType.TEXT, "notice", null, null);
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.findByGroupAndUser(group, admin)).thenReturn(Optional.of(stale));
+        when(messageRepository.findById(7L)).thenReturn(Optional.of(message));
+
+        service.deleteAnnouncementMessage(2L, 7L, admin);
+        verify(messageRepository).detachReplies(7L);
+        verify(messageRepository).delete(message);
+        service.clearGroupMessages(2L, admin);
+        verify(messageRepository).detachRepliesToGroup(2L);
+        verify(messageRepository).deleteByGroup(group);
+        assertThrows(ChatServiceException.class, () -> service.deleteGroupByUser(2L, admin));
+        verify(groupRepository, never()).delete(any());
+    }
+
+    @Test
+    void demotedAdminCannotDeleteOrClearAnnouncementsDespiteStaleMembership() {
+        User user = user(1L, "formerAdmin");
+        user.setRole(Role.NAS_USER);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        group.setCreatedBy(user);
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.findByGroupAndUser(group, user)).thenReturn(Optional.of(
+                GroupMember.builder().group(group).user(user).role(MemberRole.ADMIN).build()));
+        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, user));
+        assertThrows(ChatServiceException.class, () -> service.clearGroupMessages(2L, user));
+        verify(messageRepository, never()).delete(any());
+        verify(messageRepository, never()).deleteByGroup(any());
+    }
+
+    @Test
+    void messageDeletionRequiresMembershipAndTheExactAnnouncementGroup() {
+        User admin = user(1L, "admin");
+        admin.setRole(Role.ADMIN);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
+        when(memberRepository.findByGroupAndUser(group, admin)).thenReturn(Optional.of(
+                GroupMember.builder().group(group).user(admin).role(MemberRole.ADMIN).build()));
+        when(messageRepository.findById(7L)).thenReturn(Optional.of(
+                message(7L, group(99L), admin, MessageType.TEXT, "other group", null, null)));
+        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
+        when(messageRepository.findById(7L)).thenReturn(Optional.empty());
+        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
+        group.setType(GroupType.GROUP);
+        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
+        verify(messageRepository, never()).delete(any());
+        verify(messageRepository, never()).detachReplies(any());
+    }
+
     private ChatGroup group(Long id) {
         return ChatGroup.builder().id(id).name("group").type(GroupType.GROUP).build();
     }

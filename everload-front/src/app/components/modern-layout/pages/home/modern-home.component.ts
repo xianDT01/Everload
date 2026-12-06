@@ -51,11 +51,9 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   featured: { track: MusicMetadataDto; pathId: number } | null = null;
   // Pool de "lo más escuchado" que rota en el hero con un fundido suave.
   featuredPool: { track: MusicMetadataDto; pathId: number }[] = [];
-  featuredFade = false;
   featuredFav = false;
   private featuredIndex = 0;
   private featuredTimer?: ReturnType<typeof setInterval>;
-  private featuredFadeTimer?: ReturnType<typeof setTimeout>;
   listenNow: AlbumCard[] = [];
   topArtists: ArtistCard[] = [];
   recentlyAdded: AlbumCard[] = [];
@@ -153,20 +151,14 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
 
   private stopFeaturedRotation() {
     if (this.featuredTimer) clearInterval(this.featuredTimer);
-    if (this.featuredFadeTimer) clearTimeout(this.featuredFadeTimer);
     this.featuredTimer = undefined;
-    this.featuredFadeTimer = undefined;
   }
 
   private rotateFeatured() {
     if (this.featuredPool.length <= 1) return;
-    this.featuredFade = true;                       // fundido de salida
-    this.featuredFadeTimer = setTimeout(() => {
-      this.featuredIndex = (this.featuredIndex + 1) % this.featuredPool.length;
-      this.featured = this.featuredPool[this.featuredIndex];
-      this.checkFeaturedFav();
-      this.featuredFade = false;                    // fundido de entrada
-    }, 450);
+    this.featuredIndex = (this.featuredIndex + 1) % this.featuredPool.length;
+    this.featured = this.featuredPool[this.featuredIndex];
+    this.checkFeaturedFav();
   }
 
   // ── Home config (localStorage) ────────────────────────────────

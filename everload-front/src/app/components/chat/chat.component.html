@@ -12,7 +12,7 @@
       <mat-icon aria-hidden="true">expand_more</mat-icon>
     </a>
   </header>
-<div class="chat-container" [class.chat-modern]="!embedded" [ngClass]="'theme-' + currentTheme">
+<div class="chat-container" [class.chat-modern]="!embedded" [class.chat-xp]="embedded && !!desktopConversation" [ngClass]="'theme-' + currentTheme">
 
   <!-- ═══ SIDEBAR ═══════════════════════════════════════════════════════ -->
   <aside class="chat-sidebar" *ngIf="!desktopConversation" [class.hidden]="!sidebarVisible">
@@ -292,6 +292,7 @@
                 </div>
               </div>
 
+              <button *ngIf="canDeleteAnnouncementMessage()" type="button" class="message-delete-btn" (click)="confirmDeleteMessage(msg)" [title]="'CHAT.DELETE_MESSAGE' | translate" [attr.aria-label]="'CHAT.DELETE_MESSAGE' | translate"><mat-icon>delete_outline</mat-icon></button>
             </div>
           </div>
           </ng-container>
@@ -369,27 +370,21 @@
   </section>
 
   <!-- ═══ CLEAR MESSAGES CONFIRM ══════════════════════════════════════════ -->
-  <div class="modal-overlay" [class.chat-dialog]="!embedded" *ngIf="showClearConfirm" (click)="showClearConfirm = false">
-    <div class="modal-box confirm-modal" role="dialog" aria-modal="true" [attr.aria-label]="'CHAT.CLEAR_MESSAGES' | translate" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()">
-      <div class="confirm-icon">🗑</div>
-      <h3 class="confirm-title">{{ 'CHAT.CLEAR_MESSAGES' | translate }}</h3>
-      <p class="confirm-body">{{ 'CHAT.CLEAR_CONFIRM_MSG' | translate }}</p>
-      <div class="confirm-actions">
-        <button class="confirm-btn-cancel" (click)="showClearConfirm = false">{{ 'CHAT.CANCEL' | translate }}</button>
-        <button class="confirm-btn-danger" (click)="executeClear()">{{ 'CHAT.CLEAR_MESSAGES' | translate }}</button>
+  <div class="modal-overlay action-confirm" [class.chat-dialog]="!embedded" [class.xp-dialog]="embedded && !!desktopConversation" *ngIf="showClearConfirm || showDeleteConfirm || messageToDelete" (click)="cancelChatAction()" (keydown.escape)="cancelChatAction($event)">
+    <div class="modal-box confirm-modal" role="dialog" aria-modal="true" [attr.aria-busy]="chatActionBusy" [attr.aria-label]="chatActionTitle | translate" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-title">{{ chatActionTitle | translate }}</span>
+        <button type="button" class="modal-close" [disabled]="chatActionBusy" (click)="cancelChatAction()" [attr.aria-label]="'COMMON.CLOSE' | translate" [title]="'COMMON.CLOSE' | translate"><mat-icon>close</mat-icon></button>
       </div>
-    </div>
-  </div>
-
-  <!-- ═══ DELETE CHAT CONFIRM ══════════════════════════════════════════════ -->
-  <div class="modal-overlay" [class.chat-dialog]="!embedded" *ngIf="showDeleteConfirm" (click)="showDeleteConfirm = false">
-    <div class="modal-box confirm-modal" role="dialog" aria-modal="true" [attr.aria-label]="'CHAT.DELETE_CHAT' | translate" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()">
-      <div class="confirm-icon">❌</div>
-      <h3 class="confirm-title">{{ 'CHAT.DELETE_CHAT' | translate }}</h3>
-      <p class="confirm-body">{{ 'CHAT.DELETE_CONFIRM_MSG' | translate }}</p>
-      <div class="confirm-actions">
-        <button class="confirm-btn-cancel" (click)="showDeleteConfirm = false">{{ 'CHAT.CANCEL' | translate }}</button>
-        <button class="confirm-btn-danger" (click)="executeDelete()">{{ 'CHAT.DELETE_CHAT' | translate }}</button>
+      <div class="modal-body">
+      <strong class="confirm-conversation">{{ selectedGroup ? getGroupDisplayName(selectedGroup) : '' }}</strong>
+      <p class="confirm-body">{{ (messageToDelete ? 'CHAT.DELETE_MESSAGE_CONFIRM' : showClearConfirm ? 'CHAT.CLEAR_CONFIRM_MSG' : 'CHAT.DELETE_CONFIRM_MSG') | translate }}</p>
+      <blockquote *ngIf="messageToDelete" class="delete-message-preview">{{ replyPreview(messageToDelete) }}</blockquote>
+      <p *ngIf="chatActionError" class="confirm-error" role="alert">{{ chatActionError }}</p>
+      </div>
+      <div class="modal-footer confirm-actions">
+        <button #chatActionCancel type="button" cdkFocusInitial class="confirm-btn-cancel btn-cancel" [attr.aria-disabled]="chatActionBusy" (click)="cancelChatAction()">{{ 'CHAT.CANCEL' | translate }}</button>
+        <button type="button" class="confirm-btn-danger btn-save" [disabled]="chatActionBusy" (click)="chatActionCancel.focus(); messageToDelete ? executeMessageDelete() : showClearConfirm ? executeClear() : executeDelete()">{{ (chatActionBusy ? 'COMMON.LOADING' : chatActionTitle) | translate }}</button>
       </div>
     </div>
   </div>
@@ -398,6 +393,7 @@
   <app-create-group-modal
     *ngIf="showCreateGroupModal"
     [modern]="!embedded"
+    [windows]="embedded && !!desktopConversation"
     (created)="onGroupCreated($event)"
     (cancelled)="showCreateGroupModal = false">
   </app-create-group-modal>
@@ -441,6 +437,7 @@
   <app-group-info-modal
     *ngIf="showGroupInfoModal && selectedGroup"
     [modern]="!embedded"
+    [windows]="embedded && !!desktopConversation"
     [group]="selectedGroup"
     (close)="showGroupInfoModal = false"
     (groupUpdated)="onGroupInfoUpdated()">

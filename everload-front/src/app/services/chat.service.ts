@@ -223,6 +223,10 @@ export class ChatService implements OnDestroy {
     return this.http.delete<void>(`${this.BASE}/api/chat/groups/${groupId}/messages`);
   }
 
+  deleteMessage(groupId: number, messageId: number): Observable<void> {
+    return this.http.delete<void>(`${this.BASE}/api/chat/groups/${groupId}/messages/${messageId}`);
+  }
+
   markRead(groupId: number): Observable<void> {
     return this.http.post<void>(`${this.BASE}/api/chat/groups/${groupId}/mark-read`, {});
   }

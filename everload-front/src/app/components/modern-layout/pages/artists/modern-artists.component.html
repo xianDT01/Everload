@@ -13,7 +13,7 @@
   </div>
   <div class="mart-bulk-status" *ngIf="bulkStatus">{{ bulkStatus }}</div>
   <div class="mart-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
-  <div class="mart-grid" *ngIf="!loading">
+  <div class="mart-grid" *ngIf="!loading" appModernReveal>
     <div class="mart-card" *ngFor="let g of artists" (click)="openArtistSongs(g)">
       <div class="mart-circle" [title]="'MUSIC.MODERN_VIEW_ARTIST_SONGS' | translate">
         <img *ngIf="cover(g)" [src]="cover(g)" loading="lazy" decoding="async" class="mart-img" (error)="$any($event.target).style.display='none'" />

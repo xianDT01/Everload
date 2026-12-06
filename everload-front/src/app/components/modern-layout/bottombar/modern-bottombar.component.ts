@@ -145,8 +145,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   get coverUrl(): string {
     const t = this.track;
     if (!t) return '';
-    const pathId = this.state?.pathId ?? t.nasPathId ?? 0;
-    return this.music.getCoverUrlWithCache(pathId, t.path, t.source);
+    return this.music.getPlaybackCoverUrl(t, this.state?.pathId);
   }
 
   get progress(): number {

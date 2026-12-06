@@ -1,5 +1,5 @@
-<div class="modal-overlay" [class.chat-dialog]="modern" (click)="closeModal()">
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="group-info-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="onModalClick(); $event.stopPropagation()">
+<div class="modal-overlay" [class.chat-dialog]="modern && !windows" [class.xp-dialog]="windows" (click)="closeModal()">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="group-info-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="onModalClick(); $event.stopPropagation()" (keydown.escape)="$event.stopPropagation(); onEscape()">
 
     <!-- Header -->
     <div class="modal-header">

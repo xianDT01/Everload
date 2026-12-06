@@ -43,6 +43,36 @@ describe('MusicService', () => {
   });
 
   describe('existing artwork only during playback and browsing', () => {
+    it('uses the track NAS path ahead of the queue path and probes existing artwork despite stale flags', () => {
+      const cover = service.getPlaybackCoverUrl({ path: 'music/a b.mp3', source: 'nas', nasPathId: 7, hasCover: false } as any, 3);
+      expect(cover).toContain('pathId=7&');
+      expect(cover).toContain('subPath=music%2Fa%20b.mp3');
+      httpMock.expectNone(() => true);
+    });
+
+    it('resolves YouTube without a NAS path and restores YouTube Music artwork from track metadata', () => {
+      expect(service.getPlaybackCoverUrl({ path: 'video123', source: 'youtube' } as any, null))
+        .toBe('https://img.youtube.com/vi/video123/hqdefault.jpg');
+      expect(service.getPlaybackCoverUrl({ path: 'video123', source: 'ytmusic', thumbnailUrl: 'https://example.test/known.jpg' } as any, 7))
+        .toBe('https://example.test/known.jpg');
+    });
+
+    it('never sends a local audio blob or a missing NAS path to the cover API', () => {
+      expect(service.getPlaybackCoverUrl({ path: 'blob:local-audio', source: 'local' } as any, 7)).toBe('');
+      expect(service.getPlaybackCoverUrl({ path: 'missing.mp3', source: 'nas' } as any, null)).toBe('');
+      expect(service.getPlaybackCoverUrl({ path: 'video123', source: 'ytmusic' } as any, null)).toBe('');
+    });
+
+    it('uses the refreshed authentication token and cache version for playback artwork', () => {
+      const track = { path: 'song.mp3', hasCover: true } as any;
+      const before = service.getPlaybackCoverUrl(track, 7);
+      authSpy.getToken.and.returnValue('refreshed-token');
+      service.invalidateTrackCover(7, track.path);
+      const after = service.getPlaybackCoverUrl(track, 7);
+      expect(after).toContain('token=refreshed-token');
+      expect(after).toContain('&v=');
+      expect(after).not.toBe(before);
+    });
     it('does not search online for songs without embedded artwork', () => {
       const fetchSpy = spyOn(window, 'fetch');
       service.fetchCoverIfNeeded({ path: 'song.mp3', title: 'Song', artist: 'Artist', album: 'Album', hasCover: false } as any);

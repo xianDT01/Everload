@@ -4,7 +4,7 @@
   margin: 0;
 }
 .mh-ambient-now { display: flex; align-items: center; gap: 18px; min-height: 104px; padding: 18px; margin: 18px 0 28px; border: 1px solid var(--ml-border); border-radius: 6px; background: var(--ml-card); }
-.mh-ambient-now > img { width: 76px; height: 76px; flex: 0 0 76px; border-radius: 5px; object-fit: cover; background: var(--ml-card-hover); }
+.mh-ambient-now > .mh-ambient-cover { width: 76px; height: 76px; flex: 0 0 76px; border-radius: 5px; background: var(--ml-card-hover); }
 .mh-ambient-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
 .mh-ambient-copy span, .mh-ambient-copy small { font-size: 12px; color: var(--ml-muted); }
 .mh-ambient-copy strong { font-size: 20px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -23,7 +23,7 @@
 @media (max-width: 640px) {
   :host-context(.ml-shell[data-skin="ambient"]) .mh-page { padding: 20px 16px; }
   .mh-ambient-now { flex-wrap: wrap; gap: 12px; padding: 12px; }
-  .mh-ambient-now > img { width: 52px; height: 52px; flex-basis: 52px; }
+  .mh-ambient-now > .mh-ambient-cover { width: 52px; height: 52px; flex-basis: 52px; }
   .mh-ambient-copy strong { font-size: 16px; }
   .mh-ambient-now button { width: 100%; }
 }
@@ -323,10 +323,7 @@
 }
 
 
-.mh-featured.mh-feat-fading {
-  opacity: 0;
-  transform: scale(1.03);
-}
+.mh-featured > .mh-feature-cover { position: absolute; inset: 0; }
 
 .mh-feat-overlay {
   position: absolute;

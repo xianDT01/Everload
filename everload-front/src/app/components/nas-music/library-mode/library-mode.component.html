@@ -80,7 +80,7 @@
             [class.active]="currentView === 'folder' && selectedPathId === fav.pathId && currentSubPath === fav.subPath"
             (click)="navigateToFavFolder(fav)">
           <div class="fav-folder-thumb">
-            <img [src]="favFolderCoverUrl(fav)" (error)="$any($event.target).style.display='none'" loading="lazy" />
+            <img [src]="favFolderCoverUrl(fav)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" loading="lazy" />
             <div class="fav-folder-thumb-icon">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(255,255,255,0.5)"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
             </div>
@@ -134,7 +134,7 @@
       <!-- Cover art -->
       <div class="snp-cover" [class.playing]="state?.playing">
         <img *ngIf="playerHasCover()" [src]="playerCoverUrl()"
-             (error)="$any($event.target).style.display='none'" />
+             (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
         <div *ngIf="!playerHasCover()" class="snp-cover-placeholder">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="rgba(255,255,255,0.3)">
             <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
@@ -268,7 +268,7 @@
               <img *ngIf="getBannerCoverUrl(banner)"
                    class="banner-bg-img"
                    [src]="getBannerCoverUrl(banner)"
-                   (error)="$any($event.target).style.display='none'" />
+                   (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
               <div class="banner-overlay"></div>
               <div class="banner-content">
                 <!-- Icon shown only when no album art -->
@@ -285,7 +285,7 @@
                 </div>
                 <!-- Cover art thumbnail when available -->
                 <div class="banner-cover-thumb" *ngIf="getBannerCoverUrl(banner)">
-                  <img [src]="getBannerCoverUrl(banner)" (error)="$any($event.target).style.display='none'" />
+                  <img [src]="getBannerCoverUrl(banner)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
                 </div>
                 <div class="banner-text">
                   <h2 class="banner-title">{{ banner.title | translate }}</h2>
@@ -326,7 +326,7 @@
           <div class="lm-listen-grid">
             <div class="lm-listen-card" *ngFor="let card of lmListenNow" (click)="lmPlayAlbum(card)">
               <div class="lm-listen-cover">
-                <img [src]="lmCoverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" />
+                <img [src]="lmCoverFor(card.track, card.pathId)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
               </div>
               <div class="lm-listen-meta">
                 <span class="lm-listen-title">{{ card.album }}</span>
@@ -353,7 +353,7 @@
               <div class="lm-artist-circle">
                 <img *ngIf="a.imageUrl || a.autoImageUrl"
                      [src]="a.imageUrl || a.autoImageUrl"
-                     (error)="$any($event.target).style.display='none'" />
+                     (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
                 <span class="lm-artist-fallback">
                   <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
                 </span>

@@ -281,14 +281,11 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
   }
 
   playerCoverUrl(): string {
-    const t = this.state?.currentTrack;
-    if (!t) return '';
-    return this.musicService.getCoverUrlWithCache(this.state?.pathId ?? 0, t.path);
+    return this.musicService.getPlaybackCoverUrl(this.state?.currentTrack, this.state?.pathId);
   }
 
   playerHasCover(): boolean {
-    const t = this.state?.currentTrack;
-    return !!t && this.musicService.hasCoverToShow(t);
+    return !!this.playerCoverUrl();
   }
 
   // ── Navigation ────────────────────────────────────────────────────────────

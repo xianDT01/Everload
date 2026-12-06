@@ -15,9 +15,7 @@
     <!-- Left: cover + track info + controls -->
     <div class="mfs-left">
       <div class="mfs-cover-wrap">
-        <img *ngIf="track && coverUrl" [src]="coverUrl"
-             (error)="$any($event.target).style.display='none'"
-             class="mfs-cover-img" />
+        <app-modern-cover *ngIf="track && coverUrl" [src]="coverUrl" class="mfs-cover-img"></app-modern-cover>
         <div class="mfs-cover-placeholder" *ngIf="!track || !coverUrl">♪</div>
       </div>
 
@@ -107,7 +105,7 @@
                [class.mfs-queue-active]="i === queueIndex"
                (click)="playAt(i)">
             <div class="mfs-qi-cover">
-              <img [src]="coverUrlFor(t)" (error)="$any($event.target).style.display='none'" />
+              <img [src]="coverUrlFor(t)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
               <span class="mfs-qi-playing" *ngIf="i === queueIndex">▶</span>
             </div>
             <div class="mfs-qi-meta">

@@ -26,6 +26,7 @@ describe('GlobalPlayerComponent island', () => {
       mainPlayer: { state$: state.asObservable(), togglePlay: jasmine.createSpy(), seek: jasmine.createSpy(), setVolume: jasmine.createSpy() },
       shuffle$: of(false), repeat$: of('none'), checkFavorite: jasmine.createSpy().and.returnValue(of({ isFavorite: false })),
       fetchCoverIfNeeded: jasmine.createSpy(), hasCoverToShow: () => true, getCoverUrlWithCache: () => '/cover.png',
+      getPlaybackCoverUrl: jasmine.createSpy().and.returnValue('/cover.png'),
       playNextMain: jasmine.createSpy(), playPrevMain: jasmine.createSpy(), toggleShuffle: jasmine.createSpy(),
       toggleFavorite: jasmine.createSpy().and.returnValue(of({ isFavorite: true }))
     };
@@ -235,6 +236,26 @@ describe('GlobalPlayerComponent island', () => {
     state.next({ ...state.value, currentTrack: { ...track, path: 'other.mp3' } });
     oldFavorite.next({ isFavorite: true });
     expect(fixture.componentInstance.isLiked).toBeFalse();
+    fixture.destroy();
+  });
+
+  it('recovers the same island image after an error and a refreshed artwork URL', () => {
+    const fixture = TestBed.createComponent(GlobalPlayerComponent);
+    fixture.componentInstance.mode = 'island'; fixture.detectChanges();
+    const image = fixture.nativeElement.querySelector('.island-art img') as HTMLImageElement;
+    image.dispatchEvent(new Event('error')); fixture.detectChanges();
+    expect(image.style.display).toBe('none');
+    music.getPlaybackCoverUrl.and.returnValue('/cover-refreshed.png'); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.island-art img')).toBe(image);
+    image.dispatchEvent(new Event('load')); fixture.detectChanges();
+    expect(image.style.display).not.toBe('none');
+    expect(fixture.componentInstance.islandCoverFailed).toBeFalse();
+    fixture.destroy();
+  });
+
+  it('passes the complete source and NAS context to the shared artwork resolver', () => {
+    const fixture = TestBed.createComponent(GlobalPlayerComponent); fixture.detectChanges();
+    expect(music.getPlaybackCoverUrl).toHaveBeenCalledWith(track, 1);
     fixture.destroy();
   });
 });

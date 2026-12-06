@@ -12,7 +12,7 @@ import { PlayerPreferencesService } from '../../services/player-preferences.serv
 @Component({
   selector: 'app-chat',
   templateUrl: './chat.component.html',
-  styleUrls: ['./chat.component.css', './chat-modern.css', './chat-dialog.css']
+  styleUrls: ['./chat.component.css', './chat-modern.css', './chat-dialog.css', './chat-confirm.css']
 })
 export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChecked {
   @Input() embedded = false;
@@ -65,6 +65,9 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   showChatOptions = false;
   showClearConfirm = false;
   showDeleteConfirm = false;
+  chatActionBusy = false;
+  chatActionError = '';
+  messageToDelete: ChatMessageDto | null = null;
 
   // ── Reply ──────────────────────────────────────────────────────────────────
   replyTo: ChatMessageDto | null = null;
@@ -170,6 +173,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
       const incomingBuzz = lastKnown >= 0 && msgs.find(msg => msg.id > lastKnown && msg.messageType === 'BUZZ' && !this.isOwnMessage(msg));
       const changed = msgs.length !== this.messages.length || (msgs.length ? msgs[msgs.length - 1].id : -1) !== lastKnown;
       this.messages = msgs;
+      if (this.searchMode) this.runSearch();
       if (incomingBuzz) this.buzzReceived.emit(incomingBuzz);
       if (!this.userScrolledUp && changed) {
         this.shouldScrollToBottom = true;
@@ -266,6 +270,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     this.showMutePicker = false;
     this.showChatOptions = false;
     this.messagesSub?.unsubscribe();
+    this.showClearConfirm = this.showDeleteConfirm = false;
+    this.messageToDelete = null;
     if (!this.desktopConversation) this.chatService.stopPolling();
 
     // Load members for @mention autocomplete
@@ -310,7 +316,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
       if (this.selectedGroup?.id !== group.id) return;
       const lastKnown = this.messages.length > 0 ? this.messages[this.messages.length - 1].id : -1;
       const lastNew   = msgs.length > 0 ? msgs[msgs.length - 1].id : -1;
-      const changed = lastNew !== lastKnown || msgs.length !== this.messages.length;
+      const changed = lastNew !== lastKnown || msgs.length !== this.messages.length
+        || msgs.some((msg, i) => msg.id !== this.messages[i]?.id || msg.replyToId !== this.messages[i]?.replyToId);
       if (changed) {
         const incomingBuzz = msgs.find(msg =>
           msg.id > lastKnown &&
@@ -318,6 +325,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
           !this.isOwnMessage(msg)
         );
         this.messages = msgs;
+        if (this.searchMode) this.runSearch();
         if (incomingBuzz) this.buzzReceived.emit(incomingBuzz);
         if (!this.userScrolledUp) {
           this.shouldScrollToBottom = true;
@@ -561,8 +569,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   @HostListener('document:keydown.escape')
   closeChatDialogs(): void {
     this.showPrivateChatModal = false;
-    this.showClearConfirm = false;
-    this.showDeleteConfirm = false;
+    this.cancelChatAction();
     this.showChatOptions = false;
     this.showMutePicker = false;
   }
@@ -814,54 +821,132 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   canManageChat(): boolean {
     if (!this.selectedGroup) return false;
-    if (this.selectedGroup.type === 'ANNOUNCEMENT') return false;
+    if (this.selectedGroup.type === 'ANNOUNCEMENT') return this.isAdmin && this.selectedGroup.currentUserRole === 'ADMIN';
     if (this.selectedGroup.type === 'PRIVATE') return true;
     return this.selectedGroup.currentUserRole === 'ADMIN' || this.selectedGroup.createdByUsername === this.currentUsername;
   }
 
   canDeleteChat(): boolean {
     if (!this.selectedGroup) return false;
+    if (this.selectedGroup.type === 'ANNOUNCEMENT') return false;
     if (this.selectedGroup.type === 'PRIVATE') return true;
     return this.selectedGroup.createdByUsername === this.currentUsername;
   }
 
   confirmClear(): void {
+    if (!this.canManageChat() || this.chatActionBusy) return;
     this.showChatOptions = false;
+    this.chatActionError = '';
     this.showClearConfirm = true;
   }
 
   confirmDelete(): void {
+    if (!this.canDeleteChat() || !this.canManageChat() || this.chatActionBusy) return;
     this.showChatOptions = false;
+    this.chatActionError = '';
     this.showDeleteConfirm = true;
   }
 
-  executeClear(): void {
-    if (!this.selectedGroup) return;
-    this.showClearConfirm = false;
-    this.chatService.clearMessages(this.selectedGroup.id).subscribe({
+  cancelChatAction(event?: Event): void {
+    event?.stopPropagation();
+    if (this.chatActionBusy) return;
+    this.showClearConfirm = this.showDeleteConfirm = false;
+    this.messageToDelete = null;
+    this.chatActionError = '';
+  }
+
+  canDeleteAnnouncementMessage(): boolean {
+    return this.selectedGroup?.type === 'ANNOUNCEMENT' && this.canManageChat();
+  }
+
+  get chatActionTitle(): string {
+    return this.messageToDelete ? 'CHAT.DELETE_MESSAGE' : this.showClearConfirm ? 'CHAT.CLEAR_MESSAGES' : 'CHAT.DELETE_CHAT';
+  }
+
+  confirmDeleteMessage(message: ChatMessageDto): void {
+    if (!this.canDeleteAnnouncementMessage() || this.chatActionBusy) return;
+    this.messageToDelete = message;
+    this.showClearConfirm = this.showDeleteConfirm = this.showChatOptions = false;
+    this.chatActionError = '';
+  }
+
+  executeMessageDelete(): void {
+    if (!this.selectedGroup || !this.messageToDelete || !this.canDeleteAnnouncementMessage() || this.chatActionBusy) return;
+    const groupId = this.selectedGroup.id;
+    const messageId = this.messageToDelete.id;
+    this.chatActionBusy = true;
+    this.chatActionError = '';
+    this.chatService.deleteMessage(groupId, messageId).subscribe({
       next: () => {
-        this.messages = [];
+        this.chatActionBusy = false;
+        this.messageToDelete = null;
+        if (this.selectedGroup?.id === groupId) {
+          this.messages = this.messages.filter(m => m.id !== messageId).map(m => m.replyToId === messageId
+            ? { ...m, replyToId: undefined, replyToContent: undefined, replyToSender: undefined } : m);
+          if (this.replyTo?.id === messageId) this.replyTo = null;
+          this.clearSearch();
+        }
+        this.chatService.refreshGroups();
+      },
+      error: () => {
+        this.chatActionBusy = false;
+        this.chatActionError = this.translate.instant('CHAT.DELETE_MESSAGE_ERROR');
+      }
+    });
+  }
+
+  executeClear(): void {
+    if (!this.selectedGroup || !this.showClearConfirm || !this.canManageChat() || this.chatActionBusy) return;
+    const groupId = this.selectedGroup.id;
+    this.chatActionBusy = true;
+    this.chatActionError = '';
+    this.chatService.clearMessages(groupId).subscribe({
+      next: () => {
+        this.chatActionBusy = false;
+        this.showClearConfirm = false;
+        if (this.selectedGroup?.id === groupId) {
+          this.messages = [];
+          this.clearSearch();
+          this.replyTo = null;
+          this.readStatus = {};
+        }
         this.chatService.refreshGroups();
         this.notificationService.showToast('success', this.translate.instant('CHAT.CLEAR_SUCCESS'), '');
       },
-      error: () => this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.CLEAR_ERROR'))
+      error: () => {
+        this.chatActionBusy = false;
+        this.chatActionError = this.translate.instant('CHAT.CLEAR_ERROR');
+      }
     });
   }
 
   executeDelete(): void {
-    if (!this.selectedGroup) return;
+    if (!this.selectedGroup || !this.showDeleteConfirm || !this.canDeleteChat() || !this.canManageChat() || this.chatActionBusy) return;
+    const groupId = this.selectedGroup.id;
     const groupName = this.getGroupDisplayName(this.selectedGroup);
-    this.showDeleteConfirm = false;
-    this.chatService.deleteGroup(this.selectedGroup.id).subscribe({
+    this.chatActionBusy = true;
+    this.chatActionError = '';
+    this.chatService.deleteGroup(groupId).subscribe({
       next: () => {
-        this.selectedGroup = null;
-        this.messages = [];
-        this.sidebarVisible = true;
-        this.chatService.stopPolling();
+        this.chatActionBusy = false;
+        this.showDeleteConfirm = false;
+        if (this.selectedGroup?.id === groupId) {
+          this.selectedGroup = null;
+          this.messages = [];
+          this.clearSearch();
+          this.replyTo = null;
+          this.sidebarVisible = true;
+          this.messagesSub?.unsubscribe();
+          this.desktopPolling?.unsubscribe();
+          if (!this.desktopConversation) this.chatService.stopPolling();
+        }
         this.chatService.refreshGroups();
         this.notificationService.showToast('success', this.translate.instant('CHAT.DELETE_SUCCESS'), groupName);
       },
-      error: () => this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.DELETE_ERROR'))
+      error: () => {
+        this.chatActionBusy = false;
+        this.chatActionError = this.translate.instant('CHAT.DELETE_ERROR');
+      }
     });
   }
 

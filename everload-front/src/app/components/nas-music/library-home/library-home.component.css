@@ -27,6 +27,7 @@ h2 { margin: 0 0 16px; font-size: 18px; line-height: 1.3; font-weight: 700; lett
 .ew-artwork, .ew-portrait { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 12px; overflow: hidden; border-radius: 8px; background: var(--sp-surface-2); }
 .ew-artwork img, .ew-portrait img, .ew-track-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 240ms ease; }
 .ew-album:hover .ew-artwork img { transform: scale(1.035); }
+.ew-artist:hover .ew-portrait img, .ew-artist:focus-visible .ew-portrait img { transform: scale(1.035); }
 img[hidden] { display: none; }
 .ew-placeholder { color: var(--sp-muted); opacity: .5; font-size: 40px; }
 .ew-card-copy { display: block; min-width: 0; }
@@ -70,13 +71,17 @@ button:focus-visible, .ew-artists:focus-visible { outline: 2px solid var(--sp-gr
 button:disabled { cursor: default; opacity: .55; }
 .ew-skeleton-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; }
 .ew-skeleton { aspect-ratio: .8; border-radius: 8px; background: var(--sp-surface-2); animation: ew-loading 1.4s ease-in-out infinite alternate; }
-.ew-feature { position: relative; display: flex; align-items: flex-end; min-height: 220px; padding: 24px; overflow: hidden; isolation: isolate; box-sizing: border-box; background: #193b37; }
+.ew-feature { position: relative; display: flex; align-items: flex-end; height: 252px; min-height: 252px; padding: 24px; overflow: hidden; isolation: isolate; box-sizing: border-box; background: #193b37; }
 .ew-feature-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; z-index: -3; }
+.ew-feature-previous { z-index: -4; }
+.ew-feature-current { opacity: 0; }
+.ew-feature-current.ew-feature-ready { opacity: 1; animation: ew-cover-reveal 650ms cubic-bezier(.2,.7,.2,1) both; }
+.ew-feature-details { animation: ew-copy-reveal 420ms ease-out both; }
 .ew-feature-shade { position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg,rgba(0,0,0,.88),rgba(0,0,0,.55) 60%,rgba(0,0,0,.12)); }
 .ew-feature-copy { width: min(80%,540px); color: #fff; }
 .ew-feature-label { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; }
 .ew-feature-label .material-icons { color: #7de6bd; font-size: 20px; }
-.ew-feature h2 { margin: 18px 0 8px; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ew-feature h2 { margin: 18px 0 8px; min-height: 2.4em; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ew-feature p { margin: 0 0 20px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ew-feature-play { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 18px; border: 0; border-radius: 6px; background: var(--sp-green); color: var(--sp-bg); font-size: 12px; font-weight: 700; }
 .ew-feature-navigation { position: absolute; bottom: 28px; right: 24px; display: flex; gap: 6px; }
@@ -89,6 +94,18 @@ button:disabled { cursor: default; opacity: .55; }
 .ew-playlists .ew-album { padding: 0 0 14px; overflow: hidden; }
 .ew-playlists .ew-artwork { border-radius: 0; }
 .ew-playlists strong, .ew-playlists small { margin-left: 14px; margin-right: 14px; }
+.ew-awaiting > .ew-album, .ew-awaiting > .ew-artist { opacity: 0; }
+.ew-in-view > .ew-album, .ew-in-view > .ew-artist { animation: ew-card-reveal 480ms cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--ew-delay, 0ms); }
+.ew-motion-group > :nth-child(8n+2) { --ew-delay: 30ms; }
+.ew-motion-group > :nth-child(8n+3) { --ew-delay: 60ms; }
+.ew-motion-group > :nth-child(8n+4) { --ew-delay: 90ms; }
+.ew-motion-group > :nth-child(8n+5) { --ew-delay: 120ms; }
+.ew-motion-group > :nth-child(8n+6) { --ew-delay: 150ms; }
+.ew-motion-group > :nth-child(8n+7) { --ew-delay: 180ms; }
+.ew-motion-group > :nth-child(8n+8) { --ew-delay: 210ms; }
+@keyframes ew-cover-reveal { from { opacity: 0; transform: scale(1.07); } to { opacity: 1; transform: scale(1); } }
+@keyframes ew-copy-reveal { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes ew-card-reveal { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
 @keyframes ew-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes ew-loading { to { opacity: .45; } }
 @container (min-width: 1100px) { .ew-continue-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
@@ -102,7 +119,7 @@ button:disabled { cursor: default; opacity: .55; }
   h1 { font-size: 26px; }
   .ew-albums:not(.ew-continue-grid):not(.ew-shelf) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 10px; }
   .ew-shelf { grid-auto-columns: 156px; }
-  .ew-feature { min-height: 250px; padding: 22px 18px; }
+  .ew-feature { height: 280px; min-height: 280px; padding: 22px 18px; }
   .ew-feature h2 { font-size: 24px; }
   .ew-feature-copy { width: 100%; padding-bottom: 38px; }
   .ew-feature-navigation { right: 18px; bottom: 18px; }
@@ -119,7 +136,9 @@ button:disabled { cursor: default; opacity: .55; }
 }
 @media (hover: none) { .ew-play { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
+  .ew-feature-current.ew-feature-ready, .ew-feature-details, .ew-in-view > .ew-album, .ew-in-view > .ew-artist { animation: none; }
+  .ew-awaiting > .ew-album, .ew-awaiting > .ew-artist { opacity: 1; }
   section, .ew-skeleton { animation: none; }
-  .ew-play, .ew-album, .ew-artist, .ew-artwork img, .ew-track { transition: none; }
-  .ew-album:hover, .ew-artist:hover, .ew-album:hover .ew-artwork img { transform: none; }
+  .ew-play, .ew-album, .ew-artist, .ew-artwork img, .ew-portrait img, .ew-track { transition: none; }
+  .ew-album:hover, .ew-artist:hover, .ew-album:hover .ew-artwork img, .ew-artist:hover .ew-portrait img, .ew-artist:focus-visible .ew-portrait img { transform: none; }
 }

@@ -1,0 +1,31 @@
+.xp-dialog .group-info-body { display: block; padding: 0; background: var(--msn-paper, #f4f8ff); scrollbar-width: thin; }
+.xp-dialog .group-hero { flex-direction: row; align-items: flex-start; gap: 12px; padding: 14px; background: #e7eef7; border-color: #b6c8dd; }
+.xp-dialog .group-avatar-wrapper { flex: 0 0 48px; width: 48px; height: 48px; margin: 0; border: 1px solid #9db5d2; border-radius: 4px; background: #d3e2f5; box-shadow: none; }
+.xp-dialog .group-avatar-initial { color: #244e80; font-size: 22px; }
+.xp-dialog .group-details, .xp-dialog .group-details-edit { min-width: 0; flex: 1; text-align: left; }
+.xp-dialog .group-name { justify-content: flex-start; flex-wrap: wrap; margin-bottom: 5px; color: #233344; font: bold 14px Tahoma, Verdana, sans-serif; overflow-wrap: anywhere; }
+.xp-dialog .group-desc { color: #415975; font: 12px/1.5 Tahoma, Verdana, sans-serif; overflow-wrap: anywhere; }
+.xp-dialog .group-type-badge { color: #244e80; letter-spacing: 0; text-transform: none; }
+.xp-dialog .edit-btn, .xp-dialog .context-btn { display: grid; place-items: center; flex-shrink: 0; width: 25px; height: 25px; padding: 2px; border: 1px solid #9cb5d3; border-radius: 3px; background: #f4f8ff; color: #244e80; box-shadow: none; }
+.xp-dialog .edit-btn:hover, .xp-dialog .context-btn:hover { background: white; color: #244e80; }
+.xp-dialog .edit-input { min-width: 0; padding: 6px; border: 1px solid #7f9db9; border-radius: 0; background: white; color: #233344; font: 12px Tahoma, Verdana, sans-serif; }
+.xp-dialog .edit-input:focus { background: white; border-color: var(--msn-accent, #245db5); }
+.xp-dialog .edit-input::placeholder { color: #64788b; }
+.xp-dialog .members-section { overflow: visible; }
+.xp-dialog .members-header { flex-wrap: wrap; gap: 8px; padding: 12px 14px 8px; }
+.xp-dialog .members-title { color: #415975; letter-spacing: 0; text-transform: none; }
+.xp-dialog .btn-add-member { border: 1px solid #9cb5d3; border-radius: 3px; background: #e7eef7; color: #244e80; font: 12px Tahoma, Verdana, sans-serif; }
+.xp-dialog .btn-add-member:hover { background: white; }
+.xp-dialog .add-member-panel { padding: 10px 14px; background: #e7eef7; border-color: #b6c8dd; }
+.xp-dialog .member-item { gap: 8px; padding: 8px 14px; }
+.xp-dialog .member-item:hover { background: #e4edf9; }
+.xp-dialog .member-avatar { width: 30px; height: 30px; margin: 0; border: 1px solid #9db5d2; border-radius: 3px; background: #e2ecf8; }
+.xp-dialog .member-avatar span, .xp-dialog .member-name { color: #233344; font-size: 12px; overflow-wrap: anywhere; }
+.xp-dialog .badge-you, .xp-dialog .badge-creator, .xp-dialog .badge-admin { background: #e1ecfa; color: #244e80; border-color: #9db5d2; letter-spacing: 0; }
+.xp-dialog .context-menu { background: #fff; border: 1px solid #7f9db9; border-radius: 0; color: #233344; box-shadow: 2px 3px 6px #163c6a33; }
+.xp-dialog .context-item { color: #233344; font: 12px Tahoma, Verdana, sans-serif; }
+.xp-dialog .context-item:hover { background: #d4e5fc; }
+.xp-dialog .context-item.text-danger { color: #9d2929; }
+.xp-dialog .leave-btn { padding: 5px 10px; border: 1px solid #b78484; border-radius: 3px; background: #fff3f1; color: #9d2929; font: 12px Tahoma, Verdana, sans-serif; box-shadow: none; }
+.xp-dialog .leave-btn:hover { background: #ffe4df; box-shadow: none; transform: none; }
+.xp-dialog .spinner { padding: 16px; color: #415975; font: 12px Tahoma, Verdana, sans-serif; }

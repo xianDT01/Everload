@@ -4,13 +4,14 @@ import { TranslateModule } from '@ngx-translate/core';
 import { MusicService } from '../../../services/music.service';
 import { LibraryHomeComponent } from './library-home.component';
 import { PlaylistArtworkComponent } from '../playlist-artwork/playlist-artwork.component';
+import { EverwaveRevealDirective } from './everwave-reveal.directive';
 
 describe('EverWave home layout', () => {
   let fixture: ComponentFixture<LibraryHomeComponent>;
   let component: LibraryHomeComponent;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [LibraryHomeComponent], imports: [CommonModule, TranslateModule.forRoot(), PlaylistArtworkComponent],
+      declarations: [LibraryHomeComponent], imports: [CommonModule, TranslateModule.forRoot(), PlaylistArtworkComponent, EverwaveRevealDirective],
       providers: [{ provide: MusicService, useValue: { getCoverUrlWithCache: () => '' } }]
     }).compileComponents();
     fixture = TestBed.createComponent(LibraryHomeComponent);
@@ -136,5 +137,34 @@ describe('EverWave home layout', () => {
     fixture.componentRef.setInput('coverRevision', 1);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.ew-feature')).toBeNull();
+  });
+  const imageEvent = (src: string) => ({ target: { currentSrc: src, src } } as unknown as Event);
+  it('retains the decoded cover until the next cover finishes its transition', () => {
+    component.featuredImageLoaded(component.albums[0], imageEvent('first.jpg'));
+    component.changeFeatured(1);
+    expect(component.previousFeaturedFrame?.src).toBe('first.jpg');
+    expect(component.loadedFeaturedKey).toBe('');
+    component.featuredImageLoaded(component.albums[1], imageEvent('second.jpg'));
+    component.featuredTransitionEnded(component.albums[0]);
+    expect(component.previousFeaturedFrame?.src).toBe('first.jpg');
+    component.featuredTransitionEnded(component.albums[1]);
+    expect(component.previousFeaturedFrame).toBeUndefined();
+  });
+  it('ignores stale image loads and preserves the visible cover during rapid navigation', () => {
+    component.featuredImageLoaded(component.albums[0], imageEvent('first.jpg'));
+    component.changeFeatured(1);
+    component.changeFeatured(1);
+    component.featuredImageLoaded(component.albums[1], imageEvent('late.jpg'));
+    expect(component.loadedFeaturedKey).toBe('');
+    expect(component.previousFeaturedFrame?.src).toBe('first.jpg');
+    component.featuredImageLoaded(component.albums[2], imageEvent('third.jpg'));
+    expect(component.loadedFeaturedKey).toBe(component.albumKey(0, component.albums[2]));
+  });
+  it('removes the previous cover immediately when reduced motion is enabled', () => {
+    component.featuredImageLoaded(component.albums[0], imageEvent('first.jpg'));
+    component.changeFeatured(1);
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    component.featuredImageLoaded(component.albums[1], imageEvent('second.jpg'));
+    expect(component.previousFeaturedFrame).toBeUndefined();
   });
 });

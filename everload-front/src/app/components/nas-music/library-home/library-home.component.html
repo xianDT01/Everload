@@ -12,12 +12,15 @@
 
   <ng-container *ngIf="!loading && !failed">
     <section class="ew-feature" *ngIf="filter === 'all' && featuredAlbum as featured" [attr.aria-label]="featured.album">
-      <img class="ew-feature-image" [src]="cover(featured.track, featured.pathId)" alt="" (error)="featuredCoverFailed(featured)"/>
+      <img *ngIf="previousFeaturedFrame" class="ew-feature-image ew-feature-previous" [src]="previousFeaturedFrame.src" alt=""/>
+      <img *ngFor="let imageAlbum of [featured]; trackBy: albumKey" class="ew-feature-image ew-feature-current" [class.ew-feature-ready]="loadedFeaturedKey === albumKey(0, imageAlbum)" [src]="cover(imageAlbum.track, imageAlbum.pathId)" alt="" (load)="featuredImageLoaded(imageAlbum, $event)" (error)="featuredCoverFailed(imageAlbum)" (animationend)="featuredTransitionEnded(imageAlbum)" (animationcancel)="featuredTransitionEnded(imageAlbum)"/>
       <div class="ew-feature-shade"></div>
       <div class="ew-feature-copy">
         <span class="ew-feature-label"><span class="material-icons" aria-hidden="true">graphic_eq</span>{{ 'MUSIC.EW_CONTINUE' | translate }}</span>
-        <h2>{{ featured.album }}</h2>
-        <p>{{ featured.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }}</p>
+        <div class="ew-feature-details" *ngFor="let textAlbum of [featured]; trackBy: albumKey">
+          <h2>{{ textAlbum.album }}</h2>
+          <p>{{ textAlbum.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }}</p>
+        </div>
         <button class="ew-feature-play" type="button" (click)="albumPlay.emit(featured)"><span class="material-icons" aria-hidden="true">play_arrow</span>{{ 'COMMON.PLAY' | translate }}</button>
       </div>
       <div class="ew-feature-navigation" *ngIf="featuredAlbums.length > 1">
@@ -27,7 +30,7 @@
     </section>
     <section *ngIf="filter === 'all' || filter === 'albums'" [attr.aria-label]="(filter === 'all' ? 'MUSIC.EW_CONTINUE' : 'MUSIC.EW_FILTER_albums') | translate">
       <div class="ew-section-heading"><h2>{{ (filter === 'all' ? 'MUSIC.EW_CONTINUE' : 'MUSIC.EW_FILTER_albums') | translate }}</h2><button class="ew-see-all" type="button" *ngIf="filter === 'all' && albums.length" (click)="selectFilter('albums')" [attr.aria-label]="('MUSIC.EW_MORE' | translate) + ': ' + ('MUSIC.EW_FILTER_albums' | translate)"><span class="material-icons" aria-hidden="true">arrow_forward</span></button></div>
-      <div class="ew-albums" [class.ew-continue-grid]="filter === 'all'">
+      <div class="ew-albums" appEverwaveReveal [class.ew-continue-grid]="filter === 'all'">
         <button class="ew-album" type="button" *ngFor="let album of (filter === 'all' ? continueAlbums.slice(0,4) : albums.slice(0,limit)); trackBy: albumKey" (click)="albumPlay.emit(album)" [title]="album.album + ' - ' + album.artist">
           <span class="ew-artwork"><span class="material-icons ew-placeholder" aria-hidden="true">album</span><img [src]="cover(album.track, album.pathId)" alt="" loading="lazy" (error)="imageFailed($event)" (load)="$any($event.target).hidden = false"/><span class="ew-play material-icons" aria-hidden="true">play_arrow</span></span>
           <span class="ew-card-copy"><strong>{{ album.album }}</strong><small>{{ album.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }}</small></span>
@@ -39,7 +42,7 @@
 
     <section class="ew-discovery" *ngIf="filter === 'all' && albums.length">
       <div class="ew-section-heading"><h2>{{ 'MUSIC.EW_FILTER_albums' | translate }}</h2><button class="ew-see-all" type="button" (click)="selectFilter('albums')" [attr.aria-label]="('MUSIC.EW_MORE' | translate) + ': ' + ('MUSIC.EW_FILTER_albums' | translate)"><span class="material-icons" aria-hidden="true">arrow_forward</span></button></div>
-      <div class="ew-albums ew-shelf" tabindex="0" [attr.aria-label]="'MUSIC.EW_FILTER_albums' | translate">
+      <div class="ew-albums ew-shelf" appEverwaveReveal tabindex="0" [attr.aria-label]="'MUSIC.EW_FILTER_albums' | translate">
         <button class="ew-album" type="button" *ngFor="let album of albums.slice(0,12); trackBy: albumKey" (click)="albumPlay.emit(album)" [title]="album.album + ' - ' + album.artist">
           <span class="ew-artwork"><span class="material-icons ew-placeholder" aria-hidden="true">album</span><img [src]="cover(album.track, album.pathId)" alt="" loading="lazy" (error)="imageFailed($event)" (load)="$any($event.target).hidden = false"/><span class="ew-play material-icons" aria-hidden="true">play_arrow</span></span>
           <span class="ew-card-copy"><strong>{{ album.album }}</strong><small>{{ album.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }}</small></span>
@@ -49,7 +52,7 @@
 
     <section *ngIf="filter === 'all' || filter === 'artists'">
       <div class="ew-section-heading"><h2>{{ (filter === 'all' ? 'MUSIC.EW_YOUR_ARTISTS' : 'MUSIC.EW_FILTER_artists') | translate }}</h2><button class="ew-see-all" type="button" *ngIf="filter === 'all' && artists.length" (click)="selectFilter('artists')">{{ 'MUSIC.EW_ALL_ARTISTS' | translate }}</button></div>
-      <div class="ew-artists" [class.ew-artists-overview]="filter === 'all'" tabindex="0" [attr.aria-label]="(filter === 'all' ? 'MUSIC.EW_YOUR_ARTISTS' : 'MUSIC.EW_FILTER_artists') | translate">
+      <div class="ew-artists" appEverwaveReveal [class.ew-artists-overview]="filter === 'all'" tabindex="0" [attr.aria-label]="(filter === 'all' ? 'MUSIC.EW_YOUR_ARTISTS' : 'MUSIC.EW_FILTER_artists') | translate">
         <button class="ew-artist" type="button" *ngFor="let artist of artists.slice(0,limit); trackBy: artistKey" (click)="artistPlay.emit(artist)" [disabled]="!artist.tracks.length" [title]="artist.artist">
           <span class="ew-portrait"><span class="material-icons ew-placeholder" aria-hidden="true">person</span><img *ngIf="artist.imageUrl || artist.autoImageUrl" [src]="artist.imageUrl || artist.autoImageUrl" alt="" loading="lazy" (error)="imageFailed($event)" (load)="$any($event.target).hidden = false"/></span><strong>{{ artist.artist }}</strong>
         </button>
@@ -73,7 +76,7 @@
 
     <section *ngIf="filter === 'playlists' || (filter === 'all' && playlists.length)">
       <div class="ew-section-heading"><h2>{{ 'MUSIC.EW_FILTER_playlists' | translate }}</h2><button class="ew-see-all" type="button" *ngIf="filter === 'all'" (click)="selectFilter('playlists')" [attr.aria-label]="('MUSIC.EW_MORE' | translate) + ': ' + ('MUSIC.EW_FILTER_playlists' | translate)"><span class="material-icons" aria-hidden="true">arrow_forward</span></button></div>
-      <div class="ew-albums ew-playlists">
+      <div class="ew-albums ew-playlists" appEverwaveReveal>
         <button class="ew-album" type="button" *ngFor="let playlist of playlists.slice(0,filter === 'all' ? 4 : limit); trackBy: playlistKey" (click)="playlistOpen.emit(playlist)">
           <span class="ew-artwork ew-playlist-art"><app-playlist-artwork [playlist]="playlist" [pathId]="pathId" [coverRevision]="coverRevision"></app-playlist-artwork><span class="ew-play material-icons" aria-hidden="true">arrow_forward</span></span><strong>{{ playlist.name }}</strong><small>{{ 'MUSIC.YTMUSIC_TRACK_COUNT' | translate:{count: playlist.tracks?.length || 0} }}</small>
         </button>

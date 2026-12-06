@@ -45,6 +45,9 @@ export class LibraryHomeComponent {
 
   filter: HomeFilter = 'all';
   featuredIndex = 0;
+  loadedFeaturedKey = '';
+  previousFeaturedFrame?: { key: string; src: string };
+  private featuredFrame?: { key: string; src: string };
   private failedFeaturedCovers = new Set<string>();
   get featuredAlbums(): LibraryHomeAlbum[] {
     const seen = new Set<string>();
@@ -64,7 +67,23 @@ export class LibraryHomeComponent {
   }
   changeFeatured(direction: number): void {
     const count = this.featuredAlbums.length;
-    if (count) this.featuredIndex = (this.featuredIndex + direction + count) % count;
+    if (count > 1) {
+      // Retain the last decoded cover while the next one loads, including rapid navigation.
+      this.previousFeaturedFrame = this.featuredFrame;
+      this.loadedFeaturedKey = '';
+      this.featuredIndex = (this.featuredIndex + direction + count) % count;
+    }
+  }
+  featuredImageLoaded(album: LibraryHomeAlbum, event: Event): void {
+    const key = this.albumKey(0, album);
+    if (!this.featuredAlbum || key !== this.albumKey(0, this.featuredAlbum)) return;
+    const image = event.target as HTMLImageElement;
+    this.loadedFeaturedKey = key;
+    this.featuredFrame = { key, src: image.currentSrc || image.src };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) this.previousFeaturedFrame = undefined;
+  }
+  featuredTransitionEnded(album: LibraryHomeAlbum): void {
+    if (this.loadedFeaturedKey === this.albumKey(0, album)) this.previousFeaturedFrame = undefined;
   }
   limit = 48;
   readonly filters: HomeFilter[] = ['all', 'albums', 'artists', 'playlists'];

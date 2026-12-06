@@ -1184,15 +1184,11 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   playerHasCover(): boolean {
-    const t = this.state?.currentTrack;
-    return !!t && this.musicService.hasCoverToShow(t);
+    return !!this.playerCoverUrl();
   }
 
   playerCoverUrl(): string {
-    const t   = this.state?.currentTrack;
-    const pid = t?.nasPathId ?? this.state?.pathId;
-    if (!t || !pid) return '';
-    return this.musicService.getCoverUrlWithCache(pid, t.path);
+    return this.musicService.getPlaybackCoverUrl(this.state?.currentTrack, this.state?.pathId);
   }
 
   get currentTrackSizeLabel(): string {

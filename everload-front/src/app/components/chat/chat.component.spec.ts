@@ -1,5 +1,5 @@
 import { ChatComponent } from './chat.component';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { convertToParamMap } from '@angular/router';
 import { ChatGroupDto, ChatService } from '../../services/chat.service';
 import { AuthService } from '../../services/auth.service';
@@ -20,12 +20,12 @@ describe('ChatComponent conversations', () => {
     groups = new BehaviorSubject([online, offline, group]);
     users = new BehaviorSubject({ username: 'Demo', role: 'NAS_USER' });
     service = jasmine.createSpyObj('ChatService', ['refreshGroups', 'startGroupsPolling', 'stopGroupsPolling', 'stopPolling',
-      'markGroupRead', 'markRead', 'getMessages', 'getReadStatus', 'startPolling', 'isGroupUnread', 'getMembers']);
+      'markGroupRead', 'markRead', 'getMessages', 'getReadStatus', 'startPolling', 'isGroupUnread', 'getMembers', 'clearMessages', 'deleteGroup', 'deleteMessage']);
     service.groups$ = groups.asObservable();
     service.markRead.and.returnValue(of({})); service.getMessages.and.returnValue(of([]));
     service.getReadStatus.and.returnValue(of({})); service.getMembers.and.returnValue(of([]));
     service.isGroupUnread.and.callFake((g: ChatGroupDto) => g.id === 2);
-    chat = new ChatComponent(service as ChatService, {} as any,
+    chat = new ChatComponent(service as ChatService, { showToast: jasmine.createSpy() } as any,
       { getCurrentUser: () => users.value, currentUser$: users.asObservable() } as AuthService,
       {} as any, { queryParamMap: of(convertToParamMap({})) } as any,
       { instant: (key: string) => key, currentLang: 'gl' } as TranslateService,
@@ -83,6 +83,50 @@ describe('ChatComponent conversations', () => {
     expect(chat.showPrivateChatModal || chat.showClearConfirm || chat.showDeleteConfirm || chat.showChatOptions || chat.showMutePicker).toBeFalse();
   });
 
+  it('lets current announcement admins moderate messages but never delete the channel', () => {
+    users.next({ username: 'Demo', role: 'ADMIN' });
+    chat.selectedGroup = { ...group, type: 'ANNOUNCEMENT', currentUserRole: 'ADMIN' };
+    expect(chat.canManageChat()).toBeTrue();
+    expect(chat.canDeleteAnnouncementMessage()).toBeTrue();
+    expect(chat.canDeleteChat()).toBeFalse();
+    users.next({ username: 'Demo', role: 'NAS_USER' });
+    expect(chat.canManageChat()).toBeFalse();
+    expect(chat.canDeleteAnnouncementMessage()).toBeFalse();
+  });
+
+  it('deletes only the confirmed announcement and keeps replies without the removed quote', () => {
+    users.next({ username: 'Demo', role: 'ADMIN' });
+    chat.selectedGroup = { ...group, type: 'ANNOUNCEMENT', currentUserRole: 'ADMIN' };
+    const original = { id: 8, content: 'Notice', senderUsername: 'Other' } as any;
+    chat.messages = [original, { id: 9, replyToId: 8, replyToContent: 'Notice' } as any];
+    service.deleteMessage.and.returnValue(of(undefined));
+    chat.confirmDeleteMessage(original); chat.executeMessageDelete();
+    expect(service.deleteMessage).toHaveBeenCalledOnceWith(group.id, 8);
+    expect(chat.messages.map(m => m.id)).toEqual([9]);
+    expect(chat.messages[0].replyToId).toBeUndefined();
+    expect(chat.messageToDelete).toBeNull();
+  });
+
+  it('does not send a delete request if administrator access is revoked after confirmation', () => {
+    users.next({ username: 'Demo', role: 'ADMIN' });
+    chat.selectedGroup = { ...group, type: 'ANNOUNCEMENT', currentUserRole: 'ADMIN' };
+    chat.confirmDeleteMessage({ id: 8 } as any);
+    users.next({ username: 'Demo', role: 'NAS_USER' });
+    chat.executeMessageDelete();
+    expect(service.deleteMessage).not.toHaveBeenCalled();
+    chat.cancelChatAction();
+    expect(chat.messageToDelete).toBeNull();
+  });
+
+  it('updates a full message page after a middle message disappears even if the latest id is unchanged', () => {
+    chat.selectGroup(online);
+    const message = (id: number) => ({ id, content: 'Notice', senderUsername: 'Other' } as any);
+    chat.messages = [message(2), message(3), message(4)];
+    const callback = service.startPolling.calls.mostRecent().args[1];
+    callback([message(1), message(3), message(4)]);
+    expect(chat.messages.map(m => m.id)).toEqual([1, 3, 4]);
+  });
+
   it('cancels a previous message load when changing conversations', () => {
     const delayed = new Subject<any[]>();
     service.getMessages.and.returnValue(delayed);
@@ -93,6 +137,77 @@ describe('ChatComponent conversations', () => {
     expect(delayed.observed).toBeFalse();
     delayed.next([{ id: 99, content: 'Previous chat' }]);
     expect(chat.messages).toEqual([]);
+  });
+
+  it('keeps clear confirmation open while pending and removes stale search and reply state on success', () => {
+    const pending = new Subject<void>();
+    service.clearMessages.and.returnValue(pending);
+    chat.selectGroup(online);
+    chat.messages = [{ id: 8, content: 'Old message' } as any];
+    chat.searchResults = [...chat.messages];
+    chat.replyTo = chat.messages[0];
+    chat.confirmClear(); chat.executeClear(); chat.executeClear();
+    expect(service.clearMessages).toHaveBeenCalledOnceWith(online.id);
+    expect(chat.showClearConfirm).toBeTrue();
+    expect(chat.chatActionBusy).toBeTrue();
+    chat.cancelChatAction();
+    expect(chat.showClearConfirm).toBeTrue();
+    pending.next(); pending.complete();
+    expect(chat.showClearConfirm).toBeFalse();
+    expect(chat.chatActionBusy).toBeFalse();
+    expect(chat.displayMessages).toEqual([]);
+    expect(chat.replyTo).toBeNull();
+  });
+
+  it('keeps existing messages and an actionable confirmation after a failed clear', () => {
+    service.clearMessages.and.returnValue(throwError(() => new Error('Offline')));
+    chat.selectGroup(online);
+    chat.messages = [{ id: 8 } as any];
+    chat.confirmClear(); chat.executeClear();
+    expect(chat.showClearConfirm).toBeTrue();
+    expect(chat.chatActionBusy).toBeFalse();
+    expect(chat.chatActionError).toBe('CHAT.CLEAR_ERROR');
+    expect(chat.messages.length).toBe(1);
+    chat.cancelChatAction();
+    expect(chat.showClearConfirm).toBeFalse();
+    expect(chat.chatActionError).toBe('');
+  });
+
+  it('requires confirmation and permission before any destructive request', () => {
+    chat.selectGroup(online);
+    chat.executeClear(); chat.executeDelete();
+    chat.selectedGroup = { ...group, currentUserRole: 'MEMBER' };
+    chat.confirmClear(); chat.confirmDelete();
+    chat.executeClear(); chat.executeDelete();
+    expect(service.clearMessages).not.toHaveBeenCalled();
+    expect(service.deleteGroup).not.toHaveBeenCalled();
+  });
+
+  it('does not erase another conversation when an earlier clear completes late', () => {
+    const pending = new Subject<void>();
+    service.clearMessages.and.returnValue(pending);
+    chat.selectGroup(online); chat.confirmClear(); chat.executeClear();
+    chat.selectGroup(offline);
+    chat.messages = [{ id: 42, content: 'Other conversation' } as any];
+    pending.next(); pending.complete();
+    expect(chat.selectedGroup?.id).toBe(offline.id);
+    expect(chat.messages[0].id).toBe(42);
+  });
+
+  it('keeps delete confirmation on failure and does not stop another XP window polling', () => {
+    chat.embedded = true;
+    chat.desktopConversation = online;
+    chat.selectedGroup = online;
+    service.deleteGroup.and.returnValue(throwError(() => new Error('Offline')));
+    chat.confirmDelete(); chat.executeDelete();
+    expect(chat.showDeleteConfirm).toBeTrue();
+    expect(chat.chatActionError).toBe('CHAT.DELETE_ERROR');
+    expect(chat.selectedGroup?.id).toBe(online.id);
+    service.deleteGroup.and.returnValue(of(undefined));
+    chat.executeDelete();
+    expect(chat.selectedGroup).toBeNull();
+    expect(chat.showDeleteConfirm).toBeFalse();
+    expect(service.stopPolling).not.toHaveBeenCalled();
   });
 });
 
@@ -143,6 +258,14 @@ describe('Independent XP conversation polling', () => {
     chat.conversationActive = true;
     chat.ngOnChanges({ conversationActive: new SimpleChange(false, true, false) }); tick(0);
     expect(service.getMessages).toHaveBeenCalledWith(1);
+    chat.ngOnDestroy();
+  }));
+  it('removes deleted messages from an active XP search on the next poll', fakeAsync(() => {
+    const chat = open(1); tick(0);
+    chat.searchMode = true; chat.searchQuery = 'Chat'; chat.runSearch();
+    expect(chat.displayMessages.length).toBe(1);
+    service.getMessages.and.returnValue(of([])); tick(5000);
+    expect(chat.displayMessages).toEqual([]);
     chat.ngOnDestroy();
   }));
   it('sends buzzes only to its own conversation, throttles repeats, and respects announcement permissions', fakeAsync(() => {

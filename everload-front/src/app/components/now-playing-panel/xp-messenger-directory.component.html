@@ -32,4 +32,4 @@
   </div>
   <footer><span class="connection"></span>EverLoad Messenger<span>{{ users.length }}</span></footer>
 </div>
-<app-create-group-modal *ngIf="creatingGroup" (created)="groupCreated($event)" (cancelled)="creatingGroup = false"></app-create-group-modal>
+<app-create-group-modal *ngIf="creatingGroup" [windows]="true" [style.--msn-accent]="appearance.accent" [style.--msn-paper]="appearance.background" (created)="groupCreated($event)" (cancelled)="creatingGroup = false"></app-create-group-modal>

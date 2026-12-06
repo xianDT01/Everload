@@ -6,7 +6,7 @@
 
     <div class="ma-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
 
-    <div class="ma-grid" *ngIf="!loading">
+    <div class="ma-grid" *ngIf="!loading" appModernReveal>
       <div class="ma-card" *ngFor="let g of albums; trackBy: trackByAlbum" (click)="openDetail(g)">
         <div class="ma-cover">
           <img [src]="cover(g)" loading="lazy" decoding="async" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" class="ma-img" alt="" />

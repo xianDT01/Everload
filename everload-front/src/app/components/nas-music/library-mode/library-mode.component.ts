@@ -1542,7 +1542,7 @@ export class LibraryModeComponent implements OnInit, AfterViewInit, OnDestroy {
                 ? this.state.pathId
                 : this.selectedPathId);
     if (pid === null || pid === undefined) return '';
-    return this.musicService.getCoverUrlWithCache(pid, track.path);
+    return this.musicService.getCoverUrlWithCache(pid, track.path, track.source);
   }
   
   folderCoverUrl(folder: MusicMetadataDto): string {
@@ -1557,30 +1557,23 @@ export class LibraryModeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   hasCoverToShow(track: MusicMetadataDto): boolean {
-    if (this.brokenCoverPaths.has(track.path)) return false;
+    if (this.brokenCoverPaths.has(this.coverUrl(track))) return false;
     return this.musicService.hasCoverToShow(track) || this.currentView !== 'folder';
   }
 
   onTrackCoverError(e: Event, track: MusicMetadataDto): void {
     const img = e.target as HTMLImageElement;
     if (img) img.style.display = 'none';
-    this.brokenCoverPaths.add(track.path);
-    // La portada falló (corrupta, formato no soportado, URL caducada, etc.)
-    // Limpiar la cache para que fetchCoverIfNeeded intente buscar de nuevo
-    track.hasCover = false;
-    this.musicService.coverOverrideMap.delete(track.path);
-    this.musicService.fetchCoverIfNeeded(track);
+    // A thumbnail failure must not change shared playback metadata or artwork caches.
+    this.brokenCoverPaths.add(this.coverUrl(track));
   }
 
   playerHasCover(): boolean {
-    const t = this.state?.currentTrack;
-    return !!t && this.musicService.hasCoverToShow(t);
+    return !!this.playerCoverUrl();
   }
 
   playerCoverUrl(): string {
-    const t = this.state?.currentTrack;
-    if (!t || !this.state?.pathId) return '';
-    return this.musicService.getCoverUrlWithCache(this.state.pathId, t.path);
+    return this.musicService.getPlaybackCoverUrl(this.state?.currentTrack, this.state?.pathId);
   }
 
   toggleLike(e: Event, track: MusicMetadataDto) {

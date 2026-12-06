@@ -8,12 +8,15 @@ import com.everload.everload.model.User;
 import com.everload.everload.model.UserStatus;
 import com.everload.everload.repository.UserRepository;
 import com.everload.everload.service.ChatService;
+import com.everload.everload.service.ChatServiceException;
 import com.everload.everload.service.PresenceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -101,6 +104,20 @@ public class ChatController {
                                               @AuthenticationPrincipal UserDetails userDetails) {
         User user = getCurrentUser(userDetails);
         chatService.clearGroupMessages(id, user);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/groups/{id}/messages/{messageId}")
+    public ResponseEntity<Void> deleteMessage(@PathVariable Long id, @PathVariable Long messageId,
+                                              @AuthenticationPrincipal UserDetails userDetails) {
+        User user = getCurrentUser(userDetails);
+        try {
+            chatService.deleteAnnouncementMessage(id, messageId, user);
+        } catch (ChatServiceException ex) {
+            HttpStatus status = "Message not found".equals(ex.getMessage())
+                    ? HttpStatus.NOT_FOUND : HttpStatus.FORBIDDEN;
+            throw new ResponseStatusException(status, ex.getMessage(), ex);
+        }
         return ResponseEntity.ok().build();
     }
 

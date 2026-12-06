@@ -1,0 +1,31 @@
+﻿.action-confirm .confirm-modal { padding: 0; max-width: 100%; width: 400px; display: flex; flex-direction: column; max-height: 100%; }
+.action-confirm .modal-header { flex-shrink: 0; gap: 12px; }
+.action-confirm .modal-title { overflow-wrap: anywhere; }
+.action-confirm .modal-body { min-height: 0; overflow-y: auto; }
+.action-confirm .confirm-conversation { display: block; margin-bottom: 12px; overflow-wrap: anywhere; }
+.action-confirm .confirm-body { margin: 0; color: #b7c1cc; font-size: 13px; line-height: 1.5; }
+.action-confirm .confirm-error { color: #ffacac; margin: 12px 0 0; font-size: 13px; }
+.action-confirm .confirm-actions { flex-shrink: 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.action-confirm .confirm-actions button { min-height: 32px; white-space: normal; border: 1px solid #536074; border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; box-shadow: none; }
+.action-confirm .confirm-btn-cancel { background: #303b50; color: white; }
+.action-confirm .confirm-btn-danger { background: #ad3f4b; color: white; }
+.action-confirm button:hover { transform: none; }
+.action-confirm button:disabled { cursor: wait; opacity: .65; }
+.xp-dialog { position: absolute; padding: 10px; background: #e7eef7b3; backdrop-filter: none; font: 12px Tahoma, Verdana, sans-serif; color: #233344; color-scheme: light; }
+.xp-dialog .modal-box { background: #ece9d8; border: 1px solid #003c9d; border-radius: 6px 6px 0 0; }
+.xp-dialog .modal-header { min-height: 32px; padding: 4px 5px 4px 9px; background: linear-gradient(#699ae3, var(--msn-accent, #245db5)); }
+.xp-dialog .modal-title { font: bold 12px Tahoma, Verdana, sans-serif; }
+.xp-dialog .modal-close { display: grid; place-items: center; flex: 0 0 23px; width: 23px; height: 23px; padding: 0; border: 1px solid white; border-radius: 3px; background: linear-gradient(#eaa69b, #b63224); color: white; }
+.xp-dialog .modal-close mat-icon { font-size: 18px; }
+.xp-dialog .confirm-actions button { min-height: 27px; padding: 4px 12px; border: 1px solid #758ca8; border-radius: 3px; background: linear-gradient(#fff, #e1e6ed); color: #233344; font: 12px Tahoma, Verdana, sans-serif; }
+.xp-dialog button:focus-visible { outline: 2px solid #245db5; outline-offset: -3px; }
+.xp-dialog .confirm-body { color: #33475b; }
+.xp-dialog .confirm-error { color: #a12020; }
+.chat-xp .chat-options-panel { background: #f7f7f2; border: 1px solid #7f9db9; border-radius: 0; }
+.chat-xp .chat-options-btn, .chat-xp .chat-option-item { color: #233344; }
+.chat-xp .chat-options-btn:hover, .chat-xp .chat-option-item:hover, .chat-xp .chat-option-item:focus-visible { background: #d4e5fc; color: #173d71; }
+.chat-xp .chat-option-item.danger { color: #9b3024; }
+.message-delete-btn { display: grid; place-items: center; align-self: flex-end; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: #c65a65; cursor: pointer; }
+.message-delete-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.chat-xp .message-delete-btn { color: #9b3024; }
+.delete-message-preview { margin: 12px 0 0; max-height: 80px; overflow: auto; overflow-wrap: anywhere; border-left: 3px solid #879bb0; padding-left: 10px; font-size: 12px; }

@@ -283,7 +283,7 @@
       <section class="np-manager-pane" *ngIf="musicManagerTab === 'properties'">
         <div class="np-manager-now">
           <div class="np-manager-cover">
-            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.display='none'" />
+            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
             <span *ngIf="!playerHasCover()">♪</span>
           </div>
           <div class="np-manager-now-copy">
@@ -515,7 +515,7 @@
         <div class="np-review-list" *ngIf="artistReviewItems.length">
           <div class="np-artist-review-row" *ngFor="let item of artistReviewItems" [class.saved]="item.status === 'saved'" [class.rejected]="item.status === 'rejected'">
             <div class="np-artist-review-avatar">
-              <img *ngIf="item.suggestionUrl || item.imageUrl" [src]="item.suggestionUrl || item.imageUrl" (error)="$any($event.target).style.display='none'" />
+              <img *ngIf="item.suggestionUrl || item.imageUrl" [src]="item.suggestionUrl || item.imageUrl" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
               <span *ngIf="!item.suggestionUrl && !item.imageUrl">♪</span>
             </div>
             <div class="np-review-main">
@@ -1673,7 +1673,7 @@
             </div>
             <div class="wmp-side-album">
               <div class="wmp-side-art">
-                <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.display='none'" />
+                <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
                 <div *ngIf="!playerHasCover()" class="wmp-side-fallback">♪</div>
               </div>
               <div class="wmp-side-trackline">{{ state?.currentTrack?.title || state?.currentTrack?.name || 'Trance - 009 Sound System...' }}</div>
@@ -1900,7 +1900,7 @@
       <div class="macos-body">
         <div class="macos-sidebar">
           <div class="macos-art">
-            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.display='none'" />
+            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
             <div *ngIf="!playerHasCover()" class="macos-art-placeholder">♪</div>
           </div>
           <canvas #panelCanvas class="macos-canvas"></canvas>
@@ -1994,7 +1994,7 @@
       <div class="foobar-body">
         <div class="foobar-np-panel">
           <div class="foobar-np-art">
-            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.display='none'" />
+            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
             <div *ngIf="!playerHasCover()" class="foobar-art-ph">♪</div>
           </div>
           <div class="foobar-np-info">
@@ -2045,7 +2045,7 @@
       <div class="np-art-glow" [class.np-art-pulse]="state?.playing"></div>
       <div class="np-art" [class.np-art-spin]="state?.playing">
         <img *ngIf="playerHasCover()" [src]="playerCoverUrl()"
-             (error)="$any($event.target).style.display='none'" />
+             (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
         <div *ngIf="!playerHasCover()" class="np-art-placeholder">
           <svg width="72" height="72" viewBox="0 0 24 24" fill="rgba(255,255,255,0.15)">
             <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>

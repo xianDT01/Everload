@@ -1546,6 +1546,17 @@ export class MusicService {
     return this.getCoverUrl(pathId, trackPath, source);
   }
 
+  getPlaybackCoverUrl(track: MusicMetadataDto | null | undefined, pathId: number | null | undefined): string {
+    if (!track?.path) return '';
+    if (track.source === 'youtube' || track.source === 'ytmusic' || track.source === 'local') {
+      return track.thumbnailUrl || this.coverOverrideMap.get(track.path)
+        || (track.source === 'youtube' ? this.getCoverUrl(0, track.path, 'youtube') : '');
+    }
+    const id = track.nasPathId ?? pathId;
+    // Probe existing embedded/folder artwork even when cached metadata says it is missing.
+    return id != null && id > 0 ? this.getCoverUrlWithCache(id, track.path, track.source) : '';
+  }
+
   hasCoverToShow(track: MusicMetadataDto): boolean {
     return track.hasCover || this.coverOverrideMap.has(track.path);
   }

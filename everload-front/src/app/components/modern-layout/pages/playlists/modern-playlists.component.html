@@ -40,7 +40,7 @@
         <p>{{ 'PLAYLISTS.IMPORT_NOTICE' | translate }}</p>
       </form>
       <div class="mpl-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
-      <div class="mpl-grid" *ngIf="!loading">
+      <div class="mpl-grid" *ngIf="!loading" appModernReveal>
         <div class="mpl-card" *ngFor="let pl of playlists" (click)="openPlaylist(pl)">
           <div class="mpl-cover">
             <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
@@ -72,7 +72,7 @@
     <!-- ── {{ 'MUSIC.MODERN_SHARED_WITH_ME' | translate }} ── -->
     <ng-container *ngIf="tab === 'shared'">
       <div class="mpl-loading" *ngIf="loadingShared">{{ 'COMMON.LOADING' | translate }}</div>
-      <div class="mpl-grid" *ngIf="!loadingShared">
+      <div class="mpl-grid" *ngIf="!loadingShared" appModernReveal>
         <div class="mpl-card" *ngFor="let pl of sharedPlaylists" (click)="openPlaylist(pl)">
           <div class="mpl-cover">
             <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
@@ -99,7 +99,7 @@
     <!-- ── {{ 'MUSIC.MODERN_COMMUNITY' | translate }} ── -->
     <ng-container *ngIf="tab === 'community'">
       <div class="mpl-loading" *ngIf="loadingPublic">{{ 'MUSIC.MODERN_LOADING_PUBLIC_PLAYLISTS' | translate }}</div>
-      <div class="mpl-grid" *ngIf="!loadingPublic">
+      <div class="mpl-grid" *ngIf="!loadingPublic" appModernReveal>
         <div class="mpl-card" *ngFor="let pl of publicPlaylists" (click)="openPlaylist(pl)">
           <div class="mpl-cover">
             <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
