@@ -41,7 +41,7 @@
                 {
                   "type": "initial",
                   "maximumWarning": "1mb",
-                  "maximumError": "1.53mb"
+                  "maximumError": "1.55mb"
                 },
                 {
                   "type": "anyComponentStyle",

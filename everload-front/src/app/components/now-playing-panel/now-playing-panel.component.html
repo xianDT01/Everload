@@ -1,4 +1,4 @@
-<app-winamp-visualizer *ngIf="isOpen && isDesktopWmp && playerSkin === 'winamp' && waVisualizerVisible && !playerMinimized" data-desktop-window="player" [style.position]="'relative'" [style.z-index]="getWindowZIndex('player') + (waVisualizerFocused ? 1 : -1)" (pointerdown)="waVisualizerFocused = true" (closed)="waVisualizerVisible = false"></app-winamp-visualizer>
+<app-winamp-visualizer *ngIf="isOpen && isDesktopWmp && isWinampSkin && waVisualizerVisible && !playerMinimized" data-desktop-window="player" [style.position]="'relative'" [style.z-index]="getWindowZIndex('player') + (waVisualizerFocused ? 1 : -1)" (pointerdown)="waVisualizerFocused = true" (closed)="waVisualizerVisible = false"></app-winamp-visualizer>
 <div class="np-desktop-shell" *ngIf="isOpen && isDesktopWmp">
   <div class="np-desktop-backdrop" (click)="onDesktopBackdropClick(); closeCtxMenu()">
     <div class="np-desktop-wallpaper" [ngClass]="desktopWallpaperClass" [ngStyle]="desktopWallpaperStyle" (mousedown)="beginDesktopSelection($event)" (click)="onDesktopWallpaperClick($event)" (contextmenu)="openCtxMenu($event)">
@@ -1565,9 +1565,9 @@
   </div>
 </div>
 
-<div class="np-panel" data-desktop-window="player" *ngIf="isOpen && !playerMinimized" (click)="$event.stopPropagation()" [class.np-panel-desktop]="isDesktopWmp" [class.np-panel-fullscreen]="isFullscreen" [class.np-panel-winamp]="isDesktopWmp && playerSkin === 'winamp'" [class.np-panel-foobar]="isDesktopWmp && playerSkin === 'foobar'" [ngStyle]="desktopPanelStyle" #desktopPanel>
+<div class="np-panel" data-desktop-window="player" *ngIf="isOpen && !playerMinimized" (click)="$event.stopPropagation()" [class.np-panel-desktop]="isDesktopWmp" [class.np-panel-fullscreen]="isFullscreen" [class.np-panel-winamp]="isDesktopWmp && isWinampSkin" [class.np-panel-foobar]="isDesktopWmp && playerSkin === 'foobar'" [ngStyle]="desktopPanelStyle" #desktopPanel>
   <ng-container *ngIf="isDesktopWmp; else mobilePanel">
-    <ng-container [ngSwitch]="playerSkin">
+    <ng-container [ngSwitch]="isWinampSkin ? 'winamp' : playerSkin">
 
     <!-- ═══════════════ WMP SKIN ═══════════════ -->
     <div *ngSwitchCase="'wmp'" class="wmp-window">
@@ -1715,7 +1715,7 @@
     </div>
 
     <!-- ═══════════════ WINAMP SKIN ═══════════════ -->
-    <div *ngSwitchCase="'winamp'" class="wa-shell" [class.wa-shaded]="waShaded" [style.transform]="'scale(' + effectiveWinampScale + ')'" (mousedown)="beginWindowDrag($event, 'player')">
+    <div *ngSwitchCase="'winamp'" class="wa-shell" [class.wa-classic]="playerSkin === 'winamp'" [class.wa-shaded]="waShaded" [style.transform]="'scale(' + effectiveWinampScale + ')'" (mousedown)="beginWindowDrag($event, 'player')">
 
       <!-- ── MAIN PLAYER ── -->
       <div class="wa-main">

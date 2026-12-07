@@ -78,7 +78,7 @@ interface ArtistReviewItem {
 @Component({
   selector: 'app-now-playing-panel',
   templateUrl: './now-playing-panel.component.html',
-  styleUrls: ['./now-playing-panel.component.css', './xp-messenger.css', './xp-desktop-chrome.css']
+  styleUrls: ['./now-playing-panel.component.css', './xp-messenger.css', './xp-desktop-chrome.css', './xp-desktop-retro.css', './winamp-classic.css']
 })
 export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDestroy {
   @ViewChild(XpMessengerDirectoryComponent) messengerDirectory?: XpMessengerDirectoryComponent;
@@ -130,7 +130,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   desktopStartOpen = false;
   desktopStartAllPrograms = false;
-  desktopTaskbarHeight = 40;
+  desktopTaskbarHeight = 32;
   desktopStartMenuSize = { width: 470, height: 500 };
   winampScale = 1.65;
   desktopExplorerOpen = true;
@@ -405,10 +405,11 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private get backendUrl(): string {
     return `${this.apiBase.backendUrl || ''}/api`;
   }
-  playerSkin: 'wmp' | 'winamp' | 'macos' | 'foobar' = 'wmp';
-  readonly skinOptions: Array<{ id: 'wmp' | 'winamp' | 'macos' | 'foobar'; name: string }> = [
+  playerSkin: 'wmp' | 'winamp' | 'winamp-legacy' | 'macos' | 'foobar' = 'wmp';
+  readonly skinOptions: Array<{ id: 'wmp' | 'winamp' | 'winamp-legacy' | 'macos' | 'foobar'; name: string }> = [
     { id: 'wmp',    name: 'Windows Media Player' },
-    { id: 'winamp', name: 'Winamp 2.x' },
+    { id: 'winamp', name: 'Winamp Classic' },
+    { id: 'winamp-legacy', name: 'Winamp' },
     { id: 'macos',  name: 'macOS Music' },
     { id: 'foobar', name: 'foobar2000' }
   ];
@@ -586,7 +587,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
   get desktopPanelStyle(): Record<string, string> {
     if (!this.isDesktopWmp || this.isFullscreen) return {};
-    const isWinamp = this.playerSkin === 'winamp';
+    const isWinamp = this.isWinampSkin;
     const size = isWinamp ? this.getWinampWindowSize() : this.desktopPanelSize;
     const position = isWinamp
       ? this.clampPlayerWindowPosition(this.desktopPanelPosition.x, this.desktopPanelPosition.y, size)
@@ -756,7 +757,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   get currentSkinIcon(): string {
-    return { wmp: 'play_arrow', winamp: 'bolt', macos: 'music_note', foobar: 'graphic_eq' }[this.playerSkin];
+    return { wmp: 'play_arrow', winamp: 'bolt', 'winamp-legacy': 'bolt', macos: 'music_note', foobar: 'graphic_eq' }[this.playerSkin];
   }
 
   get notepadDiskLabel(): string {
@@ -1009,7 +1010,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         height: Math.round(Math.max(380, Math.min(Math.min(680, window.innerHeight - this.desktopTaskbarHeight - 12), state.startHeight - dy)))
       };
     } else {
-      const delta = Math.abs(dx) >= Math.abs(dy) ? dx / 300 : dy / this.getWinampContentHeight();
+      const delta = Math.abs(dx) >= Math.abs(dy) ? dx / this.winampNativeWidth : dy / this.getWinampContentHeight();
       this.winampScale = Math.max(0.85, Math.min(2.5, state.startScale + delta));
       this.fitPlayerWindowToSkin();
     }
@@ -1018,7 +1019,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private loadDesktopSizing(): void {
     try {
       const saved = JSON.parse(localStorage.getItem('everload.windows.desktopSizing') || '{}');
-      this.desktopTaskbarHeight = Math.max(32, Math.min(58, Number(saved.taskbarHeight) || 40));
+      this.desktopTaskbarHeight = Math.max(32, Math.min(58, Number(saved.taskbarHeight) || 32));
       this.desktopStartMenuSize = {
         width: Math.max(400, Math.min(620, Number(saved.startWidth) || 470)),
         height: Math.max(380, Math.min(680, Number(saved.startHeight) || 500))
@@ -1114,22 +1115,31 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     catch { /* Storage may be unavailable in private browsing. */ }
   }
 
+  get isWinampSkin(): boolean {
+    return this.playerSkin === 'winamp' || this.playerSkin === 'winamp-legacy';
+  }
+
+  private get winampNativeWidth(): number {
+    return this.playerSkin === 'winamp-legacy' ? 300 : 275;
+  }
+
   private getWinampContentHeight(): number {
     if (this.waShaded) return 26;
-    return 145 + (this.waEqVisible ? 132 : 0) + (this.waPlVisible ? 172 : 0);
+    if (this.playerSkin === 'winamp-legacy') return 145 + (this.waEqVisible ? 132 : 0) + (this.waPlVisible ? 172 : 0);
+    return 116 + (this.waEqVisible ? 120 : 0) + (this.waPlVisible ? 120 : 0);
   }
 
   get effectiveWinampScale(): number {
     const preferred = Math.max(0.85, Math.min(2.5, this.winampScale));
     if (typeof window === 'undefined') return preferred;
     const taskbarHeight = this.isDesktopWmp && !this.isFullscreen ? this.desktopTaskbarHeight : 0;
-    return Math.min(preferred, (window.innerWidth - 24) / 300,
+    return Math.min(preferred, (window.innerWidth - 24) / this.winampNativeWidth,
       (window.innerHeight - taskbarHeight - 24) / this.getWinampContentHeight());
   }
 
   private getWinampWindowSize(): { width: number; height: number } {
     return {
-      width: Math.ceil(300 * this.effectiveWinampScale) + 8,
+      width: Math.ceil(this.winampNativeWidth * this.effectiveWinampScale) + 8,
       height: Math.ceil(this.getWinampContentHeight() * this.effectiveWinampScale) + 8
     };
   }
@@ -2296,7 +2306,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const conversation = this.messengerConversations?.find(item => item.target === target);
     if (conversation) return conversation.size;
     switch (target) {
-      case 'player':     return this.playerSkin === 'winamp' ? this.getWinampWindowSize() : this.desktopPanelSize;
+      case 'player':     return this.isWinampSkin ? this.getWinampWindowSize() : this.desktopPanelSize;
       case 'explorer':   return this.explorerWindowSize;
       case 'manager':    return this.musicManagerWindowSize;
       case 'messenger':  return this.messengerWindowSize;
@@ -2358,7 +2368,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (target === 'notepad' && this.notepadMaximized) return;
     if (target === 'equalizer' && this.equalizerMaximized) return;
     this.focusWindow(target);
-    if (target === 'player' && this.playerSkin === 'winamp') this.fitPlayerWindowToSkin();
+    if (target === 'player' && this.isWinampSkin) this.fitPlayerWindowToSkin();
     const position = this.getWindowPosition(target);
     this.dragState = { target, offsetX: event.clientX - position.x, offsetY: event.clientY - position.y };
     event.preventDefault();
@@ -3578,7 +3588,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.browserWindowPosition = this.clampWindowPosition(250, 86, browser);
   }
 
-  setSkin(skin: 'wmp' | 'winamp' | 'macos' | 'foobar'): void {
+  setSkin(skin: 'wmp' | 'winamp' | 'winamp-legacy' | 'macos' | 'foobar'): void {
     this.playerSkin = skin;
     this.desktopStartOpen = false;
     if (typeof localStorage !== 'undefined') localStorage.setItem(this.skinStorageKey, skin);
@@ -3754,7 +3764,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   private clampPlayerWindowPosition(x: number, y: number, size: { width: number; height: number }): { x: number; y: number } {
-    if (this.playerSkin !== 'winamp' || typeof window === 'undefined' || this.isFullscreen) {
+    if (!this.isWinampSkin || typeof window === 'undefined' || this.isFullscreen) {
       return this.clampWindowPosition(x, y, size);
     }
     // Winamp can extend off-screen, but its title bar must remain draggable.
@@ -3766,8 +3776,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     };
   }
 
-  private getDefaultPlayerWindowSize(skin: 'wmp' | 'winamp' | 'macos' | 'foobar' = this.playerSkin): { width: number; height: number } {
-    if (skin === 'winamp') {
+  private getDefaultPlayerWindowSize(skin: 'wmp' | 'winamp' | 'winamp-legacy' | 'macos' | 'foobar' = this.playerSkin): { width: number; height: number } {
+    if (skin === 'winamp' || skin === 'winamp-legacy') {
       return this.getWinampWindowSize();
     }
     if (typeof window === 'undefined') return { width: 1060, height: 690 };
@@ -3780,7 +3790,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private fitPlayerWindowToSkin(): void {
     if (typeof window === 'undefined' || !this.isDesktopWmp || this.isFullscreen) return;
     const defaults = this.getDefaultPlayerWindowSize();
-    const size = this.playerSkin === 'winamp' ? defaults : this.clampWindowSize('player', defaults.width, defaults.height);
+    const size = this.isWinampSkin ? defaults : this.clampWindowSize('player', defaults.width, defaults.height);
     this.desktopPanelSize = size;
     this.desktopPanelPosition = this.clampPlayerWindowPosition(this.desktopPanelPosition.x, this.desktopPanelPosition.y, size);
   }
@@ -3828,9 +3838,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private clampWindowSize(target: DesktopWindowTarget, width: number, height: number): { width: number; height: number } {
     if (typeof window === 'undefined') return { width, height };
     const taskbarHeight = this.isFullscreen ? 0 : this.desktopTaskbarHeight;
-    const minWidth = target === 'player' ? (this.playerSkin === 'winamp' ? 500 : 760) : target === 'manager' ? 560 : target === 'messenger' ? 300 : target === 'browser' ? 540 : target === 'youtube' ? 500
+    const minWidth = target === 'player' ? (this.isWinampSkin ? 500 : 760) : target === 'manager' ? 560 : target === 'messenger' ? 300 : target === 'browser' ? 540 : target === 'youtube' ? 500
       : target === 'calculator' ? 220 : target === 'notepad' ? 280 : target === 'equalizer' ? 280 : 420;
-    const minHeight = target === 'player' ? (this.playerSkin === 'winamp' ? 560 : 500) : target === 'manager' ? 360 : target === 'messenger' ? 420 : target === 'browser' ? 380 : target === 'youtube' ? 360
+    const minHeight = target === 'player' ? (this.isWinampSkin ? 560 : 500) : target === 'manager' ? 360 : target === 'messenger' ? 420 : target === 'browser' ? 380 : target === 'youtube' ? 360
       : target === 'calculator' ? 280 : target === 'notepad' ? 200 : target === 'equalizer' ? 160 : 300;
     const maxWidth = Math.max(minWidth, window.innerWidth - 16);
     const maxHeight = Math.max(minHeight, window.innerHeight - taskbarHeight - 16);

@@ -58,6 +58,20 @@ describe('Winamp controls', () => {
 
   it('does not reserve space for the hidden EQF actions', () => {
     component.waEqVisible = true; component.waPlVisible = true;
+    expect((component as any).getWinampContentHeight()).toBe(356);
+  });
+
+  it('keeps the previous Winamp selectable with its own native geometry', () => {
+    component.playerSkin = 'winamp-legacy';
+    component.waEqVisible = true; component.waPlVisible = true;
+    expect(component.isWinampSkin).toBeTrue();
+    expect((component as any).winampNativeWidth).toBe(300);
     expect((component as any).getWinampContentHeight()).toBe(449);
+    component.playerSkin = 'winamp';
+    expect(component.isWinampSkin).toBeTrue();
+    expect((component as any).winampNativeWidth).toBe(275);
+    expect((component as any).getWinampContentHeight()).toBe(356);
+    component.playerSkin = 'wmp';
+    expect(component.isWinampSkin).toBeFalse();
   });
 });

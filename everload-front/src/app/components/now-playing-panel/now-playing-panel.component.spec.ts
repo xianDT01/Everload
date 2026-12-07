@@ -197,7 +197,7 @@ describe('Winamp window sizing', () => {
 
   it('keeps a readable size while allowing placement near the right and bottom edges', () => {
     const style = component.desktopPanelStyle;
-    expect(parseFloat(style['width'])).toBe(503);
+    expect(parseFloat(style['width'])).toBe(462);
     expect(parseFloat(style['left'])).toBeGreaterThan(1400);
     expect(parseFloat(style['top'])).toBe(950);
     expect(parseFloat(style['left']) + 132).toBeLessThanOrEqual(1912);
@@ -239,6 +239,8 @@ describe('Winamp window sizing', () => {
 
   it('fits a laptop viewport without losing the preferred size on a larger screen', () => {
     viewportHeight.and.returnValue(768);
+    expect(component.effectiveWinampScale).toBe(1.65);
+    viewportHeight.and.returnValue(600);
     expect(component.effectiveWinampScale).toBeLessThan(1.65);
     expect(component.winampScale).toBe(1.65);
     viewportHeight.and.returnValue(1080);
@@ -247,7 +249,7 @@ describe('Winamp window sizing', () => {
 
   it('fits a narrow viewport and allows larger sizes when EQ and playlist are hidden', () => {
     viewportWidth.and.returnValue(390);
-    expect(300 * component.effectiveWinampScale).toBeLessThanOrEqual(366);
+    expect(275 * component.effectiveWinampScale).toBeLessThanOrEqual(366);
     viewportWidth.and.returnValue(1920);
     component.winampScale = 2.5;
     component.waEqVisible = false;
@@ -269,15 +271,27 @@ describe('Winamp window sizing', () => {
     expect(component.winampScale).toBe(1.1);
   });
 
+  it('uses the compact desktop bar only when there is no saved height', () => {
+    localStorage.removeItem(storageKey);
+    (component as any).loadDesktopSizing();
+    expect(component.desktopTaskbarHeight).toBe(32);
+    localStorage.setItem(storageKey, JSON.stringify({ taskbarHeight: 40 }));
+    (component as any).loadDesktopSizing();
+    expect(component.desktopTaskbarHeight).toBe(40);
+    localStorage.setItem(storageKey, JSON.stringify({ taskbarHeight: 200 }));
+    (component as any).loadDesktopSizing();
+    expect(component.desktopTaskbarHeight).toBe(58);
+  });
+
   it('shrinks when dragging left even if the pointer moves down', () => {
     component.desktopPanelPosition = { x: 8, y: 8 };
     (component as any).chromeResizeState = {
       kind: 'winamp', startX: 500, startY: 500, startScale: 1.65
     };
     (component as any).handleChromeResize({ clientX: 410, clientY: 510 });
-    expect(component.winampScale).toBeCloseTo(1.35, 5);
+    expect(component.winampScale).toBeCloseTo(1.65 - 90 / 275, 5);
     (component as any).saveDesktopSizing();
-    expect(JSON.parse(localStorage.getItem(storageKey)!).winampScale).toBeCloseTo(1.35, 5);
+    expect(JSON.parse(localStorage.getItem(storageKey)!).winampScale).toBeCloseTo(1.65 - 90 / 275, 5);
   });
 });
 

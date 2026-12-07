@@ -1,0 +1,49 @@
+/* Original presentation layer; saved desktop positions and window behavior stay unchanged. */
+.np-desktop-shell { font-family: Tahoma, Verdana, sans-serif; }
+.np-desktop-shell .np-desktop-icon { padding-top: 6px; gap: 5px; text-shadow: 1px 1px 2px #000; }
+.np-desktop-shell .np-desktop-icon-glyph { transform: scale(.8); transform-origin: center bottom; filter: drop-shadow(1px 2px 1px #0005); }
+.np-desktop-shell .np-desktop-icon:hover, .np-desktop-shell .np-desktop-icon.selected { background: transparent; outline: none; }
+.np-desktop-shell .np-desktop-icon:hover span:last-child { background: #245cba55; }
+.np-desktop-shell .np-desktop-icon.selected span:last-child { background: #1559c3; border: 1px dotted #e8edff; }
+.np-desktop-shell .np-desktop-icon:focus-visible { outline: 1px dotted white; outline-offset: -3px; }
+.np-desktop-shell .np-desktop-icon.selected .np-desktop-icon-glyph { filter: drop-shadow(0 0 2px #83b9ff); }
+.np-desktop-shell .np-desktop-taskbar { border-top: 1px solid #78b9fc; background: linear-gradient(#3a8ef2 0%, #2169dc 12%, #205fce 85%, #134bad 100%); box-shadow: inset 0 1px #ffffff42; }
+.np-desktop-shell .np-start-btn { width: 110px; min-width: 110px; padding: 0 10px; gap: 6px; border-radius: 0 12px 12px 0; background: linear-gradient(#79bb58, #338b28 16%, #347b25 85%, #1c5418); box-shadow: inset 0 1px 2px #ecffe9b0, 1px 0 2px #123b9e; font: italic bold 18px Tahoma, sans-serif; }
+.np-desktop-shell .np-start-btn:hover { filter: brightness(1.12); }
+.np-desktop-shell .np-start-btn:active { box-shadow: inset 1px 2px 4px #193b24; }
+.np-desktop-shell .np-taskbar-tray { min-width: 154px; padding: 0 5px; border-left: 1px solid #074799; background: linear-gradient(#55b8ee, #1694dc 14%, #1686ce 90%, #0870b6); box-shadow: inset 1px 0 #9cddff88; }
+.np-desktop-shell .np-tray-icon { height: 24px; width: 23px; }
+.np-desktop-shell .np-start-menu { border-radius: 6px 6px 0 0; box-shadow: 2px 3px 9px #0006; }
+.np-desktop-shell .np-start-header { border-top: 2px solid #7bb7f4; border-bottom: 2px solid #e8af58; background: linear-gradient(#347ddb, #125fc8); }
+.np-desktop-shell .np-start-left { background: #fff; }
+.np-desktop-shell .np-start-right { background: #d7e8fb; border-left: 1px solid #a9c5e9; }
+.np-desktop-shell .np-xp-item { min-height: 40px; }
+.np-desktop-shell .np-xp-item:hover, .np-desktop-shell .np-xp-place:hover { background: #2b67ca; color: white; }
+.np-desktop-shell .np-start-footer { background: linear-gradient(#1867cb, #0752b6); }
+/* Luna-style chrome for utilities; music skins and Messenger retain their identity. */
+.np-desktop-shell .np-window-titleactions { position: relative; z-index: 6; }
+.np-desktop-shell :is(.np-explorer-window, .np-music-manager-window, .np-youtube-window, .np-browser-window, .np-mines-window, .np-calc-window, .np-notepad-window, .np-eq-window, .np-snake-window) { border: 3px solid #0755df; border-top-width: 1px; border-radius: 7px 7px 0 0; box-shadow: inset 1px 0 #75a5ff, 2px 3px 7px #0005; }
+.np-desktop-shell :is(.np-explorer-titlebar, .np-music-manager-titlebar, .np-youtube-titlebar, .np-browser-titlebar, .np-mines-titlebar, .np-calc-titlebar, .np-notepad-titlebar, .np-eq-titlebar, .np-snake-titlebar) { min-height: 28px; padding: 2px 2px 3px 5px; background: linear-gradient(#4196ff, #0861ef 14%, #0755dc 70%, #096bf0 92%, #0348bc); color: #fff; font: bold 13px Tahoma, sans-serif; text-shadow: 1px 1px #00358b; border-radius: 5px 5px 0 0; }
+.np-desktop-shell .np-window-titleactions > button { width: 21px; min-width: 21px; height: 21px; color: #fff; background: linear-gradient(135deg, #93c4ff, #337aee 45%, #0c50cf); border-color: #e6f0ff; box-shadow: inset 1px 1px #b7d5ff, inset -1px -1px #204fb1; }
+.np-desktop-shell .np-window-titleactions > :is(.close, .np-explorer-close) { background: linear-gradient(135deg, #ffcaab, #e96742 45%, #c33018); box-shadow: inset 1px 1px #ffe4c8, inset -1px -1px #a82d19; }
+.np-desktop-shell .np-window-titleactions > button:active { filter: brightness(.86); box-shadow: inset 1px 1px 2px #143771; }
+.np-desktop-shell :is(.np-explorer-menubar, .np-browser-menubar, .np-notepad-menubar) { background: #ece9d8; color: #171717; font: 11px Tahoma, sans-serif; border-bottom: 1px solid #d5d0ba; }
+.np-window-system-menu, .np-desktop-shell :is(.np-ctx-menu, .np-exp-ctx-menu) { padding: 2px; border: 1px solid #777; border-radius: 0; background: #fff; box-shadow: inset 1px 1px #fff, 2px 2px 3px #0005; color: #161616; }
+.np-window-system-menu > button, .np-desktop-shell :is(.np-ctx-item, .np-exp-ctx-item) { min-height: 24px; padding: 4px 10px; font: 11px Tahoma, sans-serif; }
+.np-desktop-shell :is(.np-ctx-item, .np-exp-ctx-item):hover { background: #316ac5; color: #fff; }
+.np-desktop-shell .np-ctx-sep { margin: 3px 2px; background: #d6d3ce; }
+.np-desktop-shell .np-start-header { min-height: 62px; padding: 7px 10px; }
+.np-desktop-shell .np-start-avatar { width: 44px; height: 44px; border: 2px solid #fff; border-radius: 4px; box-shadow: 1px 1px 3px #17468b; }
+.np-desktop-shell .np-start-userinfo { min-width: 0; }
+.np-desktop-shell .np-start-userinfo strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: bold 17px Tahoma, sans-serif; text-shadow: 1px 1px #124789; }
+.np-desktop-shell .np-start-left { padding-top: 5px; }
+.np-desktop-shell .np-start-right { padding-top: 8px; background: #d3e5fa; }
+.np-desktop-shell .np-xp-item { min-height: 36px; padding: 4px 9px; gap: 8px; border-radius: 0; }
+.np-desktop-shell .np-xp-place { min-height: 32px; padding: 4px 9px; border-radius: 0; font: bold 11px Tahoma, sans-serif; }
+.np-desktop-shell .np-xp-item:hover small { color: #fff; }
+.np-desktop-shell .np-start-section-label { font: 10px Tahoma, sans-serif; color: #6b6b6b; }
+.np-desktop-shell .np-start-footer { min-height: 40px; padding: 5px 9px; border-top: 1px solid #70a5f4; }
+@media (max-width: 600px) {
+  .np-desktop-shell .np-start-btn { width: 90px; min-width: 90px; font-size: 16px; }
+  .np-desktop-shell .np-taskbar-tray { min-width: 124px; }
+}
