@@ -68,6 +68,27 @@ describe('YoutubeDownloadsComponent', () => {
     expect(localStorage.setItem).toHaveBeenCalledWith('language', 'en');
   });
 
+  it('defaults to automatic quality and offers 1440p and 4K', () => {
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('#resolution');
+    expect(component.resolution).toBe('auto');
+    expect(select.value).toBe('auto');
+    expect(Array.from(select.options).map(option => option.value)).toEqual(
+      ['auto', '144', '240', '360', '480', '720', '1080', '1440', '2160']);
+  });
+
+  for (const resolution of ['auto', '1440', '2160']) {
+    it(`queues video quality ${resolution} without changing it`, () => {
+      component.videoUrl = 'https://youtu.be/dQw4w9WgXcQ';
+      component.onVideoUrlChange();
+      component.resolution = resolution;
+      component.addToQueue('video');
+      fixture.detectChanges();
+      expect(component.queue[0].resolution).toBe(resolution);
+      const badge: HTMLElement = fixture.nativeElement.querySelector('.res-badge');
+      expect(badge.textContent?.trim()).toBe(resolution === 'auto' ? 'VIDEO_BEST_AVAILABLE' : resolution + 'p');
+    });
+  }
+
   describe('addToQueue()', () => {
     it('alerts and skips when the URL is blank', () => {
       spyOn(window, 'alert');

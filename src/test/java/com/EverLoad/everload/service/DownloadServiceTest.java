@@ -84,6 +84,26 @@ class DownloadServiceTest {
     }
 
     @Test
+    void automaticVideoQualitySelectsTheBestAvailableStreams() {
+        assertEquals("bestvideo+bestaudio/best", DownloadService.videoFormatSelector("auto"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"144", "240", "360", "480", "720", "1080", "1440", "2160"})
+    void videoQualityFallsBackWithoutExceedingTheSelectedCeiling(String resolution) {
+        assertEquals("bestvideo[height<=" + resolution + "]+bestaudio/best[height<=" + resolution + "]",
+                DownloadService.videoFormatSelector(resolution));
+    }
+
+    @Test
+    void videoQualityRejectsInvalidOrMissingLimits() {
+        assertThrows(IllegalArgumentException.class, () -> DownloadService.videoFormatSelector("720;invalid"));
+        assertThrows(IllegalArgumentException.class, () -> DownloadService.videoFormatSelector("999"));
+        assertThrows(IllegalArgumentException.class, () -> DownloadService.videoFormatSelector(null));
+        assertEquals(HttpStatus.BAD_REQUEST, downloadService.downloadVideo("dQw4w9WgXcQ", null).getStatusCode());
+    }
+
+    @Test
     void queueMusicDownload_rechazaIdYFormatoInvalidos() {
         assertThrows(IllegalArgumentException.class,
                 () -> downloadService.queueMusicDownload("abc", "mp3"));

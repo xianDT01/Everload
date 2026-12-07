@@ -76,12 +76,15 @@
 
     <label for="resolution">{{ 'SELECT_RESOLUTION' | translate }}</label>
     <select id="resolution" [(ngModel)]="resolution">
+      <option value="auto">{{ 'VIDEO_BEST_AVAILABLE' | translate }}</option>
       <option value="144">144p</option>
       <option value="240">240p</option>
       <option value="360">360p</option>
       <option value="480">480p</option>
       <option value="720">720p</option>
       <option value="1080">1080p</option>
+      <option value="1440">1440p (2K)</option>
+      <option value="2160">2160p (4K)</option>
     </select>
 
     <label for="audioFormat">{{ 'SELECT_AUDIO_FORMAT' | translate }}</label>
@@ -129,7 +132,7 @@
                 <span class="type-badge" [class]="'type-' + item.type">
                   {{ item.type === 'video' ? ('🎬 ' + ('QUEUE.TYPE_VIDEO' | translate)) : ('🎵 ' + ('QUEUE.TYPE_MUSIC' | translate)) }}
                 </span>
-                <span *ngIf="item.resolution" class="res-badge">{{ item.resolution }}p</span>
+                <span *ngIf="item.resolution" class="res-badge">{{ item.resolution === 'auto' ? ('VIDEO_BEST_AVAILABLE' | translate) : item.resolution + 'p' }}</span>
                 <span class="time-info" *ngIf="item.startedAt">{{ formatTime(item.startedAt) }}</span>
               </div>
 

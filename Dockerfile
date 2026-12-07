@@ -42,6 +42,8 @@ RUN ./mvnw clean package -DskipTests || mvn clean package -DskipTests
 # =========================
 # 🚀 Etapa 3: Imagen final ligera (runtime)
 # =========================
+FROM node:22-bookworm-slim AS youtube-node
+
 FROM eclipse-temurin:21-jdk-noble
 WORKDIR /app
 ARG APP_VERSION=1.0.0
@@ -54,7 +56,7 @@ ENV APP_VERSION=${APP_VERSION}
 
 # Versión del binario rustypipe-botguard a instalar (ver releases en Codeberg).
 ARG BOTGUARD_VERSION=v0.1.2
-ARG YTDLP_VERSION=2026.10.26
+ARG YTDLP_VERSION=2026.12.06
 ARG TARGETARCH=amd64
 
 # Instala yt-dlp + ffmpeg + python3 + node.js (runtime JS para yt-dlp) + chromaprint
@@ -62,7 +64,7 @@ ARG TARGETARCH=amd64
 # pasar por el fallback yt-dlp (mucho más lento, ~7s por canción al arrancar).
 RUN test "$TARGETARCH" = "amd64" && \
     apt-get update && \
-    apt-get install -y wget xz-utils ffmpeg python3 nodejs libchromaprint-tools && \
+    apt-get install -y wget xz-utils ffmpeg python3 libchromaprint-tools && \
     wget "https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp" -O /usr/local/bin/yt-dlp && \
     chmod a+rx /usr/local/bin/yt-dlp && \
     ln -s /usr/local/bin/yt-dlp /usr/bin/yt-dlp && \
@@ -72,6 +74,9 @@ RUN test "$TARGETARCH" = "amd64" && \
     ln -s /usr/local/bin/rustypipe-botguard /usr/bin/rustypipe-botguard && \
     rm -rf /tmp/botguard /tmp/botguard.tar.xz && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
+
+COPY --from=youtube-node /usr/local/bin/node /usr/local/bin/node
+RUN node --version && node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(1)"
 
 # Variables para que el backend sepa dónde están yt-dlp y rustypipe-botguard
 ENV EVERLOAD_YTDLP_PATH=/usr/local/bin/yt-dlp

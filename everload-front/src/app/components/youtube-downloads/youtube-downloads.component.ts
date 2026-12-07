@@ -44,7 +44,7 @@ interface DirectDownloadJob {
 })
 export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
   videoUrl: string = '';
-  resolution: string = '720';
+  resolution: string = 'auto';
   audioFormat: string = 'mp3';
   readonly audioFormats: string[] = ['mp3', 'm4a', 'flac', 'opus', 'ogg', 'wav'];
   get backendUrl(): string {
@@ -184,7 +184,7 @@ export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
 
       const endpoint = item.type === 'video' ? 'downloadVideo' : 'downloadMusic';
       const params: any = item.type === 'video'
-        ? { videoId: item.videoId, resolution: item.resolution || '720' }
+        ? { videoId: item.videoId, resolution: item.resolution || 'auto' }
         : { videoId: item.videoId, format: item.audioFormat || 'mp3' };
 
       const sub = this.http.get(`${this.backendUrl}/${endpoint}`, {

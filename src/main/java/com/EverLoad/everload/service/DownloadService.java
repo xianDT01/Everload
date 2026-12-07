@@ -94,7 +94,7 @@ public class DownloadService {
 
     /** Allowed video resolutions (height in pixels). */
     private static final Set<String> ALLOWED_RESOLUTIONS =
-            Set.of("360", "480", "720", "1080", "1440", "2160");
+            Set.of("auto", "144", "240", "360", "480", "720", "1080", "1440", "2160");
 
     private static final Set<String> ALLOWED_AUDIO_FORMATS =
             Set.of("mp3", "m4a", "flac", "opus", "ogg", "wav");
@@ -138,7 +138,7 @@ public class DownloadService {
             logger.warn("Rejected downloadVideo — invalid videoId: {}", videoId);
             return ResponseEntity.badRequest().build();
         }
-        if (!ALLOWED_RESOLUTIONS.contains(resolution)) {
+        if (resolution == null || !ALLOWED_RESOLUTIONS.contains(resolution)) {
             logger.warn("Rejected downloadVideo — invalid resolution: {}", resolution);
             return ResponseEntity.badRequest().build();
         }
@@ -147,12 +147,22 @@ public class DownloadService {
             ytDlpPath,
             JS_RUNTIMES_OPTION, "node",
             PRINT_OPTION, FINAL_PATH_TEMPLATE,
-            "-f", "bestvideo[height=" + resolution + "]+bestaudio/best",
+            "-f", videoFormatSelector(resolution),
             "-o", tempDir + OUTPUT_TEMPLATE,
             "https://www.youtube.com/watch?v=" + videoId
         };
         downloadHistoryService.recordDownload(new Download("videoId=" + videoId, VIDEO_CATEGORY, YOUTUBE_SOURCE));
         return executeCommand(cmd, VIDEO_CATEGORY, YOUTUBE_SOURCE);
+    }
+
+    static String videoFormatSelector(String resolution) {
+        if (resolution == null || !ALLOWED_RESOLUTIONS.contains(resolution)) {
+            throw new IllegalArgumentException("Resolucion no permitida");
+        }
+        if ("auto".equals(resolution)) return "bestvideo+bestaudio/best";
+        // Keep both separate-stream and combined-stream fallbacks within the chosen ceiling.
+        String ceiling = "[height<=" + resolution + "]";
+        return "bestvideo" + ceiling + "+bestaudio/best" + ceiling;
     }
 
     public ResponseEntity<FileSystemResource> downloadMusic(String videoId, String format) {
