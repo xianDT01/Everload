@@ -4342,6 +4342,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   onSnakeKey(e: KeyboardEvent): void {
+    this.resetInactivityTimestamp();
     const opp: Record<string, string> = { right: 'left', left: 'right', up: 'down', down: 'up' };
     const map: Record<string, 'up'|'down'|'left'|'right'> = {
       ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -4405,6 +4406,10 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   private checkInactivity(): void {
     if (!this.isOpen || this.bsodActive || this.screensaverActive) return;
+    if (this.snakeOpen && !this.snakeMinimized && this.snakeStatus === 'playing') {
+      this.resetInactivityTimestamp();
+      return;
+    }
     if (Date.now() - this.lastActivity > this.screensaverDelay) this.activateScreensaver();
   }
 
