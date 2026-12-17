@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -33,6 +35,7 @@ public class ChatService {
     private final PresenceService presenceService;
     private final AvatarService avatarService;
     private final NotificationService notificationService;
+    private final PersonalChatStickerRepository personalStickers;
     private final com.everload.everload.repository.ChatGroupReadRepository chatGroupReadRepository;
 
     @Transactional
@@ -167,11 +170,20 @@ public class ChatService {
             msgType = MessageType.YOUTUBE_SHARE;
         } else if ("BUZZ".equals(request.getMessageType())) {
             msgType = MessageType.BUZZ;
+        } else if ("STICKER".equals(request.getMessageType())) {
+            if (!ChatStickers.contains(request.getContent()) &&
+                    (request.getContent() == null || !personalStickers.collected(request.getContent(), sender.getId()))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown sticker");
+            }
+            msgType = MessageType.STICKER;
         }
 
         ChatMessage replyTo = null;
         if (request.getReplyToMessageId() != null) {
             replyTo = chatMessageRepository.findById(request.getReplyToMessageId()).orElse(null);
+            if (replyTo != null && !replyTo.getGroup().getId().equals(groupId)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reply must belong to this conversation");
+            }
         }
 
         ChatMessage message = ChatMessage.builder()
@@ -745,6 +757,9 @@ public class ChatService {
     }
 
     private String messagePreview(ChatMessage message, int maxLength, String defaultVideoTitle) {
+        if (message.getMessageType() == MessageType.STICKER) {
+            return ChatStickers.preview(message.getContent());
+        }
         if (message.getMessageType() == MessageType.YOUTUBE_SHARE) {
             String videoTitle = message.getVideoTitle() != null ? message.getVideoTitle() : defaultVideoTitle;
             return "🎬 " + truncate(videoTitle, maxLength);

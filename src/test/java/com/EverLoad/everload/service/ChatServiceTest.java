@@ -51,6 +51,7 @@ class ChatServiceTest {
     private PresenceService presenceService;
     private NotificationService notificationService;
     private ChatService service;
+    private com.everload.everload.repository.PersonalChatStickerRepository personalStickers;
 
     @BeforeEach
     void setUp() {
@@ -61,6 +62,7 @@ class ChatServiceTest {
         userRepository = mock(UserRepository.class);
         presenceService = mock(PresenceService.class);
         notificationService = mock(NotificationService.class);
+        personalStickers = mock(com.everload.everload.repository.PersonalChatStickerRepository.class);
         service = new ChatService(
                 groupRepository,
                 memberRepository,
@@ -69,6 +71,7 @@ class ChatServiceTest {
                 presenceService,
                 mock(AvatarService.class),
                 notificationService,
+                personalStickers,
                 readRepository
         );
     }
@@ -484,6 +487,77 @@ class ChatServiceTest {
         assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
         verify(messageRepository, never()).delete(any());
         verify(messageRepository, never()).detachReplies(any());
+    }
+
+    @Test
+    void stickersAreStoredWithTheirTypeAndSafeReplyPreviews() {
+        User user = user(1L, "listener");
+        ChatGroup group = group(2L);
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.findByGroupAndUser(group, user)).thenReturn(Optional.of(
+                GroupMember.builder().group(group).user(user).role(MemberRole.MEMBER).build()));
+        ChatMessage original = message(7L, group, user, MessageType.STICKER, "temazo", null, null);
+        when(messageRepository.findById(7L)).thenReturn(Optional.of(original));
+        when(messageRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        ChatMessageDto sent = service.sendMessage(2L, SendMessageRequest.builder()
+                .messageType("STICKER").content("play").replyToMessageId(7L).build(), user);
+        assertEquals("STICKER", sent.getMessageType());
+        assertEquals("play", sent.getContent());
+        assertEquals("Sticker: TEMAZO", sent.getReplyToContent());
+        verify(notificationService, never()).createNotification(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void personalStickerSendingRequiresItToBeInSendersCollection() {
+        User user = user(1L, "listener");
+        ChatGroup group = group(2L);
+        String id = "custom-11111111-1111-4111-8111-111111111111";
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.findByGroupAndUser(group,user)).thenReturn(Optional.of(
+                GroupMember.builder().group(group).user(user).role(MemberRole.MEMBER).build()));
+        var request = SendMessageRequest.builder().messageType("STICKER").content(id).build();
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.sendMessage(2L,request,user));
+        when(personalStickers.collected(id,user.getId())).thenReturn(true);
+        when(messageRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        assertEquals(id,service.sendMessage(2L,request,user).getContent());
+        when(personalStickers.collected(id,user.getId())).thenReturn(false);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.sendMessage(2L,request,user));
+    }
+
+    @Test
+    void invalidStickersAndRepliesToOtherConversationsAreRejected() {
+        assertEquals("Sticker", ChatStickers.preview(null));
+        assertEquals("Sticker", ChatStickers.preview("unknown"));
+        User user = user(1L, "listener");
+        ChatGroup group = group(2L);
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        when(memberRepository.findByGroupAndUser(group, user)).thenReturn(Optional.of(
+                GroupMember.builder().group(group).user(user).role(MemberRole.MEMBER).build()));
+        for (String id : new String[]{null, "", "../../etc/passwd", "https://untrusted.invalid/image", "unknown"}) {
+            var failure = assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.sendMessage(2L,
+                    SendMessageRequest.builder().messageType("STICKER").content(id).build(), user));
+            assertEquals(400, failure.getStatusCode().value());
+        }
+        when(messageRepository.findById(7L)).thenReturn(Optional.of(
+                message(7L, group(99L), user, MessageType.TEXT, "private", null, null)));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.sendMessage(2L,
+                SendMessageRequest.builder().messageType("STICKER").content("play").replyToMessageId(7L).build(), user));
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void stickerSendingStillRequiresMembershipAndAnnouncementPrivileges() {
+        User user = user(1L, "listener");
+        user.setRole(Role.NAS_USER);
+        ChatGroup group = group(2L);
+        group.setType(GroupType.ANNOUNCEMENT);
+        when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
+        SendMessageRequest request = SendMessageRequest.builder().messageType("STICKER").content("play").build();
+        assertThrows(ChatServiceException.class, () -> service.sendMessage(2L, request, user));
+        when(memberRepository.findByGroupAndUser(group, user)).thenReturn(Optional.of(
+                GroupMember.builder().group(group).user(user).role(MemberRole.ADMIN).build()));
+        assertThrows(ChatServiceException.class, () -> service.sendMessage(2L, request, user));
+        verify(messageRepository, never()).save(any());
     }
 
     private ChatGroup group(Long id) {

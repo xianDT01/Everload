@@ -72,7 +72,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/music/artist-auto-image")
                 || path.startsWith("/api/music/album-auto-cover")
                 || path.startsWith("/api/artists/image/")
-                || path.startsWith("/api/user/avatar/img");
+                || path.startsWith("/api/user/avatar/img")
+                || path.startsWith("/api/chat/stickers/media/");
     }
 
     @Override

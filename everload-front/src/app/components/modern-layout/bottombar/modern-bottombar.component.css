@@ -262,23 +262,28 @@
   content: "";
   position: absolute;
   top: 50%;
-  right: 0;
+  left: var(--slider-position, 0%);
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--ml-text);
   opacity: 0;
-  transform: translate(50%, -50%) scale(0.75);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.75);
   transition: opacity 0.15s, transform 0.15s;
 }
 
 .mb-progress-wrap:hover::after,
-.mb-vol-wrap:hover::after {
+.mb-vol-wrap:hover::after,
+.mb-progress-wrap:focus-within::after,
+.mb-vol-wrap:focus-within::after {
   opacity: 1;
-  transform: translate(50%, -50%) scale(1);
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .mb-progress-input, .mb-vol-input {
+  appearance: none;
+  background: transparent;
   position: absolute;
   inset: -6px 0;
   width: 100%;
@@ -286,6 +291,21 @@
   opacity: 0;
   cursor: pointer;
   margin: 0;
+}
+
+.mb-progress-input::-webkit-slider-thumb, .mb-vol-input::-webkit-slider-thumb {
+  appearance: none;
+  width: 0;
+  height: 16px;
+}
+.mb-progress-input::-moz-range-thumb, .mb-vol-input::-moz-range-thumb {
+  width: 0;
+  height: 16px;
+  border: 0;
+}
+.mb-progress-wrap:focus-within, .mb-vol-wrap:focus-within {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 5px;
 }
 
 

@@ -234,7 +234,7 @@
               </div>
 
               <!-- Mensaje de texto normal -->
-              <div *ngIf="!isYoutubeShare(msg) && !isBuzz(msg)"
+              <div *ngIf="!isYoutubeShare(msg) && !isBuzz(msg) && msg.messageType !== 'STICKER'"
                 class="message-bubble"
                 [class.own-bubble]="isOwnMessage(msg)"
                 [class.other-bubble]="!isOwnMessage(msg)">
@@ -250,6 +250,17 @@
                     <button class="msg-inline-btn" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate">↩</button>
                     <button class="msg-inline-btn" (click)="copyMessage(msg)" [title]="'CHAT.COPY_MESSAGE' | translate">⎘</button>
                   </span>
+                </div>
+              </div>
+
+              <div *ngIf="msg.messageType === 'STICKER'" class="sticker-message">
+                <img *ngIf="stickerFor(msg.content) as sticker; else unavailableSticker" [src]="sticker.src" [alt]="sticker.label" width="168" height="168" loading="lazy" />
+                <ng-template #unavailableSticker><span>{{ 'CHAT.STICKER_UNAVAILABLE' | translate }}</span></ng-template>
+                <div class="sticker-footer">
+                  <button *ngIf="msg.content.startsWith('custom-')" type="button" class="msg-inline-btn" [disabled]="savingSticker !== null || savedStickers.has(msg.id)" (click)="saveSticker(msg)" [title]="'CHAT.STICKER_SAVE' | translate" [attr.aria-label]="'CHAT.STICKER_SAVE' | translate"><mat-icon>{{ savedStickers.has(msg.id) ? 'check' : 'add_circle_outline' }}</mat-icon></button>
+                  <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
+                  <span class="msg-ticks" *ngIf="getTickStatus(msg) as tick" [class.ticks-read]="tick === 'read'">{{ tick === 'read' ? '✓✓' : '✓' }}</span>
+                  <button *ngIf="canSendMessage()" type="button" class="msg-inline-btn" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate" [attr.aria-label]="'CHAT.REPLY' | translate"><mat-icon>reply</mat-icon></button>
                 </div>
               </div>
 
@@ -317,11 +328,8 @@
 
           <!-- Emoji picker popup -->
           <div class="emoji-picker" *ngIf="emojiPickerOpen" #emojiPickerRef>
-            <button
-              *ngFor="let emoji of emojis"
-              class="emoji-item"
-              type="button"
-              (click)="insertEmoji(emoji)">{{ emoji }}</button>
+            <app-expression-picker-host [username]="currentUsername" [busy]="stickerBusy"
+              (emojiSelected)="insertEmoji($event)" (stickerSelected)="sendSticker($event)" (closed)="closeExpressionPicker()"></app-expression-picker-host>
           </div>
 
           <!-- @mention suggestions dropdown -->
@@ -343,7 +351,7 @@
               type="button"
               #emojiBtnRef
               (click)="toggleEmojiPicker()"
-              [title]="'CHAT.EMOJI' | translate" [attr.aria-label]="'CHAT.EMOJI' | translate"><mat-icon>sentiment_satisfied_alt</mat-icon></button>
+              [attr.aria-expanded]="emojiPickerOpen" [title]="'CHAT.EXPRESSIONS' | translate" [attr.aria-label]="'CHAT.EXPRESSIONS' | translate"><mat-icon>sentiment_satisfied_alt</mat-icon></button>
             <textarea
               #messageTextarea
               [(ngModel)]="messageInput"

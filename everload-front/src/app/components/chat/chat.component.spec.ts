@@ -6,6 +6,7 @@ import { AuthService } from '../../services/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { SimpleChange } from '@angular/core';
+import { CHAT_STICKERS } from './chat-expression-catalog';
 
 describe('ChatComponent conversations', () => {
   let chat: ChatComponent;
@@ -20,7 +21,7 @@ describe('ChatComponent conversations', () => {
     groups = new BehaviorSubject([online, offline, group]);
     users = new BehaviorSubject({ username: 'Demo', role: 'NAS_USER' });
     service = jasmine.createSpyObj('ChatService', ['refreshGroups', 'startGroupsPolling', 'stopGroupsPolling', 'stopPolling',
-      'markGroupRead', 'markRead', 'getMessages', 'getReadStatus', 'startPolling', 'isGroupUnread', 'getMembers', 'clearMessages', 'deleteGroup', 'deleteMessage']);
+      'markGroupRead', 'markRead', 'getMessages', 'getReadStatus', 'startPolling', 'isGroupUnread', 'getMembers', 'clearMessages', 'deleteGroup', 'deleteMessage', 'sendSticker']);
     service.groups$ = groups.asObservable();
     service.markRead.and.returnValue(of({})); service.getMessages.and.returnValue(of([]));
     service.getReadStatus.and.returnValue(of({})); service.getMembers.and.returnValue(of([]));
@@ -33,6 +34,42 @@ describe('ChatComponent conversations', () => {
     chat.ngOnInit();
   });
   afterEach(() => chat.ngOnDestroy());
+
+  it('sends a sticker with the reply, keeps the text draft and previews it in the conversation list', () => {
+    chat.selectGroup(group);
+    chat.messageInput = 'Draft'; chat.replyTo = {id: 5} as any;
+    service.sendSticker.and.returnValue(of({id: 20, content:'temazo', messageType:'STICKER', sentAt:'now'}));
+    chat.sendSticker(CHAT_STICKERS[0]);
+    expect(service.sendSticker).toHaveBeenCalledOnceWith(group.id, 'temazo', 5);
+    expect(chat.messageInput).toBe('Draft'); expect(chat.replyTo).toBeNull();
+    expect(chat.messages[0].messageType).toBe('STICKER');
+    expect(chat.groups[0].lastMessage).toContain('TEMAZO');
+  });
+
+  it('keeps the picker and reply available when sticker delivery fails', () => {
+    chat.selectGroup(group); chat.emojiPickerOpen = true; chat.replyTo = {id: 5} as any;
+    service.sendSticker.and.returnValue(throwError(() => new Error('offline')));
+    chat.sendSticker(CHAT_STICKERS[0]);
+    expect(chat.stickerBusy).toBeFalse(); expect(chat.emojiPickerOpen).toBeTrue(); expect(chat.replyTo?.id).toBe(5);
+  });
+
+  it('does not insert a delayed sticker into a different conversation or send twice', () => {
+    chat.selectGroup(group);
+    const response = new Subject<any>(); service.sendSticker.and.returnValue(response);
+    chat.sendSticker(CHAT_STICKERS[0]); chat.sendSticker(CHAT_STICKERS[1]);
+    chat.selectGroup(offline); response.next({id:20, messageType:'STICKER', sentAt:'now'}); response.complete();
+    expect(service.sendSticker).toHaveBeenCalledTimes(1); expect(chat.messages).toEqual([]);
+  });
+
+  it('blocks stickers for read-only announcement users and unknown sticker ids', () => {
+    chat.selectedGroup = {...group, type:'ANNOUNCEMENT'}; chat.sendSticker(CHAT_STICKERS[0]);
+    chat.selectedGroup = group; chat.sendSticker({id:'invalid', label:'invalid', src:'invalid'});
+    expect(service.sendSticker).not.toHaveBeenCalled();
+  });
+
+  it('does not overflow the message limit with an emoji', () => {
+    chat.messageInput = 'x'.repeat(3999); chat.insertEmoji('😂'); expect(chat.messageInput.length).toBe(3999);
+  });
 
   it('updates administrator controls when the account role changes without reopening chat', () => {
     users.next({ username: 'Demo', role: 'ADMIN' });

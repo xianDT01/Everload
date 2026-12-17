@@ -33,13 +33,16 @@ public class ChatMessageSchemaInitializer implements CommandLineRunner {
                   AND c.TABLE_NAME = 'CHAT_MESSAGES' AND c.COLUMN_NAME = 'MESSAGE_TYPE'
                 ORDER BY e.VALUE_ORDINAL
                 """, String.class);
-        if (values.isEmpty() || values.contains("BUZZ")) return;
+        if (values.isEmpty()) return;
         // Hibernate schema update does not expand an existing H2 native enum.
         List<String> expanded = new ArrayList<>(values);
-        expanded.add("BUZZ");
+        for (String required : List.of("BUZZ", "STICKER")) {
+            if (!expanded.contains(required)) expanded.add(required);
+        }
+        if (expanded.equals(values)) return;
         String literals = expanded.stream().map(value -> "'" + value.replace("'", "''") + "'")
                 .collect(Collectors.joining(","));
         jdbc.execute("ALTER TABLE PUBLIC.CHAT_MESSAGES ALTER COLUMN MESSAGE_TYPE ENUM(" + literals + ")");
-        LoggerFactory.getLogger(getClass()).info("Updated chat message enum to support BUZZ");
+        LoggerFactory.getLogger(getClass()).info("Updated chat message enum to support buzzes and stickers");
     }
 }

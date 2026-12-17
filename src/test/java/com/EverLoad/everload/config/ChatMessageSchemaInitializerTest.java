@@ -24,11 +24,22 @@ class ChatMessageSchemaInitializerTest {
         assertThrows(Exception.class, () -> jdbc.execute("INSERT INTO chat_messages VALUES(3,'BUZZ')"));
         initializer.run();
         jdbc.execute("INSERT INTO chat_messages VALUES(3,'BUZZ')");
+        jdbc.execute("INSERT INTO chat_messages VALUES(4,'STICKER')");
         initializer.run();
-        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Integer.class));
+        assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Integer.class));
         assertEquals("TEXT", jdbc.queryForObject("SELECT message_type FROM chat_messages WHERE id=1", String.class));
         assertEquals("YOUTUBE_SHARE", jdbc.queryForObject("SELECT message_type FROM chat_messages WHERE id=2", String.class));
         assertEquals("BUZZ", jdbc.queryForObject("SELECT message_type FROM chat_messages WHERE id=3", String.class));
+    }
+
+    @Test
+    void upgradesAlreadyBuzzCapableDatabasesWithoutLosingMessages() {
+        jdbc.execute("CREATE TABLE chat_messages(message_type ENUM('TEXT','YOUTUBE_SHARE','BUZZ'))");
+        jdbc.execute("INSERT INTO chat_messages VALUES('BUZZ')");
+        initializer.run();
+        jdbc.execute("INSERT INTO chat_messages VALUES('STICKER')");
+        initializer.run();
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Integer.class));
     }
 
     @Test

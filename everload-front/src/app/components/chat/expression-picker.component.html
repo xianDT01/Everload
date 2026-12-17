@@ -1,0 +1,44 @@
+<section class="expression-picker" role="region" [attr.aria-label]="'CHAT.EXPRESSIONS' | translate" (keydown.escape)="$event.stopPropagation(); closed.emit()">
+  <div class="expression-head">
+    <div class="expression-tabs" role="group" [attr.aria-label]="'CHAT.EXPRESSIONS' | translate">
+      <button type="button" [class.active]="tab === 'emojis'" [attr.aria-pressed]="tab === 'emojis'" (click)="tab = 'emojis'; query = ''"><mat-icon>sentiment_satisfied_alt</mat-icon>{{ 'CHAT.EMOJI' | translate }}</button>
+      <button type="button" [class.active]="tab === 'stickers'" [attr.aria-pressed]="tab === 'stickers'" (click)="tab = 'stickers'; query = ''"><mat-icon>sticky_note_2</mat-icon>{{ 'CHAT.STICKERS' | translate }}</button>
+    </div>
+    <button class="expression-close" type="button" (click)="closed.emit()" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate"><mat-icon>close</mat-icon></button>
+  </div>
+  <label class="expression-search"><mat-icon>search</mat-icon><input #expressionSearch [(ngModel)]="query" [placeholder]="'CHAT.EXPRESSION_SEARCH' | translate" [attr.aria-label]="'CHAT.EXPRESSION_SEARCH' | translate" maxlength="80" autocomplete="off" /></label>
+  <div *ngIf="tab === 'emojis'" class="expression-categories" role="group" [attr.aria-label]="'CHAT.CATEGORIES' | translate">
+    <button type="button" [class.active]="category === 'recent' && !query" (click)="category = 'recent'; query = ''" [title]="'CHAT.EMOJI_RECENT' | translate" [attr.aria-label]="'CHAT.EMOJI_RECENT' | translate" [attr.aria-pressed]="category === 'recent' && !query"><mat-icon>history</mat-icon></button>
+    <button type="button" *ngFor="let item of categories" [class.active]="category === item.id && !query" (click)="category = item.id; query = ''" [title]="('CHAT.EMOJI_' + item.id) | translate" [attr.aria-label]="('CHAT.EMOJI_' + item.id) | translate" [attr.aria-pressed]="category === item.id && !query"><mat-icon>{{ item.icon }}</mat-icon></button>
+  </div>
+  <div class="expression-scroll">
+    <ng-container *ngIf="tab === 'stickers'">
+      <div class="sticker-tools">
+        <div class="sticker-shelves" role="group" [attr.aria-label]="'CHAT.STICKERS' | translate">
+          <button type="button" [class.active]="shelf === 'original'" [attr.aria-pressed]="shelf === 'original'" (click)="showShelf('original')">EverLoad</button>
+          <button type="button" [class.active]="shelf === 'mine'" [attr.aria-pressed]="shelf === 'mine'" (click)="showShelf('mine')">{{ 'CHAT.MY_STICKERS' | translate }}</button>
+        </div>
+        <input #stickerFiles type="file" accept=".png,.webp,.gif,.jpg,.jpeg" multiple hidden (change)="importFiles(stickerFiles)" />
+        <button type="button" class="sticker-tool" [disabled]="importing" (click)="stickerFiles.click()" [title]="'CHAT.STICKER_IMPORT' | translate" [attr.aria-label]="'CHAT.STICKER_IMPORT' | translate"><mat-icon>file_upload</mat-icon></button>
+        <button type="button" class="sticker-tool" (click)="helpOpen = !helpOpen" [attr.aria-expanded]="helpOpen" [title]="'CHAT.STICKER_HELP_TITLE' | translate" [attr.aria-label]="'CHAT.STICKER_HELP_TITLE' | translate"><mat-icon>help_outline</mat-icon></button>
+      </div>
+      <p *ngIf="helpOpen" class="sticker-help">{{ 'CHAT.STICKER_HELP' | translate }}</p>
+      <p *ngIf="error" class="sticker-error" role="alert">{{ error | translate }} <button *ngIf="error === 'CHAT.STICKER_LOAD_ERROR'" type="button" class="sticker-tool" (click)="showShelf('mine')" [title]="'CHAT.RETRY' | translate"><mat-icon>refresh</mat-icon></button></p>
+      <p *ngIf="importing || loadingCollection" role="status" class="sticker-help">{{ (importing ? 'CHAT.STICKER_IMPORTING' : 'LOADING') | translate }} {{ progress }}</p>
+      <div *ngIf="removeTarget" class="sticker-confirm" role="group" [attr.aria-label]="'CHAT.STICKER_REMOVE' | translate">
+        <span>{{ 'CHAT.STICKER_REMOVE_CONFIRM' | translate }}</span>
+        <button type="button" class="sticker-tool" [disabled]="!!removing" (click)="removeSticker()" [title]="'CHAT.STICKER_REMOVE' | translate"><mat-icon>check</mat-icon></button>
+        <button type="button" class="sticker-tool" [disabled]="!!removing" (click)="removeTarget = null" [title]="'COMMON.CANCEL' | translate"><mat-icon>close</mat-icon></button>
+      </div>
+    </ng-container>
+    <ng-container *ngIf="tab === 'emojis'; else stickerGrid">
+      <div class="expression-emoji-grid"><button type="button" *ngFor="let emoji of filteredEmojis" (click)="chooseEmoji(emoji.value)" [title]="emoji.name" [attr.aria-label]="emoji.name">{{ emoji.value }}</button></div>
+      <p *ngIf="!filteredEmojis.length" class="expression-empty">{{ (query ? 'CHAT.EXPRESSION_EMPTY' : 'CHAT.EMOJI_RECENT_EMPTY') | translate }}</p>
+    </ng-container>
+    <ng-template #stickerGrid>
+      <div class="expression-sticker-grid" [attr.aria-busy]="busy"><div *ngFor="let sticker of filteredStickers" class="sticker-tile"><button type="button" [disabled]="busy || importing" (click)="stickerSelected.emit(sticker)" [title]="sticker.label" [attr.aria-label]="('CHAT.SEND_STICKER' | translate) + ': ' + sticker.label"><img [src]="sticker.src" [alt]="sticker.label" width="96" height="96" loading="lazy" /></button><button *ngIf="shelf === 'mine'" type="button" class="sticker-remove" (click)="removeTarget = sticker" [title]="'CHAT.STICKER_REMOVE' | translate" [attr.aria-label]="('CHAT.STICKER_REMOVE' | translate) + ': ' + sticker.label"><mat-icon>remove_circle_outline</mat-icon></button></div></div>
+      <p *ngIf="!filteredStickers.length" class="expression-empty">{{ 'CHAT.EXPRESSION_EMPTY' | translate }}</p>
+    </ng-template>
+  </div>
+  <footer><span>{{ tab === 'stickers' ? 'EverLoad Mixtape / 01' : ('CHAT.EXPRESSION_FOOTER' | translate) }}</span><mat-icon aria-hidden="true">{{ busy ? 'hourglass_top' : 'graphic_eq' }}</mat-icon></footer>
+</section>

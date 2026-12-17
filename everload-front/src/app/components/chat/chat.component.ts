@@ -8,6 +8,7 @@ import { EMPTY, Subscription, timer } from 'rxjs';
 import { catchError, exhaustMap } from 'rxjs/operators';
 import { MusicService } from '../../services/music.service';
 import { PlayerPreferencesService } from '../../services/player-preferences.service';
+import { chatSticker, ChatSticker } from './chat-expression-catalog';
 
 @Component({
   selector: 'app-chat',
@@ -40,13 +41,22 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   isAdmin = false;
 
   emojiPickerOpen = false;
-  readonly emojis = [
-    '😀','😂','😍','😎','🤔','😭','😅','😊','🎉','❤️',
-    '👍','🔥','✅','💪','🙏','😤','🤣','😬','🥰','💀',
-    '👀','🌟','⚡','💯','🚀','🎵','🎮','💻','📱','🌈',
-    '🤩','😴','🥳','😡','🤯','😈','👋','🫡','🤝','🎁',
-    '🍕','☕','🍺','🎂','🌮','🍔','🍦','🐶','🐱','🦊'
-  ];
+  stickerBusy = false;
+  stickerFor(id: string): ChatSticker | undefined {
+    const sticker = chatSticker(id);
+    return sticker && {...sticker, src:sticker.src.startsWith('/api/') ? this.resolveAvatarUrl(sticker.src)! : sticker.src};
+  }
+  savedStickers = new Set<number>();
+  savingSticker: number | null = null;
+
+  saveSticker(message: ChatMessageDto): void {
+    if (this.savingSticker !== null) return;
+    this.savingSticker = message.id;
+    this.chatService.saveReceivedSticker(message.id).subscribe({
+      next: () => { this.savedStickers.add(message.id); this.savingSticker = null; },
+      error: () => { this.savingSticker = null; this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.STICKER_SAVE_ERROR')); }
+    });
+  }
 
   // ── Themes ─────────────────────────────────────────────────────────────────
   currentTheme = 'everload';
@@ -123,6 +133,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     if (savedTheme) this.currentTheme = savedTheme;
 
     this.authSub = this.authService.currentUser$.subscribe(user => {
+      if (this.currentUsername !== (user?.username || '')) this.savedStickers.clear();
       this.currentUsername = user?.username || '';
       this.isAdmin = user?.role === 'ADMIN';
     });
@@ -258,6 +269,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   selectGroup(group: ChatGroupDto): void {
     if (this.selectedGroup?.id === group.id && !this.sidebarVisible) return;
     this.selectedGroup = group;
+    this.emojiPickerOpen = false;
     this.messages = [];
     this.sidebarVisible = false;
     this.userScrolledUp = false;
@@ -494,6 +506,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   insertEmoji(emoji: string): void {
     const textarea = this.messageTextarea?.nativeElement;
+    const selectedLength = textarea ? (textarea.selectionEnd ?? 0) - (textarea.selectionStart ?? 0) : 0;
+    if (this.messageInput.length - selectedLength + emoji.length > 4000) return;
     if (textarea) {
       const start = textarea.selectionStart ?? this.messageInput.length;
       const end = textarea.selectionEnd ?? start;
@@ -506,6 +520,40 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
       this.messageInput += emoji;
     }
     this.emojiPickerOpen = false;
+  }
+
+  closeExpressionPicker(): void {
+    this.emojiPickerOpen = false;
+    this.messageTextarea?.nativeElement.focus();
+  }
+
+  sendSticker(sticker: ChatSticker): void {
+    if (!this.selectedGroup || !this.canSendMessage() || this.stickerBusy || !chatSticker(sticker.id)) return;
+    const groupId = this.selectedGroup.id;
+    const reply = this.replyTo;
+    this.stickerBusy = true;
+    this.chatService.sendSticker(groupId, sticker.id, reply?.id).subscribe({
+      next: msg => {
+        this.stickerBusy = false;
+        this.messageSent.emit();
+        if (this.selectedGroup?.id === groupId) {
+          if (!this.messages.some(item => item.id === msg.id)) this.messages = [...this.messages, msg];
+          if (this.replyTo === reply) this.replyTo = null;
+          this.shouldScrollToBottom = true;
+          this.closeExpressionPicker();
+        }
+        const group = this.groups.find(item => item.id === groupId);
+        if (group) {
+          group.lastMessage = this.currentUsername + ': ' + this.translate.instant('CHAT.STICKER') + ' · ' + sticker.label;
+          group.lastMessageTime = msg.sentAt;
+          this.groups = [group, ...this.groups.filter(item => item.id !== groupId)];
+        }
+      },
+      error: () => {
+        this.stickerBusy = false;
+        this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.ERROR_SEND_MESSAGE'));
+      }
+    });
   }
 
   @HostListener('document:click', ['$event'])
@@ -640,6 +688,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   }
 
   replyPreview(msg: ChatMessageDto): string {
+    if (msg.messageType === 'STICKER') return this.translate.instant('CHAT.STICKER') + ': ' + (chatSticker(msg.content)?.label || this.translate.instant('CHAT.STICKER_UNAVAILABLE'));
     if (msg.messageType === 'YOUTUBE_SHARE') return '🎬 ' + (msg.videoTitle || 'YouTube');
     if (msg.messageType === 'BUZZ') return 'Zumbido';
     return msg.content.length > 80 ? msg.content.slice(0, 80) + '…' : msg.content;
@@ -659,6 +708,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     if (!this.searchQuery.trim() || !this.selectedGroup) return;
     const q = this.searchQuery.toLowerCase();
     this.searchResults = this.messages.filter(m =>
+      (m.messageType === 'STICKER' && (chatSticker(m.content)?.label || '').toLowerCase().includes(q)) ||
       m.content.toLowerCase().includes(q) ||
       m.senderUsername.toLowerCase().includes(q) ||
       (m.videoTitle || '').toLowerCase().includes(q)

@@ -10,6 +10,7 @@ import { ChatComponent } from './chat.component';
 import { CreateGroupModalComponent } from './create-group-modal/create-group-modal.component';
 import { GroupInfoModalComponent } from './group-info-modal/group-info-modal.component';
 import { MentionHighlightPipe } from '../../pipes/mention-highlight.pipe';
+import { ExpressionPickerHostComponent } from './expression-picker-host.component';
 
 const routes: Routes = [
   { path: '', component: ChatComponent },
@@ -23,6 +24,7 @@ const routes: Routes = [
     MentionHighlightPipe,
   ],
   imports: [
+    ExpressionPickerHostComponent,
     CommonModule,
     FormsModule,
     MatIconModule,

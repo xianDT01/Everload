@@ -772,44 +772,14 @@
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
-  width: 100%;
-  background: #16213e;
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 14px;
-  padding: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  width: min(380px, 100%);
   z-index: 500;
-  max-height: 190px;
-  overflow-y: auto;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
 }
 
-.emoji-picker::-webkit-scrollbar { width: 4px; }
-.emoji-picker::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.15);
-  border-radius: 2px;
-}
-
-.emoji-item {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 20px;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease;
-  padding: 0;
-}
-
-.emoji-item:hover {
-  background: rgba(255,255,255,0.1);
-}
+.sticker-message { display:flex; flex-direction:column; align-items:flex-start; max-width:100%; gap:3px; }
+.sticker-message > img { max-width:100%; height:auto; }
+.sticker-footer { display:flex; align-items:center; gap:5px; padding:2px 6px; border-radius:5px; background:var(--cc-input-bg, #0002); }
+.sticker-footer .mat-icon { width:16px; height:16px; font-size:16px; }
 
 .emoji-trigger-btn {
   background: none;

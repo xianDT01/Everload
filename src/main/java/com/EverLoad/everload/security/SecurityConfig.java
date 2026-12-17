@@ -72,6 +72,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/app-release/android", "/api/app-release/android/download").permitAll()
                     .requestMatchers("/actuator/health").permitAll()
                     .requestMatchers("/api/user/avatar/img/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/chat/stickers/media/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/artists/image/**").permitAll();
 
                 if (swaggerPublic) {

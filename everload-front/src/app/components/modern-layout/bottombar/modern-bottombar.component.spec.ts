@@ -3,6 +3,39 @@ import { MusicService } from '../../../services/music.service';
 import { AuthService } from '../../../services/auth.service';
 import { of } from 'rxjs';
 import { ModernAppearanceService } from '../modern-appearance.service';
+import { TestBed } from '@angular/core/testing';
+import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
+import { Router } from '@angular/router';
+import { ModernStateService } from '../modern-state.service';
+import { NotificationService } from '../../../services/notification.service';
+import { NasService } from '../../../services/nas.service';
+
+describe('Modern slider handles', () => {
+  it('positions volume and playback handles with their fills, not at a fixed right edge', async () => {
+    spyOn(ModernBottombarComponent.prototype,'ngOnInit');
+    await TestBed.configureTestingModule({
+      declarations:[ModernBottombarComponent], imports:[CommonModule,TranslateModule.forRoot()],
+      providers:[
+        {provide:MusicService,useValue:{}}, {provide:ModernStateService,useValue:{}},
+        {provide:Router,useValue:{}}, {provide:NotificationService,useValue:{}},
+        {provide:NasService,useValue:{}}, {provide:AuthService,useValue:{canManageNas:()=>false}},
+        ModernAppearanceService
+      ]
+    }).compileComponents();
+    const fixture=TestBed.createComponent(ModernBottombarComponent);
+    for (const percent of [0,25,50,100]) {
+      fixture.componentInstance.state={volume:percent/100, currentTime:percent, duration:100, currentTrack:null} as any;
+      fixture.detectChanges();
+      for (const selector of ['.mb-vol-wrap','.mb-progress-wrap']) {
+        const element=fixture.nativeElement.querySelector(selector) as HTMLElement;
+        expect(element.style.getPropertyValue('--slider-position')).toBe(percent+'%');
+        expect((element.querySelector('div') as HTMLElement).style.width).toBe(percent+'%');
+        expect(getComputedStyle(element,'::after').left).not.toBe('auto');
+      }
+    }
+  });
+});
 
 describe('Modern metadata permissions', () => {
   let component: ModernBottombarComponent;

@@ -33,7 +33,7 @@ export interface ChatMessageDto {
   senderUsername: string;
   senderAvatarUrl?: string;
   content: string;
-  messageType: 'TEXT' | 'YOUTUBE_SHARE' | 'BUZZ';
+  messageType: 'TEXT' | 'YOUTUBE_SHARE' | 'BUZZ' | 'STICKER';
   videoId?: string;
   videoTitle?: string;
   thumbnailUrl?: string;
@@ -199,6 +199,16 @@ export class ChatService implements OnDestroy {
       content: 'Zumbido',
       messageType: 'BUZZ'
     });
+  }
+
+  sendSticker(groupId: number, stickerId: string, replyToMessageId?: number): Observable<ChatMessageDto> {
+    return this.http.post<ChatMessageDto>(`${this.BASE}/api/chat/groups/${groupId}/messages`, {
+      content: stickerId, messageType: 'STICKER', replyToMessageId
+    });
+  }
+
+  saveReceivedSticker(messageId: number): Observable<unknown> {
+    return this.http.post(`${this.BASE}/api/chat/stickers/from-message/${messageId}`, {});
   }
 
   getMembers(groupId: number): Observable<MemberDto[]> {
