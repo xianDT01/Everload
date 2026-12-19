@@ -22,6 +22,28 @@ describe('Modern ambient continue-listening banner', () => {
 });
 
 describe('ModernHomeComponent recommendations', () => {
+  it('refreshes the same library in the background without recreating the home', () => {
+    const pathId$ = new BehaviorSubject<number | null>(1);
+    const component = new ModernHomeComponent({coverReady$:of()} as any, {pathId$} as any,
+      {url:'/modern',events:of()} as any, {} as any, new ModernAppearanceService());
+    const load = spyOn<any>(component, 'load').and.stub();
+    spyOn<any>(component, 'loadYtPlaylists').and.stub();
+    component.ngOnInit();
+    expect(load).toHaveBeenCalledOnceWith(1, false);
+    pathId$.next(1);
+    expect(load.calls.mostRecent().args).toEqual([1, true]);
+    pathId$.next(2);
+    expect(load.calls.mostRecent().args).toEqual([2, false]);
+    component.ngOnDestroy();
+  });
+  it('keeps card identities stable across refreshed objects, but separates libraries and artists', () => {
+    const component = new ModernHomeComponent({} as any, {} as any, {} as any, {} as any, {} as any);
+    const card = {pathId:1,artist:'Artist',album:'Album'} as any;
+    expect(component.albumKey(0,card)).toBe(component.albumKey(3,{...card}));
+    expect(component.albumKey(0,card)).not.toBe(component.albumKey(0,{...card,pathId:2}));
+    expect(component.albumKey(0,card)).not.toBe(component.albumKey(0,{...card,artist:'Other'}));
+    expect(component.artistKey(0,card)).toBe(component.artistKey(3,{...card}));
+  });
   it('does not keep loading when there is no accessible library', () => {
     const pathId$ = new BehaviorSubject<number | null>(null);
     const component = new ModernHomeComponent(

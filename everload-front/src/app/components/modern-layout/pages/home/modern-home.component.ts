@@ -75,6 +75,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   private loadSub?: Subscription;
   private indexPoll?: ReturnType<typeof setTimeout>;
   private imageRetryTimer?: ReturnType<typeof setTimeout>;
+  private loadedPathId?: number;
 
   @ViewChild('artistsRow') artistsRowRef?: ElementRef<HTMLElement>;
   @ViewChild('recentRow') recentRowRef?: ElementRef<HTMLElement>;
@@ -100,8 +101,13 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
     this.sub = this.state.pathId$.subscribe(pid => {
       this.loadSub?.unsubscribe();
       if (this.indexPoll) clearTimeout(this.indexPoll);
-      if (pid != null) this.load(pid);
+      if (pid != null) {
+        const background = this.loadedPathId === pid;
+        this.loadedPathId = pid;
+        this.load(pid, background);
+      }
       else {
+        this.loadedPathId = undefined;
         this.loading = false;
         this.featured = null;
         this.featuredPool = [];
@@ -127,6 +133,14 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
       seen.add(key);
       return true;
     }).slice(0, 12);
+  }
+
+  albumKey(_index: number, card: AlbumCard): string {
+    return JSON.stringify([card.pathId, card.artist, card.album]);
+  }
+
+  artistKey(_index: number, card: ArtistCard): string {
+    return JSON.stringify([card.pathId, card.artist]);
   }
 
   openFlowLink(route: string): void {
