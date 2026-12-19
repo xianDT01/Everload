@@ -27,6 +27,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class YtMusicInnertubeClientTest {
+    @Test
+    void chartsSendCountryAsASelectionWithoutSendingAccountCredentials() {
+        client.browseCharts("ES");
+        ExchangeCalls calls = captureCalls(1);
+        var request = body(calls.entities().get(0));
+        assertEquals("FEmusic_charts",request.get("browseId"));
+        assertEquals(Map.of("selectedValues",List.of("ES")),request.get("formData"));
+        assertFalse(calls.entities().get(0).getHeaders().containsKey("Authorization"));
+        assertFalse(calls.entities().get(0).getHeaders().containsKey("Cookie"));
+    }
 
     private final ObjectMapper mapper = new ObjectMapper();
     private RestTemplate restTemplate;

@@ -6,11 +6,6 @@
     <span class="ms-logo-text">EverLoad</span>
   </div>
 
-  <div class="ms-player-switch" role="group" [attr.aria-label]="'MUSIC.PLAYER_MODE_SWITCH' | translate">
-    <button type="button" [class.ms-player-mode-active]="!isFlow" [attr.aria-pressed]="!isFlow" (click)="selectPlayerMode('modern')">Modern</button>
-    <button type="button" [class.ms-player-mode-active]="isFlow" [attr.aria-pressed]="isFlow" (click)="selectPlayerMode('flow')">Flow</button>
-  </div>
-
   <div class="ms-section-top" *ngIf="paths.length > 0">
     <select class="ms-path-select" [value]="selectedPathId" (change)="onPathChange($any($event.target).value)">
       <option *ngFor="let p of paths" [value]="p.id">{{ p.name }}</option>
@@ -23,7 +18,7 @@
        class="ms-item"
        [title]="item.labelKey | translate"
        [attr.aria-label]="item.labelKey | translate"
-       [routerLink]="isFlow && item.exact ? '/modern/flow' : item.route"
+       [routerLink]="item.route"
        routerLinkActive="ms-active"
        [routerLinkActiveOptions]="{ exact: item.exact || false }">
       <span class="ms-indicator"></span>

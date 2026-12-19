@@ -20,6 +20,10 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
   showFullscreen = false;
   private subs: Subscription[] = [];
 
+  get colorScheme(): 'dark' | 'light' {
+    return THEMES.find(theme => theme.id === this.currentTheme)?.dark === false ? 'light' : 'dark';
+  }
+
   constructor(private music: MusicService, public modState: ModernStateService,
     public appearance: ModernAppearanceService) {}
 

@@ -523,6 +523,14 @@
 }
 
 /* ─── Themed scrollbars ───────────────────────────────── */
+/* Native popup lists need opaque surfaces, including with artwork backgrounds. */
+.ml-shell select { color-scheme: inherit; }
+.ml-shell select option, .ml-shell select optgroup {
+  background-color: var(--ml-bg);
+  color: var(--ml-text);
+}
+.ml-shell select:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
+
 .ml-shell ::-webkit-scrollbar { width: 6px; height: 6px; }
 .ml-shell ::-webkit-scrollbar-track { background: var(--color-black); }
 .ml-shell ::-webkit-scrollbar-thumb { background: var(--color-slate-500); border-radius: 3px; }

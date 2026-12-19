@@ -67,6 +67,17 @@ export interface CommunityDiscoverDto {
   topTracks: { title: string; artist: string; album: string; playCount: number }[];
 }
 
+export interface CommunityChartEntry {
+  title: string; artist: string; album: string; trackPath: string; nasPathId: number;
+}
+export interface CommunityChart {
+  period: string; updatedAt: string;
+  tracks: CommunityChartEntry[]; artists: CommunityChartEntry[]; albums: CommunityChartEntry[];
+}
+export interface RegionalDiscovery {
+  country: string; updatedAt: string; shelves: YtMusicDiscoverShelfDto[];
+}
+
 export interface YtMusicDiscoverHomeDto {
   shelves: YtMusicDiscoverShelfDto[];
   continuation?: string;
@@ -1988,6 +1999,14 @@ export class MusicService {
     return this.http.get<CommunityDiscoverDto>(
       `${this.api.replace('/music', '/library')}/community-discover?limit=${limit}`
     );
+  }
+
+  getCommunityChart(period: 'week' | 'month' | 'all'): Observable<CommunityChart> {
+    return this.http.get<CommunityChart>(`${this.api.replace('/music', '/library')}/discovery?period=${period}`);
+  }
+
+  getRegionalDiscovery(country: string): Observable<RegionalDiscovery> {
+    return this.http.get<RegionalDiscovery>(`${this.ytMusicApi}/discover/regional?country=${encodeURIComponent(country)}`);
   }
 
   getListeningStats(topLimit = 10): Observable<{ totalPlays: number; topTracks: any[] }> {

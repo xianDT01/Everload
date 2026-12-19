@@ -116,6 +116,18 @@ public class YtMusicInnertubeClient {
         }
     }
 
+    public JsonNode browseCharts(String country) {
+        Map<String, Object> body = baseBody(WEB_REMIX);
+        body.put("browseId", "FEmusic_charts");
+        body.put("formData", Map.of("selectedValues", java.util.List.of(country)));
+        try {
+            return post(ORIGIN_YOUTUBE_MUSIC + "/youtubei/v1/browse?prettyPrint=false",
+                    body, headersFor(WEB_REMIX, true));
+        } catch (Exception ex) {
+            throw new YtMusicTransportException("Regional charts unavailable", ex);
+        }
+    }
+
     /** Browse continuation — paginates shelves, playlists, artist sections, etc. */
     public JsonNode browseContinuation(String continuation) {
         Map<String, Object> body = baseBody(WEB_REMIX);

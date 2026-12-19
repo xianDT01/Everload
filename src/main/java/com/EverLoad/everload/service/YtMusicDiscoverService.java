@@ -49,6 +49,7 @@ public class YtMusicDiscoverService {
     private YtMusicCache<String, YtDiscoverHomeDto> homeCache;
     private YtMusicCache<String, YtDiscoverHomeDto> newReleasesCache;
     private YtMusicCache<String, YtDiscoverHomeDto> chartsCache;
+    private YtMusicCache<String, RegionalDiscoveryDto> regionalCache;
     private YtMusicCache<String, YtDiscoverHomeDto> moodsCache;
     private YtMusicCache<String, YtAlbumDto> albumCache;
     private YtMusicCache<String, YtArtistDto> artistCache;
@@ -69,6 +70,7 @@ public class YtMusicDiscoverService {
         homeCache = new YtMusicCache<>(ttlMillis, cacheMaxEntries);
         newReleasesCache = new YtMusicCache<>(ttlMillis, cacheMaxEntries);
         chartsCache = new YtMusicCache<>(ttlMillis, cacheMaxEntries);
+        regionalCache = new YtMusicCache<>(ttlMillis, cacheMaxEntries);
         moodsCache = new YtMusicCache<>(ttlMillis, cacheMaxEntries);
         albumCache = new YtMusicCache<>(ttlMillis, cacheMaxEntries);
         artistCache = new YtMusicCache<>(ttlMillis, cacheMaxEntries);
@@ -88,6 +90,16 @@ public class YtMusicDiscoverService {
     public YtDiscoverHomeDto fetchCharts() {
         return chartsCache.getOrCompute("charts",
                 () -> parseInitial(client.browse("FEmusic_charts")));
+    }
+
+    public RegionalDiscoveryDto fetchRegionalCharts(String country) {
+        String code = country == null ? "ES" : country.toUpperCase(java.util.Locale.ROOT);
+        if (!code.equals("ZZ") && !java.util.Arrays.asList(java.util.Locale.getISOCountries()).contains(code)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid country");
+        }
+        return regionalCache.getOrCompute(code, () -> new RegionalDiscoveryDto(code, java.time.Instant.now(),
+                parseInitial(client.browseCharts(code)).getShelves()));
     }
 
     // ── Moods & genres ────────────────────────────────────────────────
@@ -257,7 +269,16 @@ public class YtMusicDiscoverService {
     private YtDiscoverItemDto parseTile(JsonNode item) {
         JsonNode r = item.get("musicTwoRowItemRenderer");
         if (r == null) {
-            return null;
+            JsonNode row = item.get("musicResponsiveListItemRenderer");
+            if (row == null) return null;
+            String channel = textAt(row, NAVIGATION_ENDPOINT, BROWSE_ENDPOINT, BROWSE_ID_NODE);
+            List<String> names = pickAllRuns(row, 0);
+            if (channel == null || !channel.startsWith("UC") || names.isEmpty()) return null;
+            return YtDiscoverItemDto.builder().type(YtDiscoverItemDto.Type.ARTIST)
+                    .channelId(channel).title(names.get(0))
+                    .thumbnailUrl(normalizeThumbnail(bestThumbnailAt(row,
+                            THUMBNAIL_NODE, MUSIC_THUMBNAIL_RENDERER, THUMBNAIL_NODE, THUMBNAILS_NODE)))
+                    .build();
         }
         String title = runsText(r, TITLE_NODE, "runs");
         if (title == null) {

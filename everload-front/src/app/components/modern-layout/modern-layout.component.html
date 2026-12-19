@@ -1,4 +1,5 @@
 <div class="ml-shell" [ngClass]="['theme-' + currentTheme, showQueue ? 'ml-queue-open' : '']"
+     [style.color-scheme]="colorScheme"
      [attr.data-bar]="appearance.value.bar" [attr.data-skin]="appearance.value.skin"
      [attr.data-queue-side]="appearance.value.queueSide" [attr.data-covers]="appearance.value.covers"
      [class.ml-reduced-motion]="appearance.value.reducedMotion"

@@ -23,7 +23,7 @@ export type ArtistPhotoSource = 'deezer' | 'album_cover';
 export type ChannelMode = 'stereo' | 'mono' | 'left' | 'right' | 'swap';
 
 export const DEFAULT_SIDEBAR_ORDER = [
-  'home', 'search', 'library', 'albums', 'artists',
+  'home', 'discover', 'search', 'library', 'albums', 'artists',
   'playlists', 'favorites', 'activity', 'ytmusic', 'downloads', 'settings',
 ];
 
@@ -66,6 +66,7 @@ export class ModernSettingsComponent implements OnInit {
   ];
 
   readonly SIDEBAR_LABELS: Record<string, string> = {
+    discover: 'Discover',
     home: 'Home', search: 'Search', library: 'Library',
     albums: 'Albums', artists: 'Artists', playlists: 'Playlists',
     favorites: 'Favorites', activity: 'Activity',

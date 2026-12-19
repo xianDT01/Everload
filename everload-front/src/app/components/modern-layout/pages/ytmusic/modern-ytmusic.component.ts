@@ -44,6 +44,7 @@ export class ModernYtMusicComponent implements OnInit, OnDestroy {
   playlist: { playlistId: string; title: string; thumbnailUrl?: string; tracks: YtMusicTrackDto[] } | null = null;
 
   private sub?: Subscription;
+  private routeSub?: Subscription;
   private suggestionsSub?: Subscription;
   private debounce?: ReturnType<typeof setTimeout>;
   private suggestionsDebounce?: ReturnType<typeof setTimeout>;
@@ -52,15 +53,17 @@ export class ModernYtMusicComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.history = this.music.getYtMusicHistory();
-    const playlistId = this.route.snapshot.queryParamMap.get('playlist');
-    if (playlistId) {
-      this.loadPlaylist(playlistId);
-    } else {
-      this.loadDiscover();
-    }
+    this.routeSub = this.route.queryParamMap.subscribe(params => {
+      const playlistId = params.get('playlist'), album = params.get('album'), artist = params.get('artist');
+      if (playlistId) this.loadPlaylist(playlistId);
+      else if (album) this.loadAlbum(album);
+      else if (artist) this.loadArtist(artist);
+      else this.loadDiscover();
+    });
   }
 
   ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
     this.sub?.unsubscribe();
     this.suggestionsSub?.unsubscribe();
     if (this.debounce) clearTimeout(this.debounce);

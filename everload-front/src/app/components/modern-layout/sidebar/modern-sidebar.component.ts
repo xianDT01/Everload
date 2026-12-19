@@ -1,5 +1,5 @@
 ﻿import { Component, ElementRef, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import anime from 'animejs/lib/anime.es.js';
 import { ModernStateService } from '../modern-state.service';
@@ -10,6 +10,7 @@ import { DEFAULT_SIDEBAR_ORDER } from '../pages/settings/modern-settings.compone
 interface NavItem { labelKey: string; icon: string; route: string; exact?: boolean; }
 
 const ALL_NAV: NavItem[] = [
+  { labelKey: 'MUSIC.MODERN_SIDEBAR_DISCOVER', icon:'wave', route:'/modern/discover' },
   { labelKey: 'MUSIC.MODERN_SIDEBAR_HOME',      icon: 'home',     route: '/modern',              exact: true },
   { labelKey: 'MUSIC.MODERN_SIDEBAR_SEARCH',    icon: 'search',   route: '/modern/search' },
   { labelKey: 'MUSIC.MODERN_SIDEBAR_LIBRARY',  icon: 'library',  route: '/modern/library' },
@@ -24,6 +25,7 @@ const ALL_NAV: NavItem[] = [
 ];
 
 const KEY_MAP: Record<string, string> = {
+  discover: '/modern/discover',
   home: '/modern', search: '/modern/search', library: '/modern/library',
   albums: '/modern/albums', artists: '/modern/artists', playlists: '/modern/playlists',
   favorites: '/modern/favorites', activity: '/modern/activity',
@@ -43,7 +45,6 @@ export class ModernSidebarComponent implements OnInit, OnDestroy {
 
   themes = THEMES;
   showThemes = false;
-  isFlow = false;
   paths: NasPath[] = [];
   selectedPathId: number | null = null;
   private sub!: Subscription;
@@ -59,14 +60,10 @@ export class ModernSidebarComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    this.isFlow = this.router.url.startsWith('/modern/flow');
     this.sub = this.state.pathId$.subscribe(id => {
       this.selectedPathId = id;
       this.paths = this.state.paths;
     });
-    this.sub.add(this.router.events.subscribe(event => {
-      if (event instanceof NavigationEnd) this.isFlow = event.urlAfterRedirects.startsWith('/modern/flow');
-    }));
     document.addEventListener('mpl-sidebar-order', this.orderListener);
   }
 
@@ -76,15 +73,17 @@ export class ModernSidebarComponent implements OnInit, OnDestroy {
   }
 
   private buildOrder(keys: string[]): NavItem[] {
-    return keys
+    const merged = Array.from(new Set([...keys, ...DEFAULT_SIDEBAR_ORDER]));
+    if (!keys.includes('discover')) {
+      merged.splice(merged.indexOf('discover'),1);
+      merged.splice(Math.max(0,merged.indexOf('home') + 1),0,'discover');
+    }
+    return merged
       .map(k => ALL_NAV.find(n => n.route === KEY_MAP[k]))
       .filter((n): n is NavItem => !!n);
   }
 
   onPathChange(id: string) { this.state.selectPath(+id); }
-  selectPlayerMode(mode: 'modern' | 'flow'): void {
-    this.router.navigateByUrl(mode === 'flow' ? '/modern/flow' : '/modern');
-  }
   selectTheme(id: string) { this.themeChange.emit(id); this.showThemes = false; }
   goHome(event?: Event) { this.animateExit(event, '/'); }
   goLibrary(event?: Event) { this.animateExit(event, '/nas-music'); }

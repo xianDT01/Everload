@@ -80,6 +80,10 @@ public class YtMusicService {
         return discoverService.fetchCharts();
     }
 
+    public RegionalDiscoveryDto discoverRegionalCharts(String country) {
+        return discoverService.fetchRegionalCharts(country);
+    }
+
     public YtDiscoverHomeDto discoverMoods() {
         return discoverService.fetchMoods();
     }

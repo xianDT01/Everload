@@ -1,9 +1,18 @@
 import { BehaviorSubject, of, Subject } from 'rxjs';
-import { ModernLayoutComponent } from './modern-layout.component';
+import { ModernLayoutComponent, THEMES } from './modern-layout.component';
 import { ModernAppearanceService } from './modern-appearance.service';
 import { DEFAULT_APPEARANCE } from './modern-appearance.service';
 
 describe('ModernLayoutComponent notification click', () => {
+  it('matches native controls to every theme without changing the document scheme', () => {
+    const component = new ModernLayoutComponent({} as any, {} as any, {} as any);
+    for (const theme of THEMES) {
+      component.currentTheme = theme.id;
+      expect(component.colorScheme).withContext(theme.id).toBe(theme.dark ? 'dark' : 'light');
+    }
+    component.currentTheme = 'unknown';
+    expect(component.colorScheme).toBe('dark');
+  });
   it('opens the desktop ambient queue only on entry, not on every appearance change', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
     const preferences = new BehaviorSubject({ ...DEFAULT_APPEARANCE });

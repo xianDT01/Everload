@@ -25,13 +25,15 @@ import { ModernQueueComponent } from './queue/modern-queue.component';
 import { ModernFullscreenComponent } from './fullscreen/modern-fullscreen.component';
 import { ModernCoverComponent } from './modern-cover.component';
 import { ModernRevealDirective } from './modern-reveal.directive';
+import { ModernDiscoverComponent } from './pages/discover/modern-discover.component';
 
 const routes: Routes = [
   {
     path: '',
     component: ModernLayoutComponent,
     children: [
-      { path: 'flow',      component: ModernHomeComponent },
+      { path: 'flow',      redirectTo: 'discover', pathMatch: 'full' },
+      { path: 'discover', component: ModernDiscoverComponent },
       { path: 'everwave',  redirectTo: 'flow', pathMatch: 'full' },
       { path: '',          component: ModernHomeComponent },
       { path: 'library',   component: ModernLibraryComponent },
@@ -54,6 +56,7 @@ const routes: Routes = [
     ModernSidebarComponent,
     ModernBottombarComponent,
     ModernHomeComponent,
+    ModernDiscoverComponent,
     ModernLibraryComponent,
     ModernAlbumsComponent,
     ModernArtistsComponent,

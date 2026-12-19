@@ -103,6 +103,16 @@ public class YtMusicController {
         return handle(ytMusicService::discoverMoods, "cargar los moods de YT Music");
     }
 
+    @GetMapping("/discover/regional")
+    public ResponseEntity<Object> discoverRegional(@RequestParam(defaultValue = "ES") String country) {
+        if (!country.equals("ZZ") && !java.util.Arrays.asList(java.util.Locale.getISOCountries()).contains(country)) {
+            return ResponseEntity.badRequest().body(Map.of(ERROR_KEY, "Invalid country"));
+        }
+        ResponseEntity<Object> gate = checkEnabled();
+        if (gate != null) return gate;
+        return handle(() -> ytMusicService.discoverRegionalCharts(country), "cargar tendencias regionales");
+    }
+
     @GetMapping("/discover/moods/category")
     public ResponseEntity<Object> discoverMoodCategory(@RequestParam(required = false) String browseId,
                                                   @RequestParam String params) {

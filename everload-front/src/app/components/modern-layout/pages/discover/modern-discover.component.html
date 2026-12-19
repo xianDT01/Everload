@@ -1,0 +1,66 @@
+<div class="discover-page">
+  <header class="discover-header">
+    <h1>{{ 'DISCOVER.TITLE' | translate }}</h1>
+    <div class="period-control" role="group" [attr.aria-label]="'DISCOVER.PERIOD' | translate" *ngIf="tab === 'community'">
+      <button *ngFor="let p of ['week','month','all']" type="button" [class.selected]="period === p" [attr.aria-pressed]="period === p" (click)="selectPeriod($any(p))">{{ ('DISCOVER.' + p.toUpperCase()) | translate }}</button>
+    </div>
+    <label class="country-control" *ngIf="tab === 'world'">
+      <mat-icon aria-hidden="true">public</mat-icon><span>{{ 'DISCOVER.COUNTRY' | translate }}</span>
+      <select [ngModel]="country" (ngModelChange)="selectCountry($event)" [attr.aria-label]="'DISCOVER.COUNTRY' | translate"><option *ngFor="let code of countries" [value]="code">{{ countryName(code) }}</option></select>
+    </label>
+  </header>
+  <nav class="discover-tabs" [attr.aria-label]="'DISCOVER.TITLE' | translate">
+    <a routerLink="/modern/discover" [class.selected]="tab === 'community'" [attr.aria-current]="tab === 'community' ? 'page' : null">{{ 'DISCOVER.COMMUNITY' | translate }}</a>
+    <a routerLink="/modern/discover" [queryParams]="{tab:'world'}" [class.selected]="tab === 'world'" [attr.aria-current]="tab === 'world' ? 'page' : null">{{ 'DISCOVER.WORLD' | translate }}</a>
+  </nav>
+
+  <div class="action-error" role="alert" *ngIf="actionError">{{ 'DISCOVER.PLAY_ERROR' | translate }}</div>
+  <ng-container *ngIf="tab === 'community'">
+    <div class="source-line"><span class="source-tag"><mat-icon aria-hidden="true">graphic_eq</mat-icon>{{ 'DISCOVER.SOURCE_COMMUNITY' | translate }}</span><time *ngIf="community">{{ community.updatedAt | date:'dd/MM/yyyy HH:mm' }}</time></div>
+    <div class="section-heading"><h2>{{ 'DISCOVER.COMMUNITY_TITLE' | translate }}</h2><button type="button" class="play-top" *ngIf="community?.tracks?.length" (click)="playTop()"><mat-icon aria-hidden="true">play_arrow</mat-icon>{{ 'DISCOVER.PLAY_TOP' | translate }}</button></div>
+    <div class="discover-state" role="status" *ngIf="loadingCommunity">{{ 'COMMON.LOADING' | translate }}</div>
+    <div class="discover-state error" role="alert" *ngIf="communityError"><p>{{ 'DISCOVER.LOAD_ERROR' | translate }}</p><button type="button" (click)="loadCommunity()"><mat-icon aria-hidden="true">refresh</mat-icon>{{ 'CHAT.RETRY' | translate }}</button></div>
+    <ng-container *ngIf="community && !loadingCommunity">
+      <div class="community-overview">
+        <section class="top-tracks"><h3>{{ 'DISCOVER.TOP_TRACKS' | translate }}</h3>
+          <div class="track-list" appModernReveal>
+            <button type="button" class="ranked-track" *ngFor="let track of community.tracks.slice(0,10); let i = index; trackBy:entryKey" (click)="play(track)" [attr.aria-label]="('DISCOVER.PLAY_NAMED' | translate:{name:track.title})">
+              <span class="rank">{{ i + 1 }}</span><span class="cover"><mat-icon aria-hidden="true">music_note</mat-icon><img [src]="cover(track)" alt="" loading="lazy" (error)="$any($event.target).hidden=true" /></span>
+              <span class="track-copy"><strong>{{ track.title }}</strong><small>{{ track.artist }}</small></span><mat-icon class="play-icon" aria-hidden="true">play_circle_outline</mat-icon>
+            </button>
+          </div>
+          <p class="empty" *ngIf="!community.tracks.length">{{ 'DISCOVER.NO_SHARED_TRACKS' | translate }}</p>
+        </section>
+        <section class="top-artists"><h3>{{ 'DISCOVER.TOP_ARTISTS' | translate }}</h3>
+          <div class="artist-grid" appModernReveal>
+            <button type="button" class="artist-item" *ngFor="let artist of community.artists.slice(0,6); trackBy:entryKey" (click)="openArtist(artist)">
+              <span class="cover artist-cover"><mat-icon aria-hidden="true">person</mat-icon><img *ngIf="cover(artist)" [src]="cover(artist)" alt="" loading="lazy" (error)="$any($event.target).hidden=true" /></span><strong>{{ artist.artist }}</strong>
+            </button>
+          </div><p class="empty" *ngIf="!community.artists.length">{{ 'DISCOVER.NO_SHARED_ARTISTS' | translate }}</p>
+        </section>
+      </div>
+      <section class="albums-section"><h3>{{ 'DISCOVER.TOP_ALBUMS' | translate }}</h3>
+        <div class="album-grid" appModernReveal>
+          <button type="button" class="album-item" *ngFor="let album of community.albums.slice(0,5); trackBy:entryKey" (click)="playAlbum(album)" [attr.aria-label]="('DISCOVER.PLAY_NAMED' | translate:{name:album.album})">
+            <span class="cover album-cover"><mat-icon aria-hidden="true">album</mat-icon><img *ngIf="cover(album)" [src]="cover(album)" alt="" loading="lazy" (error)="$any($event.target).hidden=true" /><mat-icon class="cover-play" aria-hidden="true">play_circle_filled</mat-icon></span><strong>{{ album.album }}</strong><small>{{ album.artist }}</small>
+          </button>
+        </div><p class="empty" *ngIf="!community.albums.length">{{ 'DISCOVER.NO_SHARED_ALBUMS' | translate }}</p>
+      </section>
+    </ng-container>
+  </ng-container>
+
+  <ng-container *ngIf="tab === 'world'">
+    <div class="source-line"><span class="source-tag youtube"><mat-icon aria-hidden="true">smart_display</mat-icon>YouTube Music</span><time *ngIf="regional">{{ regional.updatedAt | date:'dd/MM/yyyy HH:mm' }}</time></div>
+    <div class="section-heading"><h2>{{ 'DISCOVER.WORLD_TITLE' | translate:{country:countryName()} }}</h2><button class="refresh" type="button" (click)="loadWorld(true)" [disabled]="loadingWorld" [title]="'DISCOVER.REFRESH' | translate" [attr.aria-label]="'DISCOVER.REFRESH' | translate"><mat-icon>refresh</mat-icon></button></div>
+    <div class="discover-state" role="status" *ngIf="loadingWorld && !regional">{{ 'COMMON.LOADING' | translate }}</div>
+    <div class="discover-state error" role="alert" *ngIf="worldError"><p>{{ (regional ? 'DISCOVER.STALE' : 'DISCOVER.WORLD_ERROR') | translate }}</p><button type="button" (click)="loadWorld(true)"><mat-icon aria-hidden="true">refresh</mat-icon>{{ 'CHAT.RETRY' | translate }}</button></div>
+    <section class="world-section" *ngFor="let shelf of shelves"><h3>{{ shelfTitle(shelf) }}</h3>
+      <div class="world-grid" appModernReveal>
+        <button type="button" class="album-item" *ngFor="let item of shelf.items.slice(0,10); trackBy:itemKey" (click)="openRegional(item)" [disabled]="!playable(item)">
+          <span class="cover album-cover" [class.artist-cover]="item.type === 'ARTIST'"><mat-icon aria-hidden="true">music_note</mat-icon><img *ngIf="item.thumbnailUrl" [src]="item.thumbnailUrl" alt="" loading="lazy" (error)="$any($event.target).hidden=true" /><mat-icon class="cover-play" aria-hidden="true">{{ item.type === 'ARTIST' ? 'arrow_forward' : 'play_circle_filled' }}</mat-icon></span><strong>{{ item.title }}</strong><small>{{ item.subtitle || ('DISCOVER.TYPE_' + item.type | translate) }}</small>
+        </button>
+      </div>
+    </section>
+    <p class="empty" *ngIf="!loadingWorld && !worldError && !shelves.length">{{ 'DISCOVER.NO_REGIONAL' | translate }}</p>
+  </ng-container>
+</div>

@@ -21,6 +21,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class YtMusicDiscoverServiceTest {
+    @Test
+    void regionalChartsValidateCountriesAndCacheThemSeparately() {
+        when(client.browseCharts("ES")).thenReturn(mapper.createObjectNode());
+        when(client.browseCharts("MX")).thenReturn(mapper.createObjectNode());
+        var es = service.fetchRegionalCharts("ES");
+        assertEquals("ES",es.country());
+        assertSame(es,service.fetchRegionalCharts("es"));
+        assertEquals("MX",service.fetchRegionalCharts("MX").country());
+        verify(client,times(1)).browseCharts("ES");
+        verify(client,times(1)).browseCharts("MX");
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.fetchRegionalCharts("../../bad"));
+    }
 
     private final ObjectMapper mapper = new ObjectMapper();
     private YtMusicDiscoverService service;

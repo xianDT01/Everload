@@ -15,6 +15,12 @@ import java.util.List;
 
 @Repository
 public interface PlaybackHistoryRepository extends JpaRepository<PlaybackHistory, Long> {
+    @Query("SELECT h.user.id, h.trackPath, h.title, h.artist, h.album, h.nasPathId, COUNT(h) " +
+           "FROM PlaybackHistory h WHERE h.playedAt >= :since AND h.completed = true " +
+           "AND h.nasPathId > 0 AND h.title IS NOT NULL AND h.title <> '' " +
+           "GROUP BY h.user.id, h.trackPath, h.title, h.artist, h.album, h.nasPathId")
+    List<Object[]> findDiscoveryListening(@Param("since") LocalDateTime since);
+
     List<PlaybackHistory> findByUserOrderByPlayedAtDesc(User user, Pageable pageable);
 
     long countByUser(User user);
