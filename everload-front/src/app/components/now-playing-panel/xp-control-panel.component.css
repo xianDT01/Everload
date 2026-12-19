@@ -1,0 +1,47 @@
+:host{font:12px Tahoma,Verdana,sans-serif;color:#17233a;letter-spacing:0}
+*{box-sizing:border-box}
+.xp-settings-backdrop{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:8px 8px 40px;background:#0002}
+.xp-settings-window{display:flex;flex-direction:column;width:620px;max-width:100%;max-height:calc(100dvh - 48px);background:#ece9d8;border:3px solid #1854bf;border-top:0;border-radius:7px 7px 0 0;box-shadow:4px 5px 16px #0005;animation:xp-panel-in 150ms ease-out}
+header{display:flex;align-items:center;gap:7px;background:linear-gradient(#4396ff,#0752c5 18%,#266bd4 85%,#073d9b);color:white;min-height:33px;padding:4px 4px 4px 8px;cursor:move;border-radius:5px 5px 0 0;flex:none}
+header strong{flex:1;font-size:13px;text-shadow:1px 1px #123b7f}
+button,input,select{font:inherit;letter-spacing:0}
+button{cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2066c8;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+mat-icon{width:20px;height:20px;font-size:20px;flex:none}
+.xp-close{display:grid;place-items:center;width:25px;height:25px;min-width:25px;padding:0;border:1px solid white;border-radius:3px;background:linear-gradient(135deg,#efbba0,#cb3823);color:white}
+nav{display:flex;gap:2px;padding:14px 12px 0;flex:none}
+nav button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;padding:8px 4px;border:1px solid #a7a89d;border-radius:4px 4px 0 0;background:#e2dfd3;font-size:12px}
+nav button[aria-selected=true]{background:#faf9f2;border-top:3px solid #e8a541;border-bottom-color:#faf9f2;position:relative;z-index:1}
+main{margin:-1px 12px 0;padding:16px;min-height:310px;overflow:auto;overscroll-behavior:contain;border:1px solid #a7a89d;background:#faf9f2}
+fieldset{min-width:0;border:1px solid #c6c6b8;border-radius:3px;margin:0 0 12px;padding:14px}
+legend{color:#174a9d;padding:0 5px}
+.xp-check{display:flex;align-items:center;gap:8px;min-height:32px;line-height:1.4}
+input[type=checkbox]{accent-color:#2366bb;width:14px;height:14px;flex:none;margin:0}
+.xp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+select{max-width:65%;min-width:100px;border:1px solid #7f9db9;background:white;padding:5px;color:#17233a}
+.xp-sound-list{margin-top:10px;padding-top:8px;border-top:1px solid #deded1}
+.xp-sound-list mat-icon{color:#437aa2;margin-right:2px}
+.xp-monitor{width:190px;height:142px;margin:0 auto 20px;position:relative;background:linear-gradient(#dadfdc,#b3bcb8);border:1px solid #8e9994;border-radius:6px;padding:10px 10px 28px}
+.xp-monitor-screen{height:100%;overflow:hidden;background:#102137;border:3px solid #566664;position:relative}
+.xp-monitor-screen img{width:100%;height:100%;object-fit:cover}
+.xp-monitor-screen.saver img{opacity:.2}
+.xp-monitor-screen span{position:absolute;inset:0;display:grid;place-items:center;color:#67dfd1;font-weight:bold;font-size:16px;animation:xp-saver-demo 4s ease-in-out infinite alternate}
+.xp-monitor i{position:absolute;left:67px;bottom:-10px;width:55px;height:12px;background:#a5afaa;border-bottom:3px solid #7d8b83}
+.xp-wallpapers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.xp-wallpapers button{min-width:0;background:white;border:1px solid #b5bdc8;padding:4px;font-size:11px}
+.xp-wallpaper{display:block;width:100%;aspect-ratio:1.6;background:#17436b;margin-bottom:4px}
+.xp-wallpaper.xp{background:url('/assets/images/windows-xp-meadow.png') center/cover}
+.xp-wallpaper.midnight{background:#102047}.xp-wallpaper.sunset{background:#a9485c}.xp-wallpaper.forest{background:#226046}
+.selected{outline:2px solid #2676ca;outline-offset:-2px}
+.xp-wallpaper-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.xp-wallpaper-actions button,.xp-reset-positions{display:flex;align-items:center;gap:5px;border:1px solid #7c93ad;border-radius:3px;background:#f5f5ee;padding:5px 9px}
+.xp-icon-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
+footer{display:flex;align-items:center;justify-content:flex-end;gap:7px;padding:12px;flex:none}
+footer button{min-width:76px;border:1px solid #6c849e;border-radius:3px;background:linear-gradient(#fff,#e3e3da);padding:5px 9px;min-height:28px}
+footer .xp-defaults{display:grid;place-items:center;margin-right:auto;min-width:30px;width:30px;padding:3px}
+.xp-save-error,fieldset p{color:#a52524;font-size:12px;margin:8px 12px 0}
+@keyframes xp-panel-in{from{opacity:0}to{opacity:1}}
+@keyframes xp-saver-demo{from{transform:translate(-12px,-12px)}to{transform:translate(12px,12px)}}
+@media(max-width:480px){nav{padding:10px 6px 0}nav button{flex-direction:column;font-size:11px;gap:2px}main{margin:0 6px;padding:10px;min-height:250px}fieldset{padding:10px}.xp-wallpapers{grid-template-columns:repeat(2,minmax(0,1fr))}.xp-icon-list{grid-template-columns:1fr}footer{gap:5px;padding:10px 6px}footer button{min-width:65px;padding:5px 7px}}
+@media(prefers-reduced-motion:reduce){.xp-settings-window,.xp-monitor-screen span{animation:none}}

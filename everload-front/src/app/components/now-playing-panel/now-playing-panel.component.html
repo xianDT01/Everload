@@ -1,8 +1,9 @@
+<app-xp-control-panel-host *ngIf="settingsOpen && isOpen && isDesktopWmp && settingsValue" [value]="settingsValue!" [error]="settingsError" (preview)="previewDesktopSettings($event)" (applied)="applyDesktopSettings($event)" (cancelled)="cancelDesktopSettings()"></app-xp-control-panel-host>
 <app-winamp-visualizer *ngIf="isOpen && isDesktopWmp && isWinampSkin && waVisualizerVisible && !playerMinimized" data-desktop-window="player" [style.position]="'relative'" [style.z-index]="getWindowZIndex('player') + (waVisualizerFocused ? 1 : -1)" (pointerdown)="waVisualizerFocused = true" (closed)="waVisualizerVisible = false"></app-winamp-visualizer>
 <div class="np-desktop-shell" *ngIf="isOpen && isDesktopWmp">
   <div class="np-desktop-backdrop" (click)="onDesktopBackdropClick(); closeCtxMenu()">
     <div class="np-desktop-wallpaper" [ngClass]="desktopWallpaperClass" [ngStyle]="desktopWallpaperStyle" (mousedown)="beginDesktopSelection($event)" (click)="onDesktopWallpaperClick($event)" (contextmenu)="openCtxMenu($event)">
-      <div class="np-desktop-icons" (mousedown)="beginDesktopIconPointer($event)" (click)="$event.stopPropagation()">
+      <div class="np-desktop-icons" [style.--xp-icon-scale]="desktopSettings.iconScale" [style.--xp-label-size]="desktopSettings.labelSize + 'px'" (mousedown)="beginDesktopIconPointer($event)" (click)="$event.stopPropagation()">
         <button class="np-desktop-icon" data-icon="explorer" [ngStyle]="desktopIconStyle('explorer')" [class.selected]="isDesktopIconSelected('explorer')" (click)="runDesktopIcon('explorer', $event)">
           <span class="np-desktop-icon-glyph folder"></span>
           <span>NAS Explorer</span>
@@ -59,6 +60,7 @@
           <span class="np-desktop-icon-glyph wallpaper"></span>
           <span>{{ 'WINDOWS.WALLPAPER_SHORT' | translate }}</span>
         </button>
+        <button class="np-desktop-icon" data-icon="settings" [ngStyle]="desktopIconStyle('settings')" [class.selected]="isDesktopIconSelected('settings')" (click)="runDesktopIcon('settings', $event)"><mat-icon class="np-desktop-icon-glyph">settings</mat-icon><span>{{ 'XP_SETTINGS.TITLE' | translate }}</span></button>
       </div>
       <div class="np-desktop-selection" *ngIf="desktopSelection" [ngStyle]="desktopSelectionStyle()"></div>
     </div>
@@ -143,6 +145,7 @@
 
       <!-- Right: places & settings -->
       <div class="np-start-right">
+        <button class="np-xp-place" type="button" (click)="openControlPanel()"><mat-icon>settings</mat-icon><span>{{ 'XP_SETTINGS.TITLE' | translate }}</span></button>
 
         <button class="np-xp-place" (click)="openCurrentTrackFolder()">
           <span class="np-start-item-icon music"></span>
@@ -175,19 +178,6 @@
           <span class="np-start-item-icon wallpaper"></span>
           <span>{{ 'WINDOWS.WALLPAPER_START' | translate }}</span>
         </button>
-
-        <div class="np-start-right-sep"></div>
-
-        <div class="np-start-skin-compact">
-          <div class="np-start-skin-compact-label">{{ 'WINDOWS.PLAYER_SKIN' | translate }}</div>
-          <div class="np-start-skin-compact-row">
-            <button *ngFor="let s of skinOptions"
-                    class="np-xp-skin-chip"
-                    [class.active]="playerSkin === s.id"
-                    (click)="setSkin(s.id)"
-                    [title]="s.name">{{ s.name }}</button>
-          </div>
-        </div>
 
       </div>
     </div>
@@ -1550,10 +1540,6 @@
           <output>{{ currentVolumePercent }}%</output>
         </div>
         <button type="button" class="np-sound-mute-label" (click)="toggleDesktopMute()">{{ (currentVolumePercent === 0 ? 'WINDOWS.TRAY_UNMUTE' : 'WINDOWS.TRAY_MUTE') | translate }}</button>
-        <label class="np-session-sounds">
-          <input type="checkbox" [checked]="!desktopSessionSoundsEnabled" (change)="setDesktopSessionSounds(!$any($event.target).checked)" />
-          <span>{{ 'WINDOWS.MUTE_SESSION_SOUNDS' | translate }}</span>
-        </label>
       </div>
       <div class="np-tray-popup np-calendar-popup" *ngIf="desktopTrayPopup === 'calendar'">
         <div class="np-calendar-heading"><button type="button" (click)="shiftCalendarMonth(-1)" aria-label="Mes anterior">‹</button><strong>{{ calendarMonthLabel }}</strong><button type="button" (click)="shiftCalendarMonth(1)" aria-label="Mes siguiente">›</button></div>

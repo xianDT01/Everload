@@ -11,9 +11,10 @@ import { ApiBaseService } from '../../services/api-base.service';
 import { TranslateService } from '@ngx-translate/core';
 import { readWinampPresets, writeWinampPreset, WinampPreset } from './winamp-presets';
 import { loadMessengerAppearance, MessengerAppearance, XpMessengerDirectoryComponent } from './xp-messenger-directory.component';
+import { normalizeXpSettings, readXpValue, writeXpValues, XpDesktopSettings } from './xp-desktop-settings';
 
 type DesktopWindowTarget = 'player' | 'explorer' | 'manager' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | `conversation-${number}`;
-type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper';
+type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper' | 'settings';
 
 interface WindowsYoutubeDownload {
   id: string;
@@ -125,7 +126,74 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     browser: { x: 118, y: 276 },
     minesweeper: { x: 118, y: 360 },
     wallpaper: { x: 118, y: 444 },
+    settings: { x: 218, y: 24 },
   };
+  private readonly defaultDesktopIcons = structuredClone(this.desktopIconPositions);
+  desktopSettings = normalizeXpSettings({});
+  settingsOpen = false;
+  settingsError = false;
+  settingsValue: XpDesktopSettings | null = null;
+  private settingsAccount?: string;
+  private settingsGeometry?: {position:{x:number;y:number};size:{width:number;height:number};scale:number};
+  private get settingsUser(): string { return this.authService?.getCurrentUser?.()?.username || ''; }
+  private readDesktopValue(key: string): string | null { return readXpValue(this.settingsUser,key); }
+  private writeDesktopValue(key: string,value: string): boolean { return writeXpValues(this.settingsUser,{[key]:value}); }
+
+  private captureDesktopSettings(): XpDesktopSettings {
+    return structuredClone({...this.desktopSettings,sessionSounds:this.desktopSessionSoundsEnabled,
+      skin:this.playerSkin,wallpaper:this.selectedWallpaper,customWallpaper:this.customWallpaperUrl,positions:this.desktopIconPositions});
+  }
+  openControlPanel(): void {
+    if (this.settingsOpen) return;
+    this.settingsValue = this.captureDesktopSettings(); this.settingsError = false;
+    this.settingsGeometry = {position:{...this.desktopPanelPosition},size:{...this.desktopPanelSize},scale:this.winampScale};
+    this.settingsOpen = true; this.desktopStartOpen = false; this.wallpaperSettingsOpen = false;
+    this.resetInactivityTimestamp();
+  }
+  previewDesktopSettings(value: XpDesktopSettings): void {
+    const settings = normalizeXpSettings(value);
+    const skinChanged = this.playerSkin !== settings.skin;
+    this.desktopSettings = settings;
+    this.desktopSessionSoundsEnabled = settings.sessionSounds;
+    this.playerSkin = settings.skin;
+    this.selectedWallpaper = settings.wallpaper; this.customWallpaperUrl = settings.customWallpaper;
+    this.desktopIconPositions = this.fitDesktopIconPositions({...this.defaultDesktopIcons,...settings.positions} as Record<DesktopIconId,{x:number;y:number}>);
+    this.desktopSelectedIcons.clear();
+    if (skinChanged) this.fitPlayerWindowToSkin();
+    this.dismissScreensaver();
+  }
+  applyDesktopSettings(event: {value:XpDesktopSettings;close:boolean}): void {
+    this.previewDesktopSettings(event.value);
+    const value = this.captureDesktopSettings();
+    const {positions,customWallpaper,...preferences} = value;
+    this.settingsError = !writeXpValues(this.settingsUser,{
+      'everload.windows.preferences':JSON.stringify(preferences),
+      [this.desktopSessionSoundsKey]:String(value.sessionSounds),[this.skinStorageKey]:value.skin,
+      [this.wallpaperStorageKey]:value.wallpaper,[this.customWallpaperStorageKey]:value.customWallpaper,
+      'everload.windows.desktopIcons':JSON.stringify(value.positions)
+    });
+    if (this.settingsError) return;
+    this.settingsValue = value;
+    this.settingsGeometry = {position:{...this.desktopPanelPosition},size:{...this.desktopPanelSize},scale:this.winampScale};
+    if (event.close) this.settingsOpen = false;
+  }
+  cancelDesktopSettings(): void {
+    if (this.settingsValue) this.previewDesktopSettings(this.settingsValue);
+    if (this.settingsGeometry) {
+      this.desktopPanelPosition = {...this.settingsGeometry.position}; this.desktopPanelSize = {...this.settingsGeometry.size}; this.winampScale = this.settingsGeometry.scale;
+    }
+    this.settingsOpen = false; this.settingsError = false;
+  }
+  private loadDesktopPreferences(): void {
+    this.settingsOpen = false; this.settingsValue = null;
+    let saved = {};
+    try { saved = JSON.parse(this.readDesktopValue('everload.windows.preferences') || '{}') || {}; } catch {}
+    this.desktopSettings = normalizeXpSettings(saved);
+    this.playerSkin = 'wmp'; this.selectedWallpaper = 'xp'; this.customWallpaperUrl = '';
+    this.desktopIconPositions = structuredClone(this.defaultDesktopIcons);
+    this.loadSkinPreference(); this.loadWallpaperPreference(); this.loadDesktopSoundPreference(); this.loadDesktopSizing(); this.loadDesktopIconPositions();
+    this.dismissScreensaver();
+  }
   desktopSelection: { startX: number; startY: number; currentX: number; currentY: number } | null = null;
 
   desktopStartOpen = false;
@@ -515,6 +583,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.loadNotepad();
       this.loadBrowserFavorites();
       const username = this.authService.getCurrentUser()?.username || '';
+      if (this.settingsAccount !== username) { this.settingsAccount = username; this.loadDesktopPreferences(); }
       if (this.messengerAccount !== null && this.messengerAccount !== username) {
         for (const conversation of [...this.messengerConversations]) this.closeMessengerConversation(conversation);
         this.closeMessengerWindow();
@@ -627,12 +696,12 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
   setDesktopSessionSounds(enabled: boolean): void {
     this.desktopSessionSoundsEnabled = enabled;
-    try { localStorage.setItem(this.desktopSessionSoundsKey, String(enabled)); }
+    try { this.writeDesktopValue(this.desktopSessionSoundsKey, String(enabled)); }
     catch { /* Keep the setting for this session when storage is unavailable. */ }
   }
   private loadDesktopSoundPreference(): void {
     try {
-      this.desktopSessionSoundsEnabled = localStorage.getItem(this.desktopSessionSoundsKey) !== 'false';
+      this.desktopSessionSoundsEnabled = this.readDesktopValue(this.desktopSessionSoundsKey) !== 'false';
     } catch {
       this.desktopSessionSoundsEnabled = true;
     }
@@ -777,6 +846,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   close(): void {
+    if (this.settingsOpen) this.cancelDesktopSettings();
     if (this.desktopSessionSoundsEnabled) {
       this.playSound('assets/Windows%20songs/Voicy_Windows%20XP%20Shutdown.mp3', 0.7);
     }
@@ -812,7 +882,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const pos = this.desktopIconPositions[id];
     return {
       left: `${pos.x}px`,
-      top: `${pos.y}px`
+      top: `${pos.y}px`,
+      display: this.desktopSettings?.hiddenIcons.includes(id) ? 'none' : ''
     };
   }
 
@@ -900,11 +971,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'browser': this.openBrowser(); break;
       case 'minesweeper': this.openMinesweeper(); break;
       case 'wallpaper': this.openWallpaperSettings(); break;
+      case 'settings': this.openControlPanel(); break;
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.settingsOpen) { this.cancelDesktopSettings(); return; }
     if (this.windowMenu) { this.windowMenu = null; return; }
     if (document.fullscreenElement?.classList.contains('visual-window')) return;
     if (this.isOpen) this.close();
@@ -1018,7 +1091,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   private loadDesktopSizing(): void {
     try {
-      const saved = JSON.parse(localStorage.getItem('everload.windows.desktopSizing') || '{}');
+      const saved = JSON.parse(this.readDesktopValue('everload.windows.desktopSizing') || '{}');
       this.desktopTaskbarHeight = Math.max(32, Math.min(58, Number(saved.taskbarHeight) || 32));
       this.desktopStartMenuSize = {
         width: Math.max(400, Math.min(620, Number(saved.startWidth) || 470)),
@@ -1033,7 +1106,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   private saveDesktopSizing(): void {
     try {
-      localStorage.setItem('everload.windows.desktopSizing', JSON.stringify({
+      this.writeDesktopValue('everload.windows.desktopSizing', JSON.stringify({
         taskbarHeight: this.desktopTaskbarHeight,
         startWidth: this.desktopStartMenuSize.width,
         startHeight: this.desktopStartMenuSize.height,
@@ -1078,7 +1151,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private loadDesktopIconPositions(): void {
     let saved: Partial<Record<DesktopIconId, { x: number; y: number }>> = {};
     try {
-      saved = JSON.parse(localStorage.getItem('everload.windows.desktopIcons') || '{}') || {};
+      saved = JSON.parse(this.readDesktopValue('everload.windows.desktopIcons') || '{}') || {};
     } catch { /* Arrange the default icons even when browser storage is unavailable. */ }
     const positions = { ...this.desktopIconPositions };
     for (const id of Object.keys(positions) as DesktopIconId[]) {
@@ -1111,7 +1184,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   private saveDesktopIconPositions(): void {
-    try { localStorage.setItem('everload.windows.desktopIcons', JSON.stringify(this.desktopIconPositions)); }
+    try { this.writeDesktopValue('everload.windows.desktopIcons', JSON.stringify(this.desktopIconPositions)); }
     catch { /* Storage may be unavailable in private browsing. */ }
   }
 
@@ -3591,7 +3664,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   setSkin(skin: 'wmp' | 'winamp' | 'winamp-legacy' | 'macos' | 'foobar'): void {
     this.playerSkin = skin;
     this.desktopStartOpen = false;
-    if (typeof localStorage !== 'undefined') localStorage.setItem(this.skinStorageKey, skin);
+    this.writeDesktopValue(this.skinStorageKey, skin);
     this.fitPlayerWindowToSkin();
   }
 
@@ -3602,14 +3675,14 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   private loadSkinPreference(): void {
     if (typeof localStorage === 'undefined') return;
-    const saved = localStorage.getItem(this.skinStorageKey) as any;
+    const saved = this.readDesktopValue(this.skinStorageKey) as any;
     if (saved && this.skinOptions.some(s => s.id === saved)) this.playerSkin = saved;
   }
 
   private loadWallpaperPreference(): void {
     if (typeof localStorage === 'undefined') return;
-    const savedWallpaper = localStorage.getItem(this.wallpaperStorageKey);
-    const savedCustomWallpaper = localStorage.getItem(this.customWallpaperStorageKey) || '';
+    const savedWallpaper = this.readDesktopValue(this.wallpaperStorageKey);
+    const savedCustomWallpaper = this.readDesktopValue(this.customWallpaperStorageKey) || '';
     this.customWallpaperUrl = savedCustomWallpaper;
     if (savedWallpaper === 'custom' && savedCustomWallpaper) {
       this.selectedWallpaper = 'custom';
@@ -3623,11 +3696,11 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private saveWallpaperPreference(): void {
     if (typeof localStorage === 'undefined') return;
     try {
-      localStorage.setItem(this.wallpaperStorageKey, this.selectedWallpaper);
+      this.writeDesktopValue(this.wallpaperStorageKey, this.selectedWallpaper);
       if (this.customWallpaperUrl) {
-        localStorage.setItem(this.customWallpaperStorageKey, this.customWallpaperUrl);
+        this.writeDesktopValue(this.customWallpaperStorageKey, this.customWallpaperUrl);
       } else {
-        localStorage.removeItem(this.customWallpaperStorageKey);
+        this.writeDesktopValue(this.customWallpaperStorageKey, '');
       }
     } catch {
       this.wallpaperUploadError = 'No se pudo guardar el fondo en este navegador.';
@@ -4406,11 +4479,12 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   private checkInactivity(): void {
     if (!this.isOpen || this.bsodActive || this.screensaverActive) return;
+    if (this.desktopSettings?.screensaver === false || this.settingsOpen) return;
     if (this.snakeOpen && !this.snakeMinimized && this.snakeStatus === 'playing') {
       this.resetInactivityTimestamp();
       return;
     }
-    if (Date.now() - this.lastActivity > this.screensaverDelay) this.activateScreensaver();
+    if (Date.now() - this.lastActivity > (this.desktopSettings ? this.desktopSettings.minutes * 60000 : this.screensaverDelay)) this.activateScreensaver();
   }
 
   private activateScreensaver(): void {
@@ -4446,6 +4520,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   @HostListener('document:keydown', ['$event'])
   onGlobalKeydown(event: KeyboardEvent): void {
     if (!this.isOpen) return;
+    if (this.settingsOpen) { this.resetInactivityTimestamp(); return; }
     if (this.screensaverActive) { this.dismissScreensaver(); return; }
     if (this.bsodActive) { if (event.key === 'Enter') this.bsodActive = false; return; }
     this.resetInactivityTimestamp();
@@ -4718,6 +4793,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   private playSound(url: string, volume = 1): void {
+    if (this.desktopSettings?.sounds === false) return;
     if (typeof window === 'undefined') return;
     try {
       const audio = new Audio(url);
@@ -4731,22 +4807,22 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   private playMsnMessageReceived(): void {
-    if (!this.canPlayWindowsChatSound()) return;
+    if (!this.canPlayWindowsChatSound() || this.desktopSettings?.messages === false) return;
     this.playSound('assets/Windows%20songs/messenger-tono-mensaje-.mp3', 0.8);
   }
 
   playMsnMessageSent(): void {
-    if (!this.canPlayWindowsChatSound()) return;
+    if (!this.canPlayWindowsChatSound() || this.desktopSettings?.messages === false) return;
     this.playSound('assets/Windows%20songs/messenger-tono-mensaje-.mp3', 0.5);
   }
 
   private playMsnOnline(): void {
-    if (!this.canPlayWindowsChatSound()) return;
+    if (!this.canPlayWindowsChatSound() || this.desktopSettings?.online === false) return;
     this.playSound('assets/Windows%20songs/Voicy_Windows%20XP%20Logon.mp3', 0.7);
   }
 
   private playMessengerBuzzInspired(): void {
-    if (!this.canPlayWindowsChatSound()) return;
+    if (!this.canPlayWindowsChatSound() || this.desktopSettings?.buzz === false) return;
     this.playSound('assets/Windows%20songs/Zumbido%20messenger.mp3', 0.9);
   }
 }

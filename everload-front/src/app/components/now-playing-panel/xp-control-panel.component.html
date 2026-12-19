@@ -1,0 +1,51 @@
+<div class="xp-settings-backdrop" (keydown.escape)="$event.stopPropagation(); cancelled.emit()">
+  <section class="xp-settings-window" role="dialog" aria-modal="true" aria-labelledby="xp-settings-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" cdkDrag cdkDragBoundary=".xp-settings-backdrop">
+    <header cdkDragHandle><mat-icon>settings</mat-icon><strong id="xp-settings-title">{{ 'XP_SETTINGS.TITLE' | translate }}</strong><button type="button" class="xp-close" (click)="cancelled.emit()" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate"><mat-icon>close</mat-icon></button></header>
+    <nav role="tablist" [attr.aria-label]="'XP_SETTINGS.TITLE' | translate">
+      <button *ngFor="let item of tabs; let index=index" type="button" role="tab" [id]="'xp-tab-' + item.id" [attr.aria-selected]="tab === item.id" [attr.aria-controls]="'xp-panel-' + item.id" [tabindex]="tab === item.id ? 0 : -1" (click)="tab=item.id" (keydown)="tabKey($event,index)"><mat-icon>{{ item.icon }}</mat-icon>{{ ('XP_SETTINGS.' + item.id) | translate }}</button>
+    </nav>
+    <main role="tabpanel" [id]="'xp-panel-' + tab" [attr.aria-labelledby]="'xp-tab-' + tab">
+      <ng-container [ngSwitch]="tab">
+        <div *ngSwitchCase="'display'">
+          <div class="xp-monitor"><div class="xp-monitor-screen" [class.saver]="draft.screensaver"><img src="assets/images/windows-xp-meadow.png" alt="" /><span *ngIf="draft.screensaver">EverLoad</span></div><i></i></div>
+          <fieldset><legend>{{ 'XP_SETTINGS.SCREENSAVER' | translate }}</legend>
+            <label class="xp-check"><input name="screensaver" type="checkbox" [(ngModel)]="draft.screensaver" (ngModelChange)="changed()" />{{ 'XP_SETTINGS.ENABLE_SAVER' | translate }}</label>
+            <label class="xp-row">{{ 'XP_SETTINGS.WAIT' | translate }}<select name="minutes" [(ngModel)]="draft.minutes" [disabled]="!draft.screensaver" (ngModelChange)="changed()"><option *ngFor="let value of [1,1.5,2,5,10,15,30]" [ngValue]="value">{{ value }} min</option></select></label>
+          </fieldset>
+        </div>
+        <div *ngSwitchCase="'sounds'">
+          <fieldset><legend>{{ 'XP_SETTINGS.DESKTOP_SOUNDS' | translate }}</legend>
+            <label class="xp-check"><input name="sounds" type="checkbox" [(ngModel)]="draft.sounds" (ngModelChange)="changed()" />{{ 'XP_SETTINGS.ENABLE_SOUNDS' | translate }}</label>
+            <div class="xp-sound-list">
+              <label class="xp-check"><input name="sessionSounds" type="checkbox" [(ngModel)]="draft.sessionSounds" [disabled]="!draft.sounds" (ngModelChange)="changed()" /><mat-icon>login</mat-icon>{{ 'XP_SETTINGS.SESSION' | translate }}</label>
+              <label class="xp-check"><input name="messages" type="checkbox" [(ngModel)]="draft.messages" [disabled]="!draft.sounds" (ngModelChange)="changed()" /><mat-icon>chat_bubble_outline</mat-icon>{{ 'XP_SETTINGS.MESSAGES' | translate }}</label>
+              <label class="xp-check"><input name="online" type="checkbox" [(ngModel)]="draft.online" [disabled]="!draft.sounds" (ngModelChange)="changed()" /><mat-icon>person</mat-icon>{{ 'XP_SETTINGS.ONLINE' | translate }}</label>
+              <label class="xp-check"><input name="buzz" type="checkbox" [(ngModel)]="draft.buzz" [disabled]="!draft.sounds" (ngModelChange)="changed()" /><mat-icon>vibration</mat-icon>{{ 'XP_SETTINGS.BUZZ' | translate }}</label>
+            </div>
+          </fieldset>
+        </div>
+        <div *ngSwitchCase="'appearance'">
+          <fieldset><legend>{{ 'XP_SETTINGS.WALLPAPER' | translate }}</legend>
+            <div class="xp-wallpapers"><button *ngFor="let wallpaper of wallpapers" type="button" [class.selected]="draft.wallpaper === wallpaper" [attr.aria-pressed]="draft.wallpaper === wallpaper" (click)="draft.wallpaper=wallpaper; changed()" [title]="('XP_SETTINGS.' + wallpaper) | translate" [attr.aria-label]="('XP_SETTINGS.' + wallpaper) | translate"><span [class]="'xp-wallpaper ' + wallpaper"></span>{{ ('XP_SETTINGS.' + wallpaper) | translate }}</button></div>
+            <div class="xp-wallpaper-actions"><button type="button" (click)="wallpaperFile.click()" [disabled]="uploading"><mat-icon>image</mat-icon>{{ 'WINDOWS.WALLPAPER_UPLOAD_BTN' | translate }}</button><button type="button" *ngIf="draft.customWallpaper" [class.selected]="draft.wallpaper === 'custom'" (click)="draft.wallpaper='custom'; changed()">{{ 'WINDOWS.WALLPAPER_MY_IMAGE' | translate }}</button></div>
+            <input #wallpaperFile hidden type="file" accept="image/png,image/jpeg,image/webp" (change)="upload(wallpaperFile)" />
+            <p *ngIf="uploadError" role="alert">{{ 'XP_SETTINGS.UPLOAD_ERROR' | translate }}</p>
+          </fieldset>
+          <fieldset><legend>{{ 'XP_SETTINGS.APPEARANCE' | translate }}</legend>
+            <label class="xp-row">{{ 'WINDOWS.PLAYER_SKIN' | translate }}<select name="skin" [(ngModel)]="draft.skin" (ngModelChange)="changed()"><option *ngFor="let skin of skins" [ngValue]="skin[0]">{{ skin[1] }}</option></select></label>
+            <label class="xp-row">{{ 'XP_SETTINGS.ICON_SIZE' | translate }}<select name="iconScale" [(ngModel)]="draft.iconScale" (ngModelChange)="changed()"><option [ngValue]="0.65">{{ 'XP_SETTINGS.SMALL' | translate }}</option><option [ngValue]="0.8">{{ 'XP_SETTINGS.NORMAL' | translate }}</option><option [ngValue]="1">{{ 'XP_SETTINGS.LARGE' | translate }}</option></select></label>
+            <label class="xp-row">{{ 'XP_SETTINGS.TEXT_SIZE' | translate }}<select name="labelSize" [(ngModel)]="draft.labelSize" (ngModelChange)="changed()"><option *ngFor="let size of [10,11,13]" [ngValue]="size">{{ size }} px</option></select></label>
+          </fieldset>
+        </div>
+        <div *ngSwitchCase="'desktop'">
+          <fieldset><legend>{{ 'XP_SETTINGS.VISIBLE_ICONS' | translate }}</legend>
+            <div class="xp-icon-list"><label *ngFor="let icon of icons" class="xp-check"><input type="checkbox" [checked]="!draft.hiddenIcons.includes(icon[0])" (change)="toggleIcon(icon[0],$any($event.target).checked)" />{{ icon[1] | translate }}</label></div>
+          </fieldset>
+          <button type="button" class="xp-reset-positions" (click)="draft.positions={}; changed()"><mat-icon>grid_view</mat-icon>{{ 'XP_SETTINGS.RESET_POSITIONS' | translate }}</button>
+        </div>
+      </ng-container>
+    </main>
+    <p *ngIf="error" class="xp-save-error" role="alert">{{ 'XP_SETTINGS.SAVE_ERROR' | translate }}</p>
+    <footer><button type="button" class="xp-defaults" (click)="reset()" [disabled]="uploading" [title]="'XP_SETTINGS.DEFAULTS' | translate" [attr.aria-label]="'XP_SETTINGS.DEFAULTS' | translate"><mat-icon>settings_backup_restore</mat-icon></button><button type="button" (click)="apply(true)" [disabled]="uploading">{{ 'XP_SETTINGS.OK' | translate }}</button><button type="button" (click)="cancelled.emit()">{{ 'COMMON.CANCEL' | translate }}</button><button type="button" (click)="apply(false)" [disabled]="uploading">{{ 'XP_SETTINGS.APPLY' | translate }}</button></footer>
+  </section>
+</div>

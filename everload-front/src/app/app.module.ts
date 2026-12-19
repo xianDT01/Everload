@@ -30,6 +30,7 @@ import { OfflineBannerComponent } from './components/offline-banner/offline-bann
 import { NowPlayingPanelComponent } from './components/now-playing-panel/now-playing-panel.component';
 import { WinampVisualizerComponent } from './components/now-playing-panel/winamp-visualizer.component';
 import { XpMessengerDirectoryComponent } from './components/now-playing-panel/xp-messenger-directory.component';
+import { XpControlPanelHostComponent } from './components/now-playing-panel/xp-control-panel-host.component';
 import { ChatModule } from './components/chat/chat.module';
 // Interceptors
 import { AuthInterceptor } from './interceptors/auth.interceptor';
@@ -76,6 +77,7 @@ export function initRuntimeConfig(apiBase: ApiBaseService): () => Promise<void> 
   ],
   imports: [
     BrowserModule,
+    XpControlPanelHostComponent,
     WinampVisualizerComponent,
     AppRoutingModule,
     FormsModule,
