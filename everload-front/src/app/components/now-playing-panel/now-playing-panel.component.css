@@ -3772,7 +3772,9 @@
   cursor: pointer;
 }
 .wa-eq-presets-btn:hover { color: #ccc; }
-.wa-eq-presets { max-width: 82px; height: 15px; border: 1px solid #5a5a5a; background: #242424; color: #aaa; font-size: 7px; padding: 0 2px; }
+.wa-eq-presets { flex: 0 0 auto; width: 108px; max-width: 108px; height: 15px; border: 1px solid #5a5a5a; background: #242424; color: #e0e4ec; font-size: 9px; padding: 0 2px; }
+/* Native popup options do not consistently inherit the player's transform scale. */
+.wa-eq-presets option { font: 14px/1.4 Arial, sans-serif; background: #242424; color: #f0f2f5; }
 
 .wa-eq-body {
   margin: 0;

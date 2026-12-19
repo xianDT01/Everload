@@ -47,7 +47,8 @@
 .wa-shell.wa-classic .wa-eq-titlebar { height: 13px; margin-bottom: 19px; }
 .wa-shell.wa-classic .wa-eq-header-btns { position: absolute; top: 15px; left: 8px; right: 8px; height: 12px; gap: 2px; }
 .wa-shell.wa-classic .wa-eq-hbtn { height: 11px; padding: 0 3px; font: bold 6px/9px Arial, sans-serif; letter-spacing: 0; }
-.wa-shell.wa-classic .wa-eq-presets { margin-left: auto; width: 57px; height: 11px; padding: 0 1px; font: 6px/9px Arial, sans-serif; }
+.wa-shell.wa-classic .wa-eq-presets { margin-left: auto; width: 96px; max-width: 96px; height: 12px; padding: 0 1px; font: 8px/10px Arial, sans-serif; }
+.wa-shell.wa-classic .wa-eq-presets option { background: #e0e5e6; color: #1c2837; }
 .wa-shell.wa-classic .wa-preset-menu summary { width: 12px; height: 11px; }
 .wa-shell.wa-classic .wa-preset-menu summary .mat-icon { width: 10px; height: 10px; font-size: 10px; line-height: 10px; }
 .wa-shell.wa-classic .wa-eq-body { position: relative; display: flex; height: 77px; min-height: 0; gap: 3px; padding: 3px 8px 1px; align-items: flex-end; background: none; }
