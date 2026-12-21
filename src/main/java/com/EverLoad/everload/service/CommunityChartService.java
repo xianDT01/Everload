@@ -43,11 +43,10 @@ public class CommunityChartService {
             });
             if (!files.computeIfAbsent(List.of(pathId, path), key -> readable.test(path))) continue;
             Entry entry = new Entry(text(row[2]), text(row[3]), text(row[4]), path, pathId);
-            long listener = ((Number) row[0]).longValue();
-            int plays = (int) Math.min(3, ((Number) row[6]).longValue());
-            add(tracks, List.of(pathId, path), entry, listener, plays);
-            if (!entry.artist().isBlank()) add(artists, List.of(entry.artist().toLowerCase(Locale.ROOT)), entry, listener, plays);
-            if (!entry.album().isBlank()) add(albums, List.of(entry.artist().toLowerCase(Locale.ROOT), entry.album().toLowerCase(Locale.ROOT)), entry, listener, plays);
+            long plays = ((Number) row[6]).longValue();
+            add(tracks, List.of(pathId, path), entry, plays);
+            if (!entry.artist().isBlank()) add(artists, List.of(entry.artist().toLowerCase(Locale.ROOT)), entry, plays);
+            if (!entry.album().isBlank()) add(albums, List.of(entry.artist().toLowerCase(Locale.ROOT), entry.album().toLowerCase(Locale.ROOT)), entry, plays);
         }
         List<Entry> sharedTracks = ranked(tracks);
         return new CommunityChartDto(period, Instant.now(), sharedTracks,
@@ -65,15 +64,15 @@ public class CommunityChartService {
 
     private static String text(Object value) { return value == null ? "" : value.toString().trim(); }
 
-    private static void add(Map<List<Object>, Group> groups, List<Object> key, Entry entry, long listener, int plays) {
+    private static void add(Map<List<Object>, Group> groups, List<Object> key, Entry entry, long plays) {
         Group group = groups.computeIfAbsent(key, ignored -> new Group(entry));
-        group.listeners.merge(listener, plays, (a, b) -> Math.min(3, a + b));
+        group.plays += plays;
     }
 
     private static List<Entry> ranked(Map<List<Object>, Group> groups) {
         // Listener identities and exact counts never leave this service.
-        return groups.values().stream().filter(g -> g.listeners.size() >= 3)
-                .sorted(Comparator.comparingInt(Group::score).reversed()
+        return groups.values().stream()
+                .sorted(Comparator.comparingLong(Group::score).reversed()
                         .thenComparing(g -> g.entry.artist()).thenComparing(g -> g.entry.album())
                         .thenComparing(g -> g.entry.title()).thenComparing(g -> g.entry.trackPath())
                         .thenComparing(g -> g.entry.nasPathId()))
@@ -82,8 +81,8 @@ public class CommunityChartService {
 
     private static class Group {
         private final Entry entry;
-        private final Map<Long, Integer> listeners = new HashMap<>();
+        private long plays;
         private Group(Entry entry) { this.entry = entry; }
-        private int score() { return listeners.values().stream().mapToInt(Integer::intValue).sum(); }
+        private long score() { return plays; }
     }
 }

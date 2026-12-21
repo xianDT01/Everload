@@ -14,6 +14,9 @@ describe('Modern Discover', () => {
     music = {getCommunityChart:jasmine.createSpy().and.returnValue(of({tracks:[entry],artists:[entry],albums:[entry],updatedAt:new Date().toISOString()})),
       getRegionalDiscovery:jasmine.createSpy().and.callFake((country:string)=>of({country,updatedAt:new Date().toISOString(),shelves:[]})),
       setQueue:jasmine.createSpy(),getArtistTracks:()=>of([{...entry,path:'song.mp3'}])};
+    music.BASE = 'https://everload.example';
+    music.getArtistProfiles = jasmine.createSpy().and.returnValue(of([]));
+    music.getCoverUrlWithCache = jasmine.createSpy().and.returnValue('/public-cover');
     router = {navigate:jasmine.createSpy()};
     component = new ModernDiscoverComponent(music,router,{queryParamMap:params} as any,
       {instant:(s:string)=>s,currentLang:'es'} as any,{selectPath:jasmine.createSpy(),selectArtist:jasmine.createSpy()} as any);
@@ -58,5 +61,27 @@ describe('Modern Discover', () => {
     params.next(convertToParamMap({tab:'world'}));
     expect(music.getRegionalDiscovery).toHaveBeenCalledOnceWith('MX');
     expect(component.entryKey(0,{...entry,trackPath:''})).not.toBe(component.entryKey(1,{...entry,trackPath:'',artist:'Other'}));
+  });
+  it('uses the saved artist photo even without a publicly shared song', () => {
+    music.getArtistProfiles.and.returnValue(of([{name:'Artist',aliases:'Alias',imageUrl:'/api/artists/image/saved.jpg'}]));
+    component.ngOnInit();
+    expect(component.artistCover({...entry,trackPath:''})).toBe('https://everload.example/api/artists/image/saved.jpg');
+    expect(component.artistCover({...entry,artist:' ALIAS ',trackPath:''})).toBe('https://everload.example/api/artists/image/saved.jpg');
+    expect(music.getCoverUrlWithCache).not.toHaveBeenCalled();
+  });
+  it('keeps community results when profiles fail and falls back when a saved photo fails', () => {
+    music.getArtistProfiles.and.returnValue(throwError(()=>new Error('Unavailable')));
+    component.ngOnInit();
+    expect(component.community?.tracks.length).toBe(1);
+    expect(component.artistCover(entry)).toBe('/public-cover');
+    music.getArtistProfiles.and.returnValue(of([{name:'Artist',aliases:'',imageUrl:'https://images.example/photo.jpg'}]));
+    component.loadCommunity();
+    expect(component.artistCover(entry)).toBe('https://images.example/photo.jpg');
+    const image=document.createElement('img');
+    component.artistImageFailed(entry,{target:image} as unknown as Event);
+    expect(component.artistCover(entry)).toBe('/public-cover');
+    expect(image.hidden).toBeFalse();
+    component.artistImageFailed(entry,{target:image} as unknown as Event);
+    expect(image.hidden).toBeTrue();
   });
 });

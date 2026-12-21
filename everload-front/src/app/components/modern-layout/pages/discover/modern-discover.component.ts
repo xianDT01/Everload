@@ -22,6 +22,9 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
   private communitySub?: Subscription;
   private worldSub?: Subscription;
   private routeSub?: Subscription;
+  private profilesSub?: Subscription;
+  private artistPhotos = new Map<string, string>();
+  private failedArtistPhotos = new Set<string>();
   private regionalCache = new Map<string, RegionalDiscovery>();
 
   constructor(public music: MusicService, private router: Router, private route: ActivatedRoute,
@@ -36,7 +39,7 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void { this.communitySub?.unsubscribe(); this.worldSub?.unsubscribe(); this.routeSub?.unsubscribe(); this.actionSub?.unsubscribe(); }
+  ngOnDestroy(): void { this.communitySub?.unsubscribe(); this.worldSub?.unsubscribe(); this.routeSub?.unsubscribe(); this.actionSub?.unsubscribe(); this.profilesSub?.unsubscribe(); }
 
   selectTab(tab: 'community' | 'world'): void {
     this.router.navigate([], {relativeTo:this.route,queryParams:{tab:tab === 'world' ? 'world' : null},queryParamsHandling:'merge'});
@@ -50,7 +53,7 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
   loadCommunity(): void {
     this.communitySub?.unsubscribe(); this.loadingCommunity = true; this.communityError = false; this.community = undefined;
     this.communitySub = this.music.getCommunityChart(this.period).subscribe({
-      next: result => { this.community = result; this.loadingCommunity = false; },
+      next: result => { this.community = result; this.loadingCommunity = false; this.loadArtistPhotos(); },
       error: () => { this.communityError = true; this.loadingCommunity = false; }
     });
   }
@@ -89,6 +92,39 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
   }
 
   cover(entry: CommunityChartEntry): string { return entry.trackPath ? this.music.getCoverUrlWithCache(entry.nasPathId,entry.trackPath,'nas') : ''; }
+
+  private artistKey(value: string): string {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  }
+
+  private loadArtistPhotos(): void {
+    this.profilesSub?.unsubscribe();
+    if (!this.community?.artists.length) return;
+    this.profilesSub = this.music.getArtistProfiles().subscribe({
+      next: profiles => {
+        this.artistPhotos.clear();
+        for (const profile of profiles) {
+          if (!profile.imageUrl) continue;
+          const url = profile.imageUrl.startsWith('http') ? profile.imageUrl : `${this.music.BASE}${profile.imageUrl}`;
+          for (const name of [profile.name,...(profile.aliases || '').split(/[\n,]+/)]) {
+            const key = this.artistKey(name);
+            if (key) this.artistPhotos.set(key,url);
+          }
+        }
+      }, error: () => { /* Keep the chart and its public cover fallback available. */ }
+    });
+  }
+
+  artistCover(entry: CommunityChartEntry): string {
+    const photo = this.artistPhotos.get(this.artistKey(entry.artist));
+    return photo && !this.failedArtistPhotos.has(photo) ? photo : this.cover(entry);
+  }
+
+  artistImageFailed(entry: CommunityChartEntry, event: Event): void {
+    const photo = this.artistPhotos.get(this.artistKey(entry.artist));
+    if (photo && !this.failedArtistPhotos.has(photo)) this.failedArtistPhotos.add(photo);
+    else (event.target as HTMLImageElement).hidden = true;
+  }
 
   private track(entry: CommunityChartEntry): MusicMetadataDto {
     return {name:entry.title,path:entry.trackPath,title:entry.title,artist:entry.artist,album:entry.album,nasPathId:entry.nasPathId,

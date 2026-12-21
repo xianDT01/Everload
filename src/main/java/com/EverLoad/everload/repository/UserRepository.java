@@ -13,6 +13,7 @@ import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByRole(com.everload.everload.model.Role role);
+    long countByRoleAndStatus(com.everload.everload.model.Role role, UserStatus status);
     Optional<User> findByUsername(String username);
     Optional<User> findByEmail(String email);
     boolean existsByEmailIgnoreCase(String email);

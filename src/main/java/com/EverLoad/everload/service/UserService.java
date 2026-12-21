@@ -5,6 +5,7 @@ import com.everload.everload.dto.UserDto;
 import com.everload.everload.model.User;
 import com.everload.everload.model.UserStatus;
 import com.everload.everload.repository.UserRepository;
+import com.everload.everload.repository.UserDeletionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PresenceService presenceService;
+    private final UserDeletionRepository userDeletionRepository;
 
     public List<UserDto> getPendingUsers() {
         return userRepository.findByStatus(UserStatus.PENDING)
@@ -64,10 +66,13 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new IllegalArgumentException(USER_NOT_FOUND);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(USER_NOT_FOUND));
+        if (user.getRole() == com.everload.everload.model.Role.ADMIN && user.getStatus() == UserStatus.ACTIVE
+                && userRepository.countByRoleAndStatus(com.everload.everload.model.Role.ADMIN, UserStatus.ACTIVE) < 2) {
+            throw new IllegalArgumentException("No se puede eliminar al ultimo administrador activo");
         }
-        // Usamos JPQL directo para evitar problemas de caché JPA de primer nivel
+        userDeletionRepository.deleteDependencies(id);
         userRepository.hardDeleteById(id);
     }
 

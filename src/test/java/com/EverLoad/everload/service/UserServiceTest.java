@@ -6,6 +6,7 @@ import com.everload.everload.model.Role;
 import com.everload.everload.model.User;
 import com.everload.everload.model.UserStatus;
 import com.everload.everload.repository.UserRepository;
+import com.everload.everload.repository.UserDeletionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,12 +27,14 @@ class UserServiceTest {
     private UserRepository repository;
     private PresenceService presenceService;
     private UserService service;
+    private UserDeletionRepository deletion;
 
     @BeforeEach
     void setUp() {
         repository = mock(UserRepository.class);
         presenceService = mock(PresenceService.class);
-        service = new UserService(repository, presenceService);
+        deletion = mock(UserDeletionRepository.class);
+        service = new UserService(repository, presenceService, deletion);
     }
 
     @Test
@@ -77,6 +80,9 @@ class UserServiceTest {
 
         assertEquals("xian", service.getUsernameById(1L));
         service.deleteUser(1L);
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(deletion, repository);
+        order.verify(deletion).deleteDependencies(1L);
+        order.verify(repository).hardDeleteById(1L);
         verify(repository).hardDeleteById(1L);
 
         when(repository.findById(2L)).thenReturn(Optional.empty());
@@ -93,5 +99,15 @@ class UserServiceTest {
                 .role(Role.BASIC_USER)
                 .status(status)
                 .build();
+    }
+
+    @Test
+    void refusesToDeleteTheLastActiveAdministratorBeforeCleaningAnyData() {
+        User admin = user(5L, UserStatus.ACTIVE); admin.setRole(Role.ADMIN);
+        when(repository.findById(5L)).thenReturn(Optional.of(admin));
+        when(repository.countByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE)).thenReturn(1L);
+        assertThrows(IllegalArgumentException.class, () -> service.deleteUser(5L));
+        org.mockito.Mockito.verifyNoInteractions(deletion);
+        verify(repository, org.mockito.Mockito.never()).hardDeleteById(5L);
     }
 }

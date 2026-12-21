@@ -10,11 +10,13 @@ playback history. It does not include browser-local YouTube Music history.
 Only currently available files are eligible. NAS access is required for results;
 basic accounts receive empty lists.
 
-Each released song, artist or album requires at least three distinct listeners.
-Each listener contributes at most three plays to each group in the selected
-period. Exact counts and listener identities are never returned. Artist and
-album artwork only references an already released song, avoiding disclosure
-of a private representative track. This is aggregate discovery, not a formal
+Songs, artists and albums rank by total completed plays in the selected period,
+including activity from a single listener. There is no minimum listener count
+or per-listener contribution cap. Exact counts and listener identities are never
+returned. Artist and album artwork references an available ranked song.
+Artist cards give priority to saved artist
+profile photos (including aliases), even without a published song; they do not
+start new external image searches. This is aggregate discovery, not a formal
 statistical anonymity guarantee. Historical results cover retained history.
 
 ## World
@@ -31,8 +33,8 @@ keeps the previous in-session result and timestamp, with an error notice.
 
 ## Verification
 
-Focused backend tests cover aggregation, listener thresholds, contribution caps,
-private artwork, unavailable files, authorization decisions, repository grouping,
+Focused backend tests cover aggregation, single-listener results, play-based ranking,
+artwork, unavailable files, authorization decisions, repository grouping,
 regional request payloads and country-specific caching. Modern frontend tests
 cover navigation, cancellation, periods, playback and country restoration.
 Browser checks exercise normal login, real NAS audio, album playback, queue,

@@ -34,7 +34,7 @@
         <section class="top-artists"><h3>{{ 'DISCOVER.TOP_ARTISTS' | translate }}</h3>
           <div class="artist-grid" appModernReveal>
             <button type="button" class="artist-item" *ngFor="let artist of community.artists.slice(0,6); trackBy:entryKey" (click)="openArtist(artist)">
-              <span class="cover artist-cover"><mat-icon aria-hidden="true">person</mat-icon><img *ngIf="cover(artist)" [src]="cover(artist)" alt="" loading="lazy" (error)="$any($event.target).hidden=true" /></span><strong>{{ artist.artist }}</strong>
+              <span class="cover artist-cover"><mat-icon aria-hidden="true">person</mat-icon><img *ngIf="artistCover(artist)" [src]="artistCover(artist)" alt="" loading="lazy" (load)="$any($event.target).hidden=false" (error)="artistImageFailed(artist,$event)" /></span><strong>{{ artist.artist }}</strong>
             </button>
           </div><p class="empty" *ngIf="!community.artists.length">{{ 'DISCOVER.NO_SHARED_ARTISTS' | translate }}</p>
         </section>

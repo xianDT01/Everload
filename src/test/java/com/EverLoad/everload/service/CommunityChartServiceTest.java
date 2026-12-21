@@ -29,18 +29,18 @@ class CommunityChartServiceTest {
         return new Object[]{listener,path,path,artist,album,1L,plays};
     }
 
-    @Test void hidesSingleListenerSelectionsAndNeverSerializesIdentitiesOrCounts() throws Exception {
+    @Test void includesSingleListenerSelectionsAndNeverSerializesIdentitiesOrCounts() throws Exception {
         when(history.findDiscoveryListening(any())).thenReturn(List.<Object[]>of(
                 row(1,"shared.mp3","Band","Album",3), row(2,"shared.mp3","Band","Album",3),
                 row(3,"shared.mp3","Band","Album",3), row(99,"private.mp3","Private band","Private album",100)));
         var result = service.charts("week",true);
-        assertEquals(1,result.tracks().size()); assertEquals("shared.mp3",result.tracks().get(0).trackPath());
-        assertEquals(1,result.artists().size()); assertEquals(1,result.albums().size());
+        assertEquals(2,result.tracks().size()); assertEquals("private.mp3",result.tracks().get(0).trackPath());
+        assertEquals(2,result.artists().size()); assertEquals(2,result.albums().size());
         String json = new ObjectMapper().findAndRegisterModules().writeValueAsString(result);
-        assertFalse(json.contains("listener")); assertFalse(json.contains("playCount")); assertFalse(json.contains("Private"));
+        assertFalse(json.contains("listener")); assertFalse(json.contains("playCount"));
     }
 
-    @Test void capsOneListenersInfluenceAndExcludesUnavailableFiles() {
+    @Test void ranksByTotalPlaysAndExcludesUnavailableFiles() {
         List<Object[]> rows = new ArrayList<>();
         rows.add(row(1,"A.mp3","A","A",10000)); rows.add(row(2,"A.mp3","A","A",1)); rows.add(row(3,"A.mp3","A","A",1));
         for (long user=1; user<=3; user++) rows.add(row(user,"B.mp3","B","B",3));
@@ -48,7 +48,7 @@ class CommunityChartServiceTest {
         when(history.findDiscoveryListening(any())).thenReturn(rows);
         when(nas.trackAvailability(1L)).thenReturn(path -> !path.equals("gone.mp3"));
         var result = service.charts("month",true);
-        assertEquals(List.of("B.mp3","A.mp3"),result.tracks().stream().map(t -> t.trackPath()).toList());
+        assertEquals(List.of("A.mp3","B.mp3"),result.tracks().stream().map(t -> t.trackPath()).toList());
         verify(nas,times(1)).trackAvailability(1L);
     }
 
@@ -58,13 +58,13 @@ class CommunityChartServiceTest {
         assertThrows(ResponseStatusException.class, () -> service.charts("today",true));
     }
 
-    @Test void combinesArtistListenersAcrossSongsWithoutPublishingPrivateTracks() {
+    @Test void combinesArtistPlaysAcrossSongsAndIncludesAvailableArtwork() {
         when(history.findDiscoveryListening(any())).thenReturn(List.<Object[]>of(
                 row(1,"a.mp3","Band","Album",1),row(2,"b.mp3","Band","Album",1),row(3,"c.mp3","Band","Album",1)));
         var result = service.charts("week",true);
-        assertTrue(result.tracks().isEmpty());
+        assertEquals(3,result.tracks().size());
         assertEquals(1,result.artists().size()); assertEquals(1,result.albums().size());
-        assertTrue(result.artists().get(0).trackPath().isEmpty());
-        assertTrue(result.albums().get(0).trackPath().isEmpty());
+        assertEquals("a.mp3",result.artists().get(0).trackPath());
+        assertEquals("a.mp3",result.albums().get(0).trackPath());
     }
 }
