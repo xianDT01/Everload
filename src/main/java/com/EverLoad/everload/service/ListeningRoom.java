@@ -23,6 +23,7 @@ final class ListeningRoom {
     static final int MAX_GUESTS = 40;
     /** Songs that one phone may have waiting at the same time. */
     static final int GUEST_SONGS = 3;
+    private static final int MAX_OFFERED = 100;
     static final long NOTICE_MS = 10 * 60_000;
     private static final long APPOINTMENT_MS = 3_600_000;
     /** People coming back after this long start a new evening. */
@@ -49,7 +50,8 @@ final class ListeningRoom {
         final String name;
         long lastSeen;
         long lastSearch;
-        Map<String, Track> found = Map.of();
+        /** Results of the last searches. */
+        final Map<String, Track> found = new LinkedHashMap<>();
         Guest(String name, long now) { this.name = name; lastSeen = now; }
     }
 
@@ -547,7 +549,11 @@ final class ListeningRoom {
     }
 
     /** A phone can only add what the server itself offered it. */
-    void offer(String token, Map<String, Track> found) { guest(token).found = found; }
+    void offer(String token, Map<String, Track> found) {
+        Map<String, Track> offered = guest(token).found;
+        offered.putAll(found);
+        while (offered.size() > MAX_OFFERED) offered.remove(offered.keySet().iterator().next());
+    }
 
     void addAsGuest(String token, String itemId, String offered) {
         Guest guest = guest(token);
