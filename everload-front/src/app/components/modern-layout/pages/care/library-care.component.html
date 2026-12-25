@@ -1,0 +1,58 @@
+<div class="lc">
+  <header>
+    <a routerLink="/modern/library"><mat-icon>arrow_back</mat-icon>{{ 'MUSIC.MODERN_SIDEBAR_LIBRARY' | translate }}</a>
+    <h1>{{ 'CARE.TITLE' | translate }}</h1>
+    <p>{{ 'CARE.HINT' | translate: { name: name } }}</p>
+  </header>
+
+  <p class="lc-wait" role="status" *ngIf="!report && !failed">{{ 'CARE.CHECKING' | translate }}</p>
+  <p class="lc-wait" role="alert" *ngIf="failed">{{ 'CARE.FAILED' | translate }} <button type="button" (click)="check()">{{ 'CARE.RETRY' | translate }}</button></p>
+
+  <ng-container *ngIf="report as found">
+    <nav role="tablist">
+      <button type="button" role="tab" [class.on]="section === 'DUPLICATES'" [attr.aria-selected]="section === 'DUPLICATES'" (click)="section = 'DUPLICATES'">{{ 'CARE.DUPLICATES' | translate }}<b>{{ groups.length }}</b></button>
+      <button type="button" role="tab" [class.on]="section === 'UNTAGGED'" [attr.aria-selected]="section === 'UNTAGGED'" (click)="section = 'UNTAGGED'">{{ 'CARE.UNTAGGED' | translate }}<b>{{ found.totalUntagged }}</b></button>
+      <button type="button" role="tab" [class.on]="section === 'NO_COVER'" [attr.aria-selected]="section === 'NO_COVER'" (click)="section = 'NO_COVER'">{{ 'CARE.NO_COVER' | translate }}<b>{{ found.totalWithoutCover }}</b></button>
+      <span>{{ 'CARE.SUMMARY' | translate: { songs: (found.songs | number) } }}</span>
+      <button type="button" class="again" (click)="check()" [title]="'CARE.RETRY' | translate" [attr.aria-label]="'CARE.RETRY' | translate"><mat-icon>refresh</mat-icon></button>
+    </nav>
+
+    <ng-container *ngIf="section === 'DUPLICATES'; else songs">
+      <div class="lc-intro" *ngIf="groups.length"><p>{{ 'CARE.DUP_HINT' | translate }}</p>
+        <button type="button" class="main" *ngIf="groups.length > 1" (click)="asking = groups">{{ 'CARE.CLEAN_ALL' | translate }} · {{ weight(groups) }}</button></div>
+      <section class="lc-group" *ngFor="let group of groups; let i = index; trackBy: byGroup">
+        <h2>{{ label(group.copies[0]) }}<small>{{ group.copies[0].artist }}</small></h2>
+        <label *ngFor="let song of group.copies" [class.keep]="group.keep === song.path">
+          <input type="radio" [name]="'copy' + i" [value]="song.path" [checked]="group.keep === song.path" (change)="group.keep = song.path" [attr.aria-label]="('CARE.KEEP' | translate) + ': ' + song.path" />
+          <span><strong>{{ song.path.slice(song.path.lastIndexOf('/') + 1) }}</strong><small>{{ folder(song) }}</small></span>
+          <em>{{ song.format | uppercase }} · {{ size(song.size) }} · {{ time(song.duration) }}</em>
+          <button type="button" class="icon" (click)="play(song)" [title]="'MUSIC.MODERN_PLAY' | translate" [attr.aria-label]="'MUSIC.MODERN_PLAY' | translate"><mat-icon>play_arrow</mat-icon></button>
+        </label>
+        <footer><button type="button" (click)="asking = [group]">{{ 'CARE.CLEAN' | translate }}</button></footer>
+      </section>
+      <p class="lc-wait" *ngIf="!groups.length">✨ {{ 'CARE.CLEAR' | translate }}</p>
+    </ng-container>
+
+    <ng-template #songs>
+      <div class="lc-intro" *ngIf="list.length"><p>{{ (section === 'UNTAGGED' ? 'CARE.IDENTIFY_HINT' : 'CARE.COVER_HINT') | translate }}</p></div>
+      <ul class="lc-list" *ngIf="list.length">
+        <li *ngFor="let song of list">
+          <button type="button" class="icon" (click)="play(song)" [title]="'MUSIC.MODERN_PLAY' | translate" [attr.aria-label]="'MUSIC.MODERN_PLAY' | translate"><mat-icon>play_arrow</mat-icon></button>
+          <span><strong>{{ label(song) }}</strong><small>{{ song.artist || folder(song) }}</small></span>
+          <button type="button" (click)="identify(song)" [disabled]="identifying.has(song.path)">{{ (identifying.has(song.path) ? 'COMMON.LOADING' : 'CARE.IDENTIFY') | translate }}</button>
+        </li>
+      </ul>
+      <p class="lc-more" *ngIf="total > list.length && list.length">{{ 'CARE.MORE' | translate: { shown: list.length, count: total } }}</p>
+      <p class="lc-wait" *ngIf="!list.length">✨ {{ 'CARE.CLEAR' | translate }}</p>
+    </ng-template>
+  </ng-container>
+</div>
+
+<div class="lc-veil" *ngIf="asking as groups" (click)="cancel()">
+  <section role="alertdialog" aria-modal="true" aria-labelledby="lc-ask" (click)="$event.stopPropagation()">
+    <h2 id="lc-ask">{{ 'CARE.ASK' | translate: { count: files(groups), size: weight(groups) } }}</h2>
+    <p>{{ 'CARE.ASK_HINT' | translate }}</p>
+    <progress *ngIf="working" [max]="groups.length" [value]="done"></progress>
+    <footer><button type="button" (click)="cancel()" [disabled]="working">{{ 'COMMON.CANCEL' | translate }}</button><button type="button" class="main" (click)="clean()" [disabled]="working">{{ 'CARE.CLEAN' | translate }}</button></footer>
+  </section>
+</div>

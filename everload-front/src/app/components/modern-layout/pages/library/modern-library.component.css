@@ -440,3 +440,6 @@
 }
 @media (max-width: 640px) { .ml-as-grid .ml-track-header :is(.ml-col-artist, .ml-col-dur) { display: flex; } }
 @media (max-width: 900px) { .ml-as-grid .ml-track-header .ml-col-album { display: flex; } }
+
+.ml-care { padding: 0 12px; box-sizing: border-box; text-decoration: none; }
+.ml-care svg { width: 18px; height: 18px; }

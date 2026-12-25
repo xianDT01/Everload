@@ -10,6 +10,7 @@
         </span>
       </div>
       <div class="ml-header-actions">
+        <a class="ml-action-secondary ml-care" *ngIf="canEdit" routerLink="/modern/library/care" [title]="'CARE.TITLE' | translate" [attr.aria-label]="'CARE.TITLE' | translate"><svg viewBox="0 0 24 24"><path d="m13 2 1.6 4.4L19 8l-4.4 1.6L13 14l-1.6-4.4L7 8l4.4-1.6L13 2ZM6 13l1.1 2.9L10 17l-2.9 1.1L6 21l-1.1-2.9L2 17l2.9-1.1L6 13Z"/></svg></a>
         <button class="ml-action-secondary" type="button" (click)="shuffle()" [disabled]="!tracks.length">
           <svg viewBox="0 0 24 24"><path d="M16 3h5v5l-1.8-1.8-4.6 4.6-1.4-1.4 4.6-4.6L16 3Zm-11.3.3 14 14 1.4 1.4-1.4 1.4-14-14L3.3 6.1l-1.4-1.4 1.4-1.4ZM3 16l1.8 1.8 4.6-4.6 1.4 1.4-4.6 4.6L8 21H3v-5Z"/></svg>
           {{ 'MUSIC.MODERN_SHUFFLE' | translate }}
