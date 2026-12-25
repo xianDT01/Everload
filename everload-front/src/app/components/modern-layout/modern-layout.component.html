@@ -23,4 +23,5 @@
   <app-modern-bottombar class="ml-bottombar"></app-modern-bottombar>
   <app-modern-fullscreen *ngIf="showFullscreen"></app-modern-fullscreen>
   <app-modern-track-menu></app-modern-track-menu>
+  <app-quick-find *ngIf="finding" (closed)="finding = false"></app-quick-find>
 </div>

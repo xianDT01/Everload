@@ -42,6 +42,7 @@ import { ModernCoverComponent } from './modern-cover.component';
 import { ModernRevealDirective } from './modern-reveal.directive';
 import { ModernDiscoverComponent } from './pages/discover/modern-discover.component';
 import { ModernRoomsComponent } from './pages/rooms/modern-rooms.component';
+import { QuickFindComponent } from './quick-find/quick-find.component';
 import { RoomBadgeComponent } from './pages/rooms/room-badge.component';
 
 const routes: Routes = [
@@ -54,6 +55,8 @@ const routes: Routes = [
       { path: 'everwave',  redirectTo: 'flow', pathMatch: 'full' },
       { path: '',          component: ModernHomeComponent },
       { path: 'library',   component: ModernLibraryComponent },
+      { path: 'library/care', loadComponent: () => import('./pages/care/library-care.component').then(m => m.LibraryCareComponent) },
+      { path: 'recap',     loadComponent: () => import('./pages/recap/modern-recap.component').then(m => m.ModernRecapComponent) },
       { path: 'albums',    component: ModernAlbumsComponent },
       { path: 'artists',   component: ModernArtistsComponent },
       { path: 'playlists', component: ModernPlaylistsComponent },
@@ -108,6 +111,7 @@ const routes: Routes = [
     ModernTrackMenuDirective,
     ModernLibraryGridComponent,
     RoomBadgeComponent,
+    QuickFindComponent,
     MatIconModule,
     CommonModule,
     FormsModule,

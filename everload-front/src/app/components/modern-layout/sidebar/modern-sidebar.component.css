@@ -257,3 +257,6 @@
   .ms-path-select { width: 100%; min-width: 0; }
   .ms-theme-list { position: fixed; left: 64px; bottom: 80px; width: 220px; max-height: 60vh; overflow: auto; z-index: 20; background: var(--ml-bg); }
 }
+
+.ms-keys { margin-left: auto; padding: 1px 6px; border: 1px solid var(--ml-border); border-radius: 6px; color: var(--ml-muted); font: inherit; font-size: 10px; }
+@media (hover: none), (max-width: 900px) { .ms-keys { display: none; } }

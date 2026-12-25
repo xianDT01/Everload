@@ -17,6 +17,8 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
   showQueue = false;
   showNowPlaying = false;
   showFullscreen = false;
+  /** The quick search of Ctrl+K. */
+  finding = false;
   private subs: Subscription[] = [];
 
   get colorScheme(): 'dark' | 'light' {
@@ -66,6 +68,8 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.finding = !this.finding; return; }
+    if (this.finding) return;
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.code === 'Space') { e.preventDefault(); this.music.mainPlayer.togglePlay(); }

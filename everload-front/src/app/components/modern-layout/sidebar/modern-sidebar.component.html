@@ -43,6 +43,7 @@
         <svg *ngSwitchCase="'settings'" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm7.43-1.8a7.2 7.2 0 0 0 .07-1.2 7.2 7.2 0 0 0-.07-1.2l2.6-2.03-2.5-4.33-3.06 1.23a7.5 7.5 0 0 0-2.07-1.2L14 2h-4l-.4 2.47a7.5 7.5 0 0 0-2.07 1.2L4.47 4.44 1.97 8.77l2.6 2.03A7.2 7.2 0 0 0 4.5 12c0 .41.03.8.07 1.2L1.97 15.23l2.5 4.33 3.06-1.23a7.5 7.5 0 0 0 2.07 1.2L10 22h4l.4-2.47a7.5 7.5 0 0 0 2.07-1.2l3.06 1.23 2.5-4.33-2.6-2.03Z"/></svg>
       </span>
       <span class="ms-label">{{ item.labelKey | translate }}</span>
+      <kbd class="ms-keys" *ngIf="item.icon === 'search' && !collapsed" [title]="'FIND.TITLE' | translate">{{ 'FIND.SHORTCUT' | translate }}</kbd>
     </a>
   </div>
 
