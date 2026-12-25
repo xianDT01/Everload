@@ -1,0 +1,20 @@
+<cdk-virtual-scroll-viewport [itemSize]="rowHeight" [minBufferPx]="rowHeight" [maxBufferPx]="rowHeight * 2">
+  <div class="row" *cdkVirtualFor="let row of rows; let r = index; trackBy: byIndex" [style.height.px]="rowHeight" [style.grid-template-columns]="'repeat(' + columns + ', minmax(0, 1fr))'">
+    <article *ngFor="let track of row; let c = index; trackBy: byPath" [class.playing]="isPlaying(track)" [mlTrackMenu]="track" [mlTrackMenuPath]="pathId">
+      <div class="art">
+        <span class="note" aria-hidden="true">♪</span>
+        <img [src]="image(track)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" loading="lazy" alt="" />
+        <button type="button" class="play" (click)="play.emit(r * columns + c)" [attr.aria-label]="('MUSIC.MODERN_PLAY' | translate) + ': ' + (track.title || track.name)">
+          <span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg></span>
+        </button>
+        <div class="more">
+          <button type="button" (click)="queued.emit(track)" [title]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate" [attr.aria-label]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate"><svg viewBox="0 0 24 24"><path d="M4 6h10v2H4V6Zm0 5h10v2H4v-2Zm0 5h7v2H4v-2Zm13-7h2v4h4v2h-4v4h-2v-4h-4v-2h4V9Z"/></svg></button>
+          <button type="button" (click)="playlist.emit({track: track, event: $event})" [title]="'MUSIC.MODERN_ADD_TO_PLAYLIST' | translate" [attr.aria-label]="'MUSIC.MODERN_ADD_TO_PLAYLIST' | translate"><svg viewBox="0 0 24 24"><path d="M4 6h11v2H4V6Zm0 4h11v2H4v-2Zm0 4h7v2H4v-2Zm13-8h2v8.18A3 3 0 1 1 17 11V6Z"/></svg></button>
+        </div>
+      </div>
+      <strong [title]="track.title || track.name">{{ track.title || track.name }}</strong>
+      <small [title]="track.artist">{{ track.artist }}</small>
+    </article>
+  </div>
+  <p *ngIf="!tracks.length">{{ 'MUSIC.MODERN_NO_RESULTS' | translate }}</p>
+</cdk-virtual-scroll-viewport>

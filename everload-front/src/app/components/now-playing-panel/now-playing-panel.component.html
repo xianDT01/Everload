@@ -61,6 +61,7 @@
           <span>{{ 'WINDOWS.WALLPAPER_SHORT' | translate }}</span>
         </button>
         <button class="np-desktop-icon" data-icon="paint" [ngStyle]="desktopIconStyle('paint')" [class.selected]="isDesktopIconSelected('paint')" (click)="runDesktopIcon('paint', $event)"><span class="np-desktop-icon-glyph paint"></span><span>Paint</span></button>
+        <button class="np-desktop-icon" data-icon="recycle" [ngStyle]="desktopIconStyle('recycle')" [class.selected]="isDesktopIconSelected('recycle')" (click)="runDesktopIcon('recycle', $event)"><span class="np-desktop-icon-glyph recycle" [class.full]="recycleCount > 0"></span><span>{{ 'WINDOWS.BIN' | translate }}</span></button>
         <button class="np-desktop-icon" data-icon="settings" [ngStyle]="desktopIconStyle('settings')" [class.selected]="isDesktopIconSelected('settings')" (click)="runDesktopIcon('settings', $event)"><mat-icon class="np-desktop-icon-glyph">settings</mat-icon><span>{{ 'XP_SETTINGS.TITLE' | translate }}</span></button>
       </div>
       <div class="np-desktop-selection" *ngIf="desktopSelection" [ngStyle]="desktopSelectionStyle()"></div>
@@ -127,6 +128,10 @@
         <button class="np-xp-item" (click)="openPaint()">
           <span class="np-start-item-icon paint"></span>
           <div><strong>Paint</strong></div>
+        </button>
+        <button class="np-xp-item" (click)="openRecycle()">
+          <span class="np-start-item-icon recycle"></span>
+          <div><strong>{{ 'WINDOWS.BIN' | translate }}</strong></div>
         </button>
         <button class="np-xp-item" (click)="openEqualizer()">
           <span class="np-start-item-icon equalizer"></span>
@@ -1160,7 +1165,7 @@
         </div>
         <button
           class="np-notepad-file"
-          *ngFor="let file of notepadFiles"
+          *ngFor="let file of notepadFiles; trackBy: byNotepadFile"
           [class.active]="file.id === activeNotepadFileId"
           (click)="selectNotepadFile(file.id)">
           <span class="np-start-item-icon notepad"></span>
@@ -1306,6 +1311,26 @@
     </ng-container>
   </div>
 
+  <!-- ═══ RECYCLE BIN ═══ -->
+  <div class="np-notepad-window" *ngIf="recycleOpen && !isFullscreen" [hidden]="recycleMinimized" data-desktop-window="recycle" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'recycle'" [class.np-win-maximized]="recycleMaximized"
+       [ngStyle]="{left: recycleWindowPosition.x + 'px', top: recycleWindowPosition.y + 'px', width: recycleWindowSize.width + 'px', height: recycleWindowSize.height + 'px', zIndex: getWindowZIndex('recycle')}">
+    <div class="np-notepad-titlebar" (mousedown)="beginWindowDrag($event, 'recycle')" (dblclick)="toggleRecycleMaximize()">
+      <div class="np-notepad-title-copy"><span class="np-task-icon recycle"></span><strong>{{ 'WINDOWS.BIN' | translate }}</strong></div>
+      <div class="np-window-titleactions" (mousedown)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
+        <button type="button" (click)="minimizeWindow('recycle')" [title]="'PLAYER.MINIMIZE' | translate" [attr.aria-label]="'PLAYER.MINIMIZE' | translate">_</button>
+        <button type="button" (click)="toggleRecycleMaximize()" [title]="(recycleMaximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate" [attr.aria-label]="(recycleMaximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate">{{ recycleMaximized ? '❐' : '□' }}</button>
+        <button type="button" class="np-explorer-close" (click)="closeRecycle()" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button>
+      </div>
+    </div>
+    <app-lazy-mount [load]="loadRecycle" [inputs]="{owner: notepadOwner, nas: canManageNas, revision: recycleRevision}" [outputs]="recycleOutputs"></app-lazy-mount>
+    <ng-container *ngIf="!recycleMaximized">
+      <span class="np-resize-handle top-left" (mousedown)="beginWindowResize($event, 'recycle', 'left', 'top')"></span>
+      <span class="np-resize-handle top-right" (mousedown)="beginWindowResize($event, 'recycle', 'right', 'top')"></span>
+      <span class="np-resize-handle bottom-left" (mousedown)="beginWindowResize($event, 'recycle', 'left', 'bottom')"></span>
+      <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, 'recycle', 'right', 'bottom')"></span>
+    </ng-container>
+  </div>
+
   <!-- ═══ CONTEXT MENU ═══ -->
   <div class="np-ctx-menu" *ngIf="ctxMenuOpen" [style.left.px]="ctxMenuX" [style.top.px]="ctxMenuY" (click)="$event.stopPropagation()">
     <button class="np-ctx-item" (click)="showDesktop()">{{ 'WINDOWS.SHOW_DESKTOP' | translate }}</button>
@@ -1415,6 +1440,9 @@
       </button>
       <button class="np-task-chip" *ngIf="paintOpen" [class.active]="activeDesktopWindow === 'paint' && !paintMinimized" [class.minimized]="paintMinimized" (click)="toggleTaskWindow('paint')" title="Paint">
         <span class="np-task-icon paint"></span><span>Paint</span>
+      </button>
+      <button class="np-task-chip" *ngIf="recycleOpen" [class.active]="activeDesktopWindow === 'recycle' && !recycleMinimized" [class.minimized]="recycleMinimized" (click)="toggleTaskWindow('recycle')" [title]="'WINDOWS.BIN' | translate">
+        <span class="np-task-icon recycle"></span><span>{{ 'WINDOWS.BIN' | translate }}</span>
       </button>
       <button class="np-task-chip np-task-player"
               [class.active]="activeDesktopWindow === 'player' && !playerMinimized"

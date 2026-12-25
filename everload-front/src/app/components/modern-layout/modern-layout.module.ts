@@ -11,6 +11,7 @@ import { ModernSidebarComponent } from './sidebar/modern-sidebar.component';
 import { ModernBottombarComponent } from './bottombar/modern-bottombar.component';
 import { ModernHomeComponent } from './pages/home/modern-home.component';
 import { ModernLibraryComponent } from './pages/library/modern-library.component';
+import { ModernLibraryGridComponent } from './pages/library/modern-library-grid.component';
 import { ModernAlbumsComponent } from './pages/albums/modern-albums.component';
 import { ModernArtistsComponent } from './pages/artists/modern-artists.component';
 import { ModernPlaylistsComponent } from './pages/playlists/modern-playlists.component';
@@ -102,6 +103,7 @@ const routes: Routes = [
     YtLabelPipe,
     ModernRevealDirective,
     ModernTrackMenuDirective,
+    ModernLibraryGridComponent,
     MatIconModule,
     CommonModule,
     FormsModule,

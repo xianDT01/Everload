@@ -206,6 +206,19 @@ describe('MusicService', () => {
       expect((service as any).peekNextTrack()).toEqual({ track: tracks[2], pathId: 3 });
     });
 
+    it('restores the repeat mode itself, not only its button', () => {
+      const saved = localStorage.getItem('ev_repeat');
+      try {
+        for (const [stored, mode] of [['one', 'one'], ['all', 'all'], ['nonsense', 'none']] as const) {
+          localStorage.setItem('ev_repeat', stored);
+          (service as any)._repeat = 'none';
+          (service as any).repeatSubj.next('none');
+          (service as any).loadPersistedState();
+          let shown = ''; service.repeat$.subscribe(value => shown = value).unsubscribe();
+          expect([service.repeat, shown]).toEqual([mode, mode]);
+        }
+      } finally { if (saved === null) localStorage.removeItem('ev_repeat'); else localStorage.setItem('ev_repeat', saved); (service as any)._repeat = 'none'; }
+    });
     it('repeats the current track on its own NAS path and wraps repeat-all queues', () => {
       const tracks: any[] = [
         { path: 'one.mp3', nasPathId: 3 },

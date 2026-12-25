@@ -50,7 +50,7 @@ export function normalizeXpSettings(value: Partial<XpDesktopSettings>): XpDeskto
   result.wallpaper = ['xp','midnight','sunset','forest'].includes(value.wallpaper || '') || value.wallpaper === 'custom' && !!result.customWallpaper ? value.wallpaper! : 'xp';
   result.hiddenIcons = Array.isArray(value.hiddenIcons) ? [...new Set(value.hiddenIcons.filter(id => typeof id === 'string' && id !== 'settings'))] : [];
   result.positions = {};
-  for (const id of ['explorer','music','manager','player','calculator','notepad','equalizer','snake','xp','messenger','youtube','browser','minesweeper','wallpaper','settings','paint']) {
+  for (const id of ['explorer','music','manager','player','calculator','notepad','equalizer','snake','xp','messenger','youtube','browser','minesweeper','wallpaper','settings','paint','recycle']) {
     const position = value.positions?.[id];
     if (Number.isFinite(position?.x) && Number.isFinite(position?.y)) result.positions[id] = {x:position!.x,y:position!.y};
   }

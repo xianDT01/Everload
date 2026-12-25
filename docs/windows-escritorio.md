@@ -8,6 +8,7 @@ El estado de cada ventana sigue en `now-playing-panel.component.ts`; lo nuevo vi
 | Avisos junto al reloj | `xp-balloon.component.ts` | con el escritorio |
 | Paint | `xp-paint.component.*`, `xp-paint-tools.ts` | al abrirlo |
 | Snake | `xp-snake.component.*`, `snake-game.ts` (reglas) | al abrirlo |
+| Papelera | `xp-recycle-bin.component.*`, `xp-recycle-notes.ts`, `NasTrashService.java` | al abrirla |
 | Skins de Winamp | `winamp-skin*.ts`, `winamp-skins.component.ts` | al usarlas |
 
 `lazy-mount.component.ts` descarga un componente la primera vez que hace falta y le pasa entradas y salidas.
@@ -48,6 +49,17 @@ Tres modos (clásico, con muros y laberinto) que comparten clasificación: 10, 1
 sube la velocidad y sale una dorada, que vale menos cuanto más se tarda. Se pausa con `Espacio`, `P` o `Esc`, y sola si
 algo se le pone delante (`snakeActive` en el panel). El récord y la puntuación que no se pudo enviar quedan en
 `everload.windows.snake.<usuario>`; se vuelve a enviar al abrir el juego.
+
+## Papelera
+
+El explorador del NAS y el Bloc de notas envían a la papelera; el explorador clásico (`nas-browser`) sigue borrando del todo.
+
+- **NAS:** se mueve a `.everload-papelera/<id>/` dentro de la misma ruta, junto a `info.json`. Bibliotecas, búsquedas,
+  carátulas y zips saltan esa carpeta. Favoritos, historial y playlists se conservan hasta el borrado definitivo, así que
+  vuelven al restaurar. La limpieza de referencias huérfanas del administrador sí los quita. Si el sitio está ocupado,
+  se restaura con un número.
+- **Notas:** quedan en este navegador, en `everload.windows.papelera.<usuario>`.
+- Nada se vacía solo: lo borrado sigue ocupando disco, y entra en las copias de seguridad, hasta vaciarla.
 
 ## Teclado
 

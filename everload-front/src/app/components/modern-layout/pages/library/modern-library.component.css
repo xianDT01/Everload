@@ -69,8 +69,18 @@
 .ml-action-primary svg,
 .ml-action-secondary svg { width: 15px; height: 15px; fill: currentColor; }
 
-/* Search */
+/* Search and view */
+.ml-tools { display: flex; align-items: center; gap: 12px; }
+.ml-views { display: flex; flex: none; padding: 3px; gap: 2px; border: 1px solid color-mix(in srgb, var(--color-white) 8%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--color-white) 5%, transparent); }
+.ml-views button { display: grid; place-items: center; width: 32px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--color-slate-400); cursor: pointer; }
+.ml-views button:hover { color: var(--color-white); }
+.ml-views button.on { background: var(--color-indigo-600, #4f46e5); color: #fff; }
+.ml-views button:focus-visible { outline: 2px solid var(--color-indigo-400); outline-offset: 1px; }
+.ml-views svg { width: 18px; height: 18px; fill: currentColor; }
+.ml-cover-size { flex: none; width: 110px; accent-color: var(--color-indigo-500, #6366f1); }
 .ml-search-wrap {
+  flex: 1;
+  min-width: 0;
   position: relative;
   display: flex;
   align-items: center;
@@ -187,6 +197,15 @@
 .ml-track-row:hover { background: color-mix(in srgb, var(--color-white) 5%, transparent); }
 .ml-track-row.playing { background: color-mix(in srgb, var(--color-indigo-500) 10%, transparent); }
 .ml-track-row.selected { background: color-mix(in srgb, var(--ml-accent) 12%, transparent); }
+
+/* Compact: more songs on screen, without covers */
+.ml-compact .ml-track-row { height: 34px; border-radius: 5px; }
+.ml-compact .ml-track-cover { display: none; }
+.ml-compact .ml-track-name { font-size: 13px; }
+.ml-compact .ml-row-btn { height: 26px; }
+/* Covers: the headings become sorting buttons in a line */
+.ml-as-grid .ml-track-header { display: flex; gap: 20px; margin-bottom: 14px; padding: 0; }
+.ml-as-grid .ml-track-header > :is(.ml-col-num, .ml-col-actions) { display: none; }
 
 /* ── Column: # ──────────────────────────────────────────────────────── */
 
@@ -396,6 +415,10 @@
 
 @media (max-width: 640px) {
   .ml-page { padding: 22px 16px 0; }
+  .ml-tools { flex-wrap: wrap; }
+  .ml-search-wrap { flex-basis: 100%; }
+  .ml-cover-size { flex: 1; }
+  .ml-views { margin-left: auto; }
   .ml-title { font-size: 26px; }
   .ml-track-header,
   .ml-track-row {
@@ -415,3 +438,5 @@
   .ml-num-play { display: flex; }
   .ml-track-row.playing .ml-num-play { display: none; }
 }
+@media (max-width: 640px) { .ml-as-grid .ml-track-header :is(.ml-col-artist, .ml-col-dur) { display: flex; } }
+@media (max-width: 900px) { .ml-as-grid .ml-track-header .ml-col-album { display: flex; } }

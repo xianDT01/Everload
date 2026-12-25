@@ -8,6 +8,7 @@ import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
 import { NotificationService } from '../../../../services/notification.service';
 import { TranslateService } from '@ngx-translate/core';
+import { COVER_MAX, COVER_MIN, LibraryMode, readLibraryView, saveLibraryView } from './modern-library-view';
 
 type SortCol = 'title' | 'artist' | 'album' | 'duration';
 
@@ -31,6 +32,15 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
   metadataError = '';
   bulkFields = { title: false, artist: false, album: false };
   bulkValues = { title: '', artist: '', album: '' };
+
+  view = readLibraryView();
+  readonly coverMin = COVER_MIN;
+  readonly coverMax = COVER_MAX;
+  readonly views: { mode: LibraryMode; name: string; path: string }[] = [
+    { mode: 'list', name: 'MUSIC.MODERN_VIEW_LIST', path: 'M4 5h4v4H4V5Zm6 1h10v2H10V6ZM4 11h4v4H4v-4Zm6 1h10v2H10v-2ZM4 17h4v4H4v-4Zm6 1h10v2H10v-2Z' },
+    { mode: 'compact', name: 'MUSIC.MODERN_VIEW_COMPACT', path: 'M4 5h16v1.6H4V5Zm0 4.1h16v1.6H4V9.1Zm0 4.2h16v1.6H4v-1.6Zm0 4.1h16V19H4v-1.6Z' },
+    { mode: 'grid', name: 'MUSIC.MODERN_VIEW_GRID', path: 'M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z' }
+  ];
 
   sortCol: SortCol | null = null;
   sortDir: 'asc' | 'desc' = 'asc';
@@ -113,6 +123,9 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => this.applyFilterSort(), 80);
   }
+
+  setView(mode: LibraryMode) { this.view.mode = mode; saveLibraryView(this.view); }
+  setCover(size: number) { this.view.cover = size; saveLibraryView(this.view); }
 
   isSelected(track: MusicMetadataDto): boolean { return this.selectedPaths.has(track.path); }
 

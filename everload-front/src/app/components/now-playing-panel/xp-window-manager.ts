@@ -19,7 +19,8 @@ export const WINDOW_FIELDS: Record<string, WindowFields> = {
   notepad: {open: 'notepadOpen', minimized: 'notepadMinimized', maximized: 'notepadMaximized', restore: 'notepadRestoreWindow'},
   equalizer: {open: 'equalizerOpen', minimized: 'equalizerMinimized', maximized: 'equalizerMaximized', restore: 'equalizerRestoreWindow'},
   snake: {open: 'snakeOpen', minimized: 'snakeMinimized', fixedSize: true},
-  paint: {open: 'paintOpen', minimized: 'paintMinimized', maximized: 'paintMaximized', restore: 'paintRestoreWindow'}
+  paint: {open: 'paintOpen', minimized: 'paintMinimized', maximized: 'paintMaximized', restore: 'paintRestoreWindow'},
+  recycle: {open: 'recycleOpen', minimized: 'recycleMinimized', maximized: 'recycleMaximized', restore: 'recycleRestoreWindow'}
 };
 
 export interface SavedWindow {

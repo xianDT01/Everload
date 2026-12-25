@@ -1394,7 +1394,10 @@ export class MusicService {
           this.queueSubj.next(q);
         }
       }
-      if (savedRepeat) this.repeatSubj.next(savedRepeat as any);
+      if (savedRepeat === 'one' || savedRepeat === 'all') {
+        this._repeat = savedRepeat;
+        this.repeatSubj.next(savedRepeat);
+      }
       if (savedShuffle) {
         this._shuffle = savedShuffle === 'true';
         this.shuffleSubj.next(this._shuffle);

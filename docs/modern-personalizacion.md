@@ -33,3 +33,7 @@ Botón **AB** de la barra: primera pulsación, inicio; segunda, final; tercera, 
 
 Botón en la cabecera del panel «Now Playing». Es una ventana siempre visible (Document Picture-in-Picture), por lo que solo aparece en Chrome, Edge u Opera de escritorio, y con HTTPS o `localhost`.
 
+## Vistas de la biblioteca
+
+Lista, compacta y carátulas, con tamaño ajustable en esta última. Se recuerda en este navegador (`modern_library_view`).
+Las carátulas son un componente aparte (`modern-library-grid.component`) que solo pinta las filas visibles.

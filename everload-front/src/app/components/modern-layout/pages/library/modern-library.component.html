@@ -21,12 +21,18 @@
       </div>
     </div>
 
+    <div class="ml-tools">
     <div class="ml-search-wrap">
       <svg class="ml-search-icon" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 0 1 5.12 10.5l4.44 4.44-1.42 1.42-4.44-4.44A6.5 6.5 0 1 1 10.5 4Zm0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg>
       <input class="ml-search" type="search"
              [placeholder]="'MUSIC.MODERN_SEARCH_PLACEHOLDER_SHORT' | translate"
              [(ngModel)]="query"
              (input)="onSearch()" />
+    </div>
+      <input class="ml-cover-size" *ngIf="view.mode === 'grid'" type="range" [min]="coverMin" [max]="coverMax" step="10" [value]="view.cover" (input)="setCover(+$any($event.target).value)" [title]="'MUSIC.MODERN_COVER_SIZE' | translate" [attr.aria-label]="'MUSIC.MODERN_COVER_SIZE' | translate" />
+      <div class="ml-views" role="group" [attr.aria-label]="'MUSIC.MODERN_VIEW' | translate">
+        <button *ngFor="let option of views" type="button" [class.on]="view.mode === option.mode" [attr.aria-pressed]="view.mode === option.mode" (click)="setView(option.mode)" [title]="option.name | translate" [attr.aria-label]="option.name | translate"><svg viewBox="0 0 24 24"><path [attr.d]="option.path"/></svg></button>
+      </div>
     </div>
     <div class="ml-bulk-bar" *ngIf="false">
       <span>{{ selectedPaths.size }} seleccionadas</span>
@@ -38,7 +44,7 @@
   <div class="ml-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
 
   <!-- ── Tabla ─────────────────────────────────────────────────────── -->
-  <div class="ml-track-list" *ngIf="!loading" [class.ml-can-edit]="canEdit">
+  <div class="ml-track-list" *ngIf="!loading" [class.ml-can-edit]="canEdit" [class.ml-compact]="view.mode === 'compact'" [class.ml-as-grid]="view.mode === 'grid'">
 
     <div class="ml-track-header">
       <span class="ml-col-num">#</span>
@@ -69,7 +75,9 @@
       <span class="ml-col-actions"></span>
     </div>
 
-    <cdk-virtual-scroll-viewport itemSize="56" class="ml-virtual-list">
+    <app-modern-library-grid *ngIf="view.mode === 'grid'" [tracks]="tracks" [pathId]="pathId" [cover]="view.cover" (play)="play($event)" (queued)="appendTrack($event)" (playlist)="openPlaylistPicker($event.track, $event.event)"></app-modern-library-grid>
+
+    <cdk-virtual-scroll-viewport *ngIf="view.mode !== 'grid'" [itemSize]="view.mode === 'compact' ? 34 : 56" class="ml-virtual-list">
       <div class="ml-track-row" [mlTrackMenu]="t" [mlTrackMenuPath]="pathId"
            *cdkVirtualFor="let t of tracks; let i = index; trackBy: trackByPath"
            [class.playing]="isPlaying(t)"
@@ -114,7 +122,7 @@
           <button class="ml-row-btn" type="button" (click)="appendTrack(t); $event.stopPropagation()" [title]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate">
             <svg viewBox="0 0 24 24"><path d="M4 6h10v2H4V6Zm0 5h10v2H4v-2Zm0 5h7v2H4v-2Zm13-7h2v4h4v2h-4v4h-2v-4h-4v-2h4V9Z"/></svg>
           </button>
-          <button class="ml-row-btn" type="button" (click)="openPlaylistPicker(t, $event)" title="Añadir a playlist">
+          <button class="ml-row-btn" type="button" (click)="openPlaylistPicker(t, $event)" [title]="'MUSIC.MODERN_ADD_TO_PLAYLIST' | translate">
             <svg viewBox="0 0 24 24"><path d="M4 6h11v2H4V6Zm0 4h11v2H4v-2Zm0 4h7v2H4v-2Zm13-8h2v8.18A3 3 0 1 1 17 11V6Z"/></svg>
           </button>
         </div>

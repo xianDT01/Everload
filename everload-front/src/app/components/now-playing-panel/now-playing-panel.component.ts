@@ -13,11 +13,12 @@ import { readWinampPresets, writeWinampPreset, WinampPreset } from './winamp-pre
 import { loadMessengerAppearance, MessengerAppearance, XpMessengerDirectoryComponent } from './xp-messenger-directory.component';
 import { XpBalloon, XpBalloonQueue, PresenceWatch } from './xp-balloon.component';
 import { XpWindowManager } from './xp-window-manager';
+import { DeletedNote, readDeletedNotes, writeDeletedNotes } from './xp-recycle-notes';
 import type { WinampSkin } from './winamp-skin';
 import { normalizeXpSettings, readXpValue, writeXpValues, XpDesktopSettings } from './xp-desktop-settings';
 
-type DesktopWindowTarget = 'player' | 'explorer' | 'manager' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | `conversation-${number}`;
-type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper' | 'settings';
+type DesktopWindowTarget = 'player' | 'explorer' | 'manager' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'recycle' | `conversation-${number}`;
+type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'recycle' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper' | 'settings';
 
 interface WindowsYoutubeDownload {
   id: string;
@@ -130,6 +131,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     wallpaper: { x: 118, y: 444 },
     settings: { x: 218, y: 24 },
     paint: { x: 118, y: 528 },
+    // Bottom right: the position is fitted to the screen.
+    recycle: { x: 99999, y: 99999 },
   };
   private readonly defaultDesktopIcons = structuredClone(this.desktopIconPositions);
   desktopSettings = normalizeXpSettings({});
@@ -227,7 +230,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private desktopWindowZOrder: Record<DesktopWindowTarget, number> = {
     player: 9502, explorer: 9501, manager: 9499, messenger: 9498, youtube: 9497,
     browser: 9496, minesweeper: 9495, calculator: 9494, notepad: 9493,
-    equalizer: 9492, snake: 9491, paint: 9490
+    equalizer: 9492, snake: 9491, paint: 9490, recycle: 9489
   };
   private readonly activateDesktopWindow = (event: Event) => this.onDesktopWindowActivate(event);
   desktopPanelPosition = { x: 0, y: 0 };
@@ -339,6 +342,22 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   readonly paintOutputs = {
     conversation: (group: ChatGroupDto) => this.openMessengerConversation(group),
     wallpaper: (image: string) => { this.customWallpaperUrl = image; this.selectedWallpaper = 'custom'; this.saveWallpaperPreference(); }
+  };
+
+  recycleOpen = false;
+  recycleMinimized = false;
+  recycleMaximized = false;
+  recycleWindowPosition = { x: 300, y: 110 };
+  recycleWindowSize = { width: 620, height: 400 };
+  recycleRestoreWindow = { position: { x: 300, y: 110 }, size: { width: 620, height: 400 } };
+  recycleCount = 0;
+  /** Tells the open bin that something else was deleted. */
+  recycleRevision = 0;
+  readonly loadRecycle = () => import('./xp-recycle-bin.component').then(file => file.XpRecycleBinComponent);
+  readonly recycleOutputs = {
+    count: (count: number) => { this.recycleCount = count; },
+    note: (note: DeletedNote) => this.restoreNote(note),
+    restored: () => { if (this.desktopExplorerOpen) this.loadExplorerItems(); }
   };
 
   /** Docking, the keyboard switcher and the layout kept between visits. */
@@ -1005,6 +1024,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'wallpaper': this.openWallpaperSettings(); break;
       case 'settings': this.openControlPanel(); break;
       case 'paint': this.openPaint(); break;
+      case 'recycle': this.openRecycle(); break;
     }
   }
 
@@ -2355,7 +2375,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       notepad: this.notepadOpen && !this.notepadMinimized,
       equalizer: this.equalizerOpen && !this.equalizerMinimized,
       snake: this.snakeOpen && !this.snakeMinimized,
-      paint: this.paintOpen && !this.paintMinimized
+      paint: this.paintOpen && !this.paintMinimized,
+      recycle: this.recycleOpen && !this.recycleMinimized
     };
     for (const conversation of this.messengerConversations || []) visible[conversation.target] = !conversation.minimized;
     return (Object.keys(visible) as DesktopWindowTarget[]).filter(target => visible[target]);
@@ -2393,6 +2414,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       if (target === 'notepad') this.notepadMaximized = false;
       if (target === 'equalizer') this.equalizerMaximized = false;
       if (target === 'paint') this.paintMaximized = false;
+      if (target === 'recycle') this.recycleMaximized = false;
       // Preserve usable minimum sizes; small viewports fall back to a cascade.
       const size = useTiles ? tileSizes[index] : this.clampWindowSize(target, target === 'messenger' ? 340 : 570, Math.min(470, height - 48));
       const x = useTiles ? (index % columns) * width / columns + 6 : 20 + (index % 8) * 28;
@@ -2419,6 +2441,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'equalizer':  return this.equalizerWindowPosition;
       case 'snake':      return this.snakeWindowPosition;
       case 'paint':      return this.paintWindowPosition;
+      case 'recycle':      return this.recycleWindowPosition;
       default:           return this.youtubeWindowPosition;
     }
   }
@@ -2438,6 +2461,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'equalizer':  return this.equalizerWindowSize;
       case 'snake':      return this.snakeWindowSize;
       case 'paint':      return this.paintWindowSize;
+      case 'recycle':      return this.recycleWindowSize;
       default:           return this.youtubeWindowSize;
     }
   }
@@ -2457,6 +2481,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'equalizer':  this.equalizerWindowPosition = pos; break;
       case 'snake':      this.snakeWindowPosition = pos; break;
       case 'paint':      this.paintWindowPosition = pos; break;
+      case 'recycle':      this.recycleWindowPosition = pos; break;
       default:           this.youtubeWindowPosition = pos;
     }
   }
@@ -2476,6 +2501,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'equalizer':  this.equalizerWindowSize = size; break;
       case 'snake':      this.snakeWindowSize = size; break;
       case 'paint':      this.paintWindowSize = size; break;
+      case 'recycle':      this.recycleWindowSize = size; break;
       default:           this.youtubeWindowSize = size;
     }
   }
@@ -2819,6 +2845,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (target === 'equalizer')  this.equalizerMinimized = true;
     if (target === 'snake')      this.snakeMinimized = true;
     if (target === 'paint')      this.paintMinimized = true;
+    if (target === 'recycle')      this.recycleMinimized = true;
     this.focusNextVisibleWindow(target);
   }
 
@@ -2915,6 +2942,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.paintMinimized = this.activeDesktopWindow === target && !this.paintMinimized;
       if (!this.paintMinimized) this.focusWindow('paint');
       else this.focusNextVisibleWindow('paint');
+      return;
+    }
+    if (target === 'recycle') {
+      if (!this.recycleOpen) { this.openRecycle(); return; }
+      this.recycleMinimized = this.activeDesktopWindow === target && !this.recycleMinimized;
+      if (!this.recycleMinimized) this.focusWindow('recycle');
+      else this.focusNextVisibleWindow('recycle');
       return;
     }
     if (!this.youtubeDownloaderOpen) {
@@ -3569,10 +3603,11 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const ok = window.confirm(this.buildExplorerDeleteMessage(items));
     if (!ok) return;
     this.explorerLoading = true;
-    forkJoin(items.map(item => this.nasService.deleteFile(this.explorerPathId!, item.path))).subscribe({
+    forkJoin(items.map(item => this.nasService.trashFile(this.explorerPathId!, item.path))).subscribe({
       next: () => {
         this.clearExplorerSelection();
         this.loadExplorerItems();
+        this.refreshRecycleCount();
       },
       error: (err) => {
         this.explorerLoading = false;
@@ -3653,6 +3688,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (this.explorerPathId == null) return;
     this.explorerLoading = true;
     this.explorerError = '';
+    // The kept listing would hide what was just deleted, renamed or moved.
+    this.musicService.invalidateBrowseCache(this.explorerPathId, this.explorerSubPath);
     this.musicService.browse(this.explorerPathId, this.explorerSubPath, 0, 250).subscribe({
       next: (result) => {
         this.explorerItems = result.items;
@@ -4093,6 +4130,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.saveNotepad();
   }
 
+  /** Saving rebuilds the files: without this, a click made at that moment would be lost. */
+  byNotepadFile(_: number, file: NotepadFile): string { return file.id; }
+
   selectNotepadFile(id: string): void {
     this.saveNotepad();
     const file = this.notepadFiles.find(item => item.id === id);
@@ -4105,6 +4145,14 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   deleteNotepadFile(file: NotepadFile, event?: MouseEvent): void {
     event?.stopPropagation();
+    this.saveNotepad();
+    const saved = this.notepadFiles.find(item => item.id === file.id);
+    if (saved?.content) {
+      const owner = this.getNotepadOwnerKey();
+      const note = { id: this.createNotepadFileId(), name: saved.name, content: saved.content, deletedAt: Date.now() };
+      if (!writeDeletedNotes(owner, [note, ...readDeletedNotes(owner)])) { alert(this.translate.instant('WINDOWS.BIN_NO_ROOM')); return; }
+      this.refreshRecycleCount();
+    }
     if (this.notepadFiles.length <= 1) {
       this.notepadText = '';
       this.notepadFileName = file.name;
@@ -4191,6 +4239,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     return `${this.notepadDiskPrefix}.${this.getNotepadOwnerKey()}.notepad`;
   }
 
+  get notepadOwner(): string { return this.getNotepadOwnerKey(); }
   private getNotepadOwnerKey(): string {
     return this.getNotepadUserName().toLowerCase().replace(/[^a-z0-9_-]+/g, '_') || 'invitado';
   }
@@ -4470,6 +4519,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.windows?.restore();
     if (this.browserOpen && !this.browserFrameUrl) this.navigateBrowser(this.browserCurrentUrl, false);
     if (this.musicManagerOpen) this.loadManagerTab(this.musicManagerTab);
+    this.refreshRecycleCount();
   }
 
   @HostListener('window:pagehide')
@@ -4488,7 +4538,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (conversation) return { icon: 'messenger', name: this.conversationName(conversation.group) };
     const names: Record<string, string> = {
       player: this.currentSkinName, explorer: 'NAS Explorer', manager: 'WINDOWS.MANAGER_TITLE', messenger: 'Messenger', youtube: 'YouTube XP', browser: 'WINDOWS.BROWSER',
-      minesweeper: 'WINDOWS.MINESWEEPER', calculator: 'WINDOWS.CALCULATOR', notepad: 'WINDOWS.NOTEPAD', equalizer: 'WINDOWS.EQUALIZER', snake: 'Snake', paint: 'Paint'
+      minesweeper: 'WINDOWS.MINESWEEPER', calculator: 'WINDOWS.CALCULATOR', notepad: 'WINDOWS.NOTEPAD', equalizer: 'WINDOWS.EQUALIZER', snake: 'Snake', paint: 'Paint', recycle: 'WINDOWS.BIN'
     };
     return { icon: target === 'explorer' ? 'folder' : target, name: names[target] };
   }
@@ -4507,6 +4557,36 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.paintWindowSize = { width: window.innerWidth, height: window.innerHeight - this.desktopTaskbarHeight };
     }
     this.paintMaximized = !this.paintMaximized;
+  }
+
+  // ── Recycle bin ───────────────────────────────────────────────────────────
+  openRecycle(): void { this.recycleOpen = true; this.recycleMinimized = false; this.focusWindow('recycle'); this.desktopStartOpen = false; }
+  closeRecycle(): void { this.recycleOpen = false; this.recycleMinimized = false; this.recycleMaximized = false; this.focusNextVisibleWindow('recycle'); }
+  toggleRecycleMaximize(): void {
+    this.focusWindow('recycle');
+    if (this.recycleMaximized) {
+      this.recycleWindowSize = this.clampWindowSize('recycle', this.recycleRestoreWindow.size.width, this.recycleRestoreWindow.size.height);
+      this.recycleWindowPosition = this.clampWindowPosition(this.recycleRestoreWindow.position.x, this.recycleRestoreWindow.position.y, this.recycleWindowSize);
+    } else {
+      this.recycleRestoreWindow = { position: { ...this.recycleWindowPosition }, size: { ...this.recycleWindowSize } };
+      this.recycleWindowPosition = { x: 0, y: 0 };
+      this.recycleWindowSize = { width: window.innerWidth, height: window.innerHeight - this.desktopTaskbarHeight };
+    }
+    this.recycleMaximized = !this.recycleMaximized;
+  }
+  private refreshRecycleCount(): void {
+    const notes = readDeletedNotes(this.getNotepadOwnerKey()).length;
+    this.recycleCount = notes;
+    this.recycleRevision++;
+    if (this.canManageNas && !this.recycleOpen) this.nasService.trashItems().subscribe({ next: files => { this.recycleCount = notes + files.length; }, error: () => {} });
+  }
+  private restoreNote(note: DeletedNote): void {
+    this.saveNotepad();
+    let name = note.name;
+    for (let number = 2; this.notepadFiles.some(file => file.name === name); number++) name = note.name.replace(/(\.[^.]*)?$/, extension => ` (${number})${extension}`);
+    this.notepadFiles = [...this.notepadFiles, { id: this.createNotepadFileId(), name, content: note.content, updatedAt: Date.now() }];
+    this.selectNotepadFile(this.notepadFiles[this.notepadFiles.length - 1].id);
+    this.saveNotepad();
   }
 
   // ── Winamp skins ──────────────────────────────────────────────────────────
@@ -4611,12 +4691,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'notepad': return this.notepadMaximized;
       case 'equalizer': return this.equalizerMaximized;
       case 'paint': return this.paintMaximized;
+      case 'recycle': return this.recycleMaximized;
       default: return false;
     }
   }
 
   canMaximizeWindow(target: DesktopWindowTarget): boolean {
-    return ['explorer', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer', 'paint'].includes(target)
+    return ['explorer', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer', 'paint', 'recycle'].includes(target)
       || this.messengerConversations.some(item => item.target === target);
   }
 
@@ -4640,6 +4721,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         case 'minesweeper': this.closeMinesweeper(); break;
         case 'snake': this.closeSnake(); break;
         case 'paint': this.closePaint(); break;
+        case 'recycle': this.closeRecycle(); break;
       }
       return;
     }
@@ -4660,6 +4742,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'notepad': this.toggleNotepadMaximize(); break;
       case 'equalizer': this.toggleEqualizerMaximize(); break;
       case 'paint': this.togglePaintMaximize(); break;
+      case 'recycle': this.toggleRecycleMaximize(); break;
     }
   }
 
@@ -4764,8 +4847,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.closeExplorerCtxMenu();
     if (!ok) return;
     this.explorerLoading = true;
-    forkJoin(items.map(item => this.nasService.deleteFile(this.explorerPathId!, item.path))).subscribe({
-      next: () => { this.clearExplorerSelection(); this.loadExplorerItems(); },
+    forkJoin(items.map(item => this.nasService.trashFile(this.explorerPathId!, item.path))).subscribe({
+      next: () => { this.clearExplorerSelection(); this.loadExplorerItems(); this.refreshRecycleCount(); },
       error: (err) => {
         this.explorerLoading = false;
         alert('Error al eliminar: ' + (err.error?.error || err.message));
@@ -4821,11 +4904,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   private buildExplorerDeleteMessage(items: MusicMetadataDto[]): string {
-    if (items.length === 1) {
-      const item = items[0];
-      return `Eliminar ${item.directory ? 'la carpeta' : 'el archivo'} "${item.name}"?`;
-    }
-    return `Eliminar ${items.length} elementos seleccionados?`;
+    return items.length === 1
+      ? this.translate.instant('WINDOWS.BIN_SEND_ONE', { name: items[0].name })
+      : this.translate.instant('WINDOWS.BIN_SEND_MANY', { count: items.length });
   }
 
   private playSound(url: string, volume = 1): void {
