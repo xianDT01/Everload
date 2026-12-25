@@ -71,25 +71,48 @@ Collection management and image conversion remain in the on-demand picker chunk.
 The initial bundle adds about 1.5 KiB for message rendering and the save action;
 its hard budget moves from 1.55 to 1.56 MiB, with the warning budget unchanged.
 
-The expression picker supports per-user collections, multi-file import (30 at a
-time), sending custom stickers and saving received stickers. Removing a sticker
-from a collection does not erase it from message history. Collections are stored
-server-side, not in localStorage. Both standard chat and XP Messenger use the same
-picker and APIs.
+Stickers live in per-user packs (`chat_sticker_packs`, ordered items in
+`chat_sticker_pack_items`); a sticker is in at most one pack per user, and stickers
+outside any pack are "loose". Users can create, rename, reorder and remove packs and
+move stickers between them. Recents are kept per account in localStorage. Removing a
+sticker or pack does not erase it from message history. Standard chat and XP
+Messenger use the same picker and APIs.
 
-Supported imports: PNG, JPEG, static WebP and GIF. Browsers normalize non-GIF images
-to PNG, downscaling to 512px; animated WebP is imported as a still. GIF animation is
-preserved. Telegram TGS, WebM, pack URLs and ZIP archives are deliberately not
-accepted. Users must save/export image files themselves; no Telegram token,
-third-party download service or server-side URL fetching is involved.
+A pack has a `shared` flag. When it is on, whoever receives one of its stickers can
+save the whole pack. Packs imported whole start shared; packs made from the user's own
+files start private.
 
-Limits: 1 MiB input before browser normalization; 256 KiB stored image; 512px per
-side; GIF up to 120 frames and 16,777,216 cumulative decoded pixels. The server
-checks actual image data, dimensions and decodability independently of extension
-or declared MIME type. PNG/JPEG are re-encoded. Decode/import work is serialized
-to avoid concurrent image decoding memory spikes. Collections are limited to 200
-entries per account and storage to 1,000 unique assets per instance (at most about
-250 MiB of image payload). Identical content is deduplicated.
+A sticker may carry sound. Its ID then starts with `sounds-` instead of `custom-`, so
+messages need no extra field, and `/media/{id}/sound` serves the audio with byte
+ranges. Sound never plays by itself: the recipient presses the sticker.
+
+Supported imports, all converted in the browser (`sticker-media.ts`):
+
+- PNG, JPEG, WebP and GIF. Animated WebP and small GIFs are kept as they are; other
+  animations become animated WebP where the browser can decode them, else a still.
+- MP4, WebM or MOV video: the first 10 seconds become an animated WebP plus sound.
+  Safari cannot write WebP and keeps the first frame with the sound.
+- An audio file chosen with an image: paired by file name, or directly when there is
+  one of each. Sound can also be added to an existing sticker.
+- `.wastickers` and `.zip` packs (`sticker-import.ts`), up to 200 stickers.
+
+Telegram TGS files are not accepted; no Telegram token, third-party download service
+or server-side URL fetching is involved.
+
+Whole packs can be imported from a Signal link (`signal.art/addstickers`, up to 200
+stickers). The user's browser downloads the pack from Signal's public CDN, verifies
+and decrypts it with the key in the link, then uploads each image through the normal
+endpoint with the same checks. The key is never sent anywhere. This needs HTTPS (or
+localhost) because it uses Web Crypto. SigStick pages are behind a bot challenge and
+cannot be read; the picker says so and asks for the Signal link instead.
+
+Limits: still images and GIF 256 KiB, animated WebP 512 KiB, 512px per side; GIF up to
+120 frames and 16,777,216 cumulative pixels; WebP up to 150 frames. Sound is mono
+16-bit PCM WAV up to 24 kHz and 10 seconds. The server checks real content regardless
+of extension or MIME type: PNG/JPEG are re-encoded, WebP and WAV containers are parsed
+and rebuilt without metadata. Import work is serialized. Accounts hold 500 stickers and
+50 packs; an instance holds 3,000 unique assets, 500 of them with sound. Identical
+content is deduplicated.
 
 Assets and collector memberships live in H2 (`personal_chat_stickers` and
 `chat_sticker_collectors`) and are included in existing database backups. List
@@ -99,4 +122,4 @@ and normal conversation send permissions; saving a received sticker checks curre
 membership of its source conversation. Media use opaque UUID URLs with no listing,
 matching the avatar sharing model: anyone with the exact URL can view the image.
 They must not contain confidential material. SVG uploads and external URLs are not
-accepted; responses have an explicit PNG/GIF content type and `nosniff`.
+accepted; responses have an explicit PNG/GIF/WebP/WAV content type and `nosniff`.

@@ -1,4 +1,6 @@
 export const THEMES = [
+  { id: 'liquid-glass', label: 'Liquid Glass', dark: true },
+  { id: 'spotify', label: 'Spotify', dark: true },
   { id: 'ambient-amber', label: 'Amber', dark: true },
   { id: 'ambient-moss', label: 'Moss', dark: true },
   { id: 'ambient-dusk', label: 'Dusk', dark: true },

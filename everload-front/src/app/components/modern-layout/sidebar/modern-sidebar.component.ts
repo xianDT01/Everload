@@ -39,11 +39,13 @@ const KEY_MAP: Record<string, string> = {
 })
 export class ModernSidebarComponent implements OnInit, OnDestroy {
   @Input() currentTheme = 'default';
+  @Input() collapsed = false;
+  @Input() themes: { id: string; label: string }[] = THEMES;
+  @Output() collapsedChange = new EventEmitter<boolean>();
   @Output() themeChange = new EventEmitter<string>();
 
   navItems: NavItem[] = this.buildOrder(DEFAULT_SIDEBAR_ORDER);
 
-  themes = THEMES;
   showThemes = false;
   paths: NasPath[] = [];
   selectedPathId: number | null = null;
@@ -83,10 +85,20 @@ export class ModernSidebarComponent implements OnInit, OnDestroy {
       .filter((n): n is NavItem => !!n);
   }
 
+  toggleCollapsed() {
+    if (!this.collapsed) this.showThemes = false;
+    this.collapsedChange.emit(!this.collapsed);
+  }
+
+  /** The theme names need the full width. */
+  toggleThemes() {
+    this.showThemes = this.collapsed || !this.showThemes;
+    if (this.collapsed) this.collapsedChange.emit(false);
+  }
+
   onPathChange(id: string) { this.state.selectPath(+id); }
   selectTheme(id: string) { this.themeChange.emit(id); this.showThemes = false; }
   goHome(event?: Event) { this.animateExit(event, '/'); }
-  goLibrary(event?: Event) { this.animateExit(event, '/nas-music'); }
 
   private animateExit(event: Event | undefined, target: string): void {
     const button = event?.currentTarget as HTMLElement | undefined;

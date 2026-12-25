@@ -1,39 +1,63 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable, retry, throwError, timer } from 'rxjs';
 import { ApiBaseService } from '../../services/api-base.service';
-import { ChatSticker } from './chat-expression-catalog';
+import { ChatSticker, chatSticker } from './chat-expression-catalog';
+import { openSignalPack } from './signal-sticker-pack';
+import { cleanName, openArchive, StickerPackSource, StickerSource } from './sticker-import';
+import { fileKind, stickerImage, stickerSound, videoSticker } from './sticker-media';
+
+export interface StickerPack { id: number; name: string; shared: boolean; stickers: string[]; }
 
 @Injectable({providedIn:'root'})
 export class PersonalStickersService {
   constructor(private http: HttpClient, private api: ApiBaseService) {}
   private get url(): string { return this.api.withBackend('/api/chat/stickers'); }
+
   async list(): Promise<ChatSticker[]> {
-    return (await firstValueFrom(this.http.get<ChatSticker[]>(this.url)))
-      .map(sticker => ({...sticker,src:this.api.withBackend(sticker.src)}));
+    return (await this.send(this.http.get<ChatSticker[]>(this.url))).map(sticker => this.resolve(sticker));
   }
-  remove(id: string): Promise<unknown> { return firstValueFrom(this.http.delete(this.url + '/' + encodeURIComponent(id))); }
-  async upload(file: File): Promise<void> {
-    if (file.size > 1048576) throw new Error('STICKER_SIZE');
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (!ext || !['png','webp','gif','jpg','jpeg'].includes(ext)) throw new Error('STICKER_FORMAT');
-    let image: Blob = file;
-    if (ext !== 'gif') {
-      const bitmap = await createImageBitmap(file);
-      try {
-        if (bitmap.width > 4096 || bitmap.height > 4096) throw new Error('STICKER_DIMENSIONS');
-        const scale = Math.min(1,512 / Math.max(bitmap.width,bitmap.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1,Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1,Math.round(bitmap.height * scale));
-        canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);
-        image = await new Promise<Blob>((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('STICKER_FORMAT')),'image/png'));
-      } finally { bitmap.close(); }
-    }
-    if (image.size > 262144) throw new Error('STICKER_SIZE');
+  packs(): Promise<StickerPack[]> { return this.send(this.http.get<StickerPack[]>(this.url + '/packs')); }
+  createPack(name: string, shared: boolean): Promise<StickerPack> {
+    return this.send(this.http.post<StickerPack>(this.url + '/packs', {name: cleanName(name), shared}));
+  }
+  changePack(id: number, change: {name?: string; shared?: boolean; position?: number}): Promise<StickerPack> {
+    return this.send(this.http.put<StickerPack>(this.url + '/packs/' + id, change));
+  }
+  removePack(id: number): Promise<unknown> { return this.send(this.http.delete(this.url + '/packs/' + id)); }
+  move(id: string, packId: number | null): Promise<unknown> { return this.send(this.http.put(this.item(id) + '/pack', {packId})); }
+  remove(id: string): Promise<unknown> { return this.send(this.http.delete(this.item(id))); }
+
+  async changeSound(id: string, audio: File | null): Promise<ChatSticker> {
+    if (!audio) return this.resolve(await this.send(this.http.delete<ChatSticker>(this.item(id) + '/sound')));
     const form = new FormData();
-    form.append('file',image,ext === 'gif' ? 'sticker.gif' : 'sticker.png');
-    form.append('label',file.name.replace(/\.[^.]+$/,'').replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,80) || 'Sticker');
-    await firstValueFrom(this.http.post(this.url,form));
+    form.append('sound', await stickerSound(audio), 'sound.wav');
+    return this.resolve(await this.send(this.http.post<ChatSticker>(this.item(id) + '/sound', form)));
+  }
+
+  openPack(link: string): Promise<StickerPackSource> { return openSignalPack(link); }
+  openArchive(file: File): Promise<StickerPackSource> { return openArchive(file); }
+
+  async upload({visual, audio}: StickerSource, packId: number | null = null): Promise<ChatSticker> {
+    const kind = fileKind(visual);
+    if (kind !== 'image' && kind !== 'video') throw new Error('STICKER_FORMAT');
+    const media: {image: Blob; sound: Blob | null} = kind === 'video' ? await videoSticker(visual) : {image: await stickerImage(visual), sound: null};
+    if (audio) media.sound = await stickerSound(audio);
+    const form = new FormData();
+    form.append('file', media.image, 'sticker.' + media.image.type.split('/')[1]);
+    if (media.sound) form.append('sound', media.sound, 'sound.wav');
+    if (packId !== null) form.append('packId', String(packId));
+    form.append('label', visual.name.replace(/\.[^.]+$/,'').replace(/[\x00-\x1f\x7f-\x9f]/g,'').trim().slice(0,80).trim() || 'Sticker');
+    return this.send(this.http.post<ChatSticker>(this.url, form));
+  }
+
+  private item(id: string): string { return this.url + '/' + encodeURIComponent(id); }
+  private resolve(sticker: ChatSticker): ChatSticker {
+    const sound = chatSticker(sticker.id)?.sound;
+    return {...sticker, src: this.api.withBackend(sticker.src), ...(sound && {sound: this.api.withBackend(sound)})};
+  }
+  /** A big pack can use up the per-minute request allowance: wait for it instead of losing stickers. */
+  private send<T>(request: Observable<T>): Promise<T> {
+    return firstValueFrom(request.pipe(retry({count: 12, delay: error => error?.status === 429 ? timer(6000) : throwError(() => error)})));
   }
 }

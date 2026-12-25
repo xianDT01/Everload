@@ -64,6 +64,46 @@
   --ml-ambient-end: #334557;
 }
 
+/* ─── Liquid Glass ─────────────────────────────────────── */
+.theme-liquid-glass {
+  --color-black: #35333e;
+  --color-white: #ffffff;
+  --color-slate-400: #cfcbd9;
+  --color-slate-500: #aaa5b8;
+  --color-neutral-900: #45424f;
+  --color-indigo-400: #cfc1fb;
+  --color-indigo-500: #b9a7f2;
+  --color-indigo-600: #7662c0;
+  --color-indigo-900: #2a2833;
+  --color-green-500: #86e0b4;
+  --color-purple-600: #dcc6fa;
+  --color-purple-700: #b98ad6;
+  --color-red-400: #ff94a8;
+  --ml-ambient-start: #85828d;
+  --ml-ambient-middle: #5d5967;
+  --ml-ambient-end: #494555;
+}
+
+/* ─── Spotify ──────────────────────────────────────────── */
+.theme-spotify {
+  --color-black: #121212;
+  --color-white: #ffffff;
+  --color-slate-400: #b3b3b3;
+  --color-slate-500: #7c7c7c;
+  --color-neutral-900: #1f1f1f;
+  --color-indigo-400: #1ed760;
+  --color-indigo-500: #1ed760;
+  --color-indigo-600: #15883e;
+  --color-indigo-900: #000000;
+  --color-green-500: #1ed760;
+  --color-purple-600: #2a9d5c;
+  --color-purple-700: #1b6e40;
+  --color-red-400: #f3727f;
+  --ml-ambient-start: #1f5f38;
+  --ml-ambient-middle: #1c2a21;
+  --ml-ambient-end: #121212;
+}
+
 /* ─── Gruvbox Classic ──────────────────────────────────── */
 .theme-gruvbox-classic {
   --color-black:   #282828;
@@ -550,4 +590,40 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ─── Liquid Glass style: controls inside the pages (the panels live in modern-layout.component.css) ─── */
+/* The gradient is brighter than a flat background, so the faintest text needs more contrast. */
+.ml-shell[data-skin="glass"] { --color-slate-500: color-mix(in srgb, var(--color-slate-400) 80%, transparent); }
+.ml-shell[data-skin="glass"] ::-webkit-scrollbar-track { background: transparent; }
+.ml-shell[data-skin="glass"] .appearance :is(select, .skin, .actions button) { border-radius: 14px; }
+.ml-shell[data-skin="glass"] .appearance .preview { border-radius: 9px; }
+.ml-shell[data-skin="glass"] :is(.ms-nav, .mb-bar, .mq-panel) { background: transparent; backdrop-filter: none; }
+.ml-shell[data-skin="glass"] .ms-nav { box-sizing: border-box; padding: 14px 10px; }
+.ml-shell[data-skin="glass"] .ms-nav.ms-collapsed { padding: 14px 8px; }
+.ml-shell[data-skin="glass"] .ms-collapsed .ms-path-select { padding: 9px 2px; }
+.ml-shell[data-skin="glass"] .ms-item { border: 1px solid transparent; border-radius: 14px; }
+.ml-shell[data-skin="glass"] .ms-item.ms-active {
+  border-color: var(--ml-border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ml-accent) 30%, transparent), color-mix(in srgb, var(--ml-accent) 16%, transparent));
+}
+.ml-shell[data-skin="glass"] .ms-item.ms-active .ms-icon { color: var(--ml-accent); }
+.ml-shell[data-skin="glass"] .ms-path-select { border-radius: 14px; padding: 9px 12px; }
+.ml-shell[data-skin="glass"] .mb-bar { padding: 0 20px; }
+.ml-shell[data-skin="glass"] :is(.mb-play, .mfs-play, .ml-action-primary, .mh-btn-play) {
+  color: var(--ml-bg); background: linear-gradient(180deg, color-mix(in srgb, var(--ml-accent) 45%, #fff), var(--ml-accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 16px rgba(0, 0, 0, .22);
+}
+.ml-shell[data-skin="glass"] :is(.ml-action-primary, .ml-action-secondary, .ml-search, .msrch-input) { border-radius: 999px; }
+.ml-shell[data-skin="glass"] :is(.ml-search, .msrch-input, .ml-action-secondary) {
+  border-color: var(--ml-border); background: color-mix(in srgb, var(--ml-bg) 42%, transparent); box-shadow: inset 0 1px 4px rgba(0, 0, 0, .18);
+}
+.ml-shell[data-skin="glass"] :is(.ml-track-row, .mfav-row, .msrch-row, .mpl-track-row, .ma-track) { border-radius: 14px; }
+.ml-shell[data-skin="glass"] .mfs-panel { border-radius: 28px; }
+@media (max-width: 768px) {
+  .ml-shell[data-skin="glass"] .ms-nav, .ml-shell[data-skin="glass"] .ms-nav.ms-collapsed { padding: 10px 6px; }
+  .ml-shell[data-skin="glass"] .ms-item { min-height: 36px; }
+  .ml-shell[data-skin="glass"] .mb-bar { padding: 0 12px; }
+  .ml-shell[data-skin="glass"] .mb-bar::before { display: none; }
+  .ml-shell[data-skin="glass"] .mfs-panel { border-radius: 28px 28px 0 0; }
 }

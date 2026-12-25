@@ -1,4 +1,4 @@
-export interface ChatSticker { id: string; label: string; src: string; }
+export interface ChatSticker { id: string; label: string; src: string; /** Audio address of stickers with sound. */ sound?: string; }
 
 export const CHAT_STICKERS: readonly ChatSticker[] = [
   ['temazo', 'TEMAZO'], ['play', 'DALE PLAY'], ['repeat', 'EN BUCLE'], ['brutal', 'BRUTAL'],
@@ -9,6 +9,6 @@ export const CHAT_STICKERS: readonly ChatSticker[] = [
 
 export function chatSticker(id: string): ChatSticker | undefined {
   return CHAT_STICKERS.find(sticker => sticker.id === id) ||
-    (/^custom-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) ?
-      {id, label:'Sticker', src:`/api/chat/stickers/media/${id}`} : undefined);
+    (/^(custom|sounds)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) ?
+      {id, label:'Sticker', src:`/api/chat/stickers/media/${id}`, ...(id.startsWith('sounds-') && {sound:`/api/chat/stickers/media/${id}/sound`})} : undefined);
 }

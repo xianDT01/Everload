@@ -26,7 +26,7 @@ export class XpControlPanelComponent implements OnChanges, OnDestroy {
   readonly wallpapers = ['xp','midnight','sunset','forest'];
   readonly skins = [['wmp','Windows Media Player'],['winamp','Winamp Classic'],['winamp-legacy','Winamp'],['macos','macOS Music'],['foobar','foobar2000']];
   readonly icons = [['explorer','NAS Explorer'],['music','WINDOWS.MY_MUSIC'],['manager','WINDOWS.MANAGER_TITLE'],['player','WINDOWS.MEDIA_PLAYER'],
-    ['calculator','WINDOWS.CALCULATOR'],['notepad','WINDOWS.NOTEPAD'],['equalizer','WINDOWS.EQUALIZER'],['snake','Snake'],['xp','Mi PC'],
+    ['calculator','WINDOWS.CALCULATOR'],['notepad','WINDOWS.NOTEPAD'],['paint','Paint'],['equalizer','WINDOWS.EQUALIZER'],['snake','Snake'],['xp','Mi PC'],
     ['messenger','Messenger'],['youtube','YouTube XP'],['browser','WINDOWS.BROWSER'],['minesweeper','WINDOWS.MINESWEEPER'],['wallpaper','WINDOWS.WALLPAPER_START']];
   ngOnChanges(changes: SimpleChanges): void { if (changes['value']) this.draft = structuredClone(normalizeXpSettings(this.value)); }
   ngOnDestroy(): void { this.destroyed = true; }
@@ -39,7 +39,7 @@ export class XpControlPanelComponent implements OnChanges, OnDestroy {
     const defaults = XP_SETTINGS_DEFAULTS;
     const keys: Record<string,(keyof XpDesktopSettings)[]> = {
       display:['screensaver','minutes'],sounds:['sounds','sessionSounds','messages','online','buzz'],
-      appearance:['wallpaper','customWallpaper','skin','iconScale','labelSize'],desktop:['hiddenIcons','positions']
+      appearance:['wallpaper','customWallpaper','skin','iconScale','labelSize'],desktop:['hiddenIcons','positions','balloons']
     };
     for (const key of keys[this.tab]) Object.assign(this.draft,{[key]:structuredClone(defaults[key])});
     this.changed();

@@ -1,0 +1,91 @@
+<div class="library" [class.dragging]="dragging" (dragover)="$event.preventDefault(); dragging = true" (dragleave)="dragging = false" (drop)="drop($event)">
+  <div class="shelf-bar">
+    <div class="shelves" role="group" [attr.aria-label]="'CHAT.STICKER_PACKS' | translate">
+      <button type="button" [class.active]="shelf === 'recent'" [attr.aria-pressed]="shelf === 'recent'" (click)="show('recent')" [title]="'CHAT.EMOJI_RECENT' | translate" [attr.aria-label]="'CHAT.EMOJI_RECENT' | translate"><mat-icon>history</mat-icon></button>
+      <button type="button" [class.active]="shelf === 'original'" [attr.aria-pressed]="shelf === 'original'" (click)="show('original')" title="EverLoad" aria-label="EverLoad"><img src="assets/images/chat-stickers/temazo.svg" alt="" /></button>
+      <button type="button" [class.active]="shelf === 'mine'" [attr.aria-pressed]="shelf === 'mine'" (click)="show('mine')" [title]="'CHAT.STICKER_LOOSE' | translate" [attr.aria-label]="'CHAT.STICKER_LOOSE' | translate"><mat-icon>star_outline</mat-icon></button>
+      <button type="button" *ngFor="let item of packs; trackBy: byId" class="pack-tab" [class.active]="shelf === item.id" [attr.aria-pressed]="shelf === item.id" (click)="show(item.id)" [title]="item.name" [attr.aria-label]="item.name"><img *ngIf="cover(item) as src; else noCover" [src]="src" alt="" loading="lazy" /><ng-template #noCover><mat-icon>collections</mat-icon></ng-template></button>
+    </div>
+    <button type="button" class="tool add" [class.active]="adding" [disabled]="working" (click)="toggleAdd()" [attr.aria-expanded]="adding" [title]="'CHAT.STICKER_IMPORT' | translate" [attr.aria-label]="'CHAT.STICKER_IMPORT' | translate"><mat-icon>add</mat-icon></button>
+  </div>
+
+  <div class="scroll">
+    <p *ngIf="error" class="error" role="alert">{{ error | translate }}
+      <button *ngIf="error === 'CHAT.STICKER_LOAD_ERROR'" type="button" class="tool" (click)="load()" [title]="'CHAT.RETRY' | translate" [attr.aria-label]="'CHAT.RETRY' | translate"><mat-icon>refresh</mat-icon></button></p>
+    <p *ngIf="working || loading && !collection.length" role="status" class="note">{{ (progress ? 'CHAT.STICKER_IMPORTING' : 'LOADING') | translate }} {{ progress }}</p>
+
+    <div *ngIf="adding" class="panel">
+      <label class="field">{{ 'CHAT.STICKER_TARGET' | translate }}
+        <select name="target" [(ngModel)]="target" [disabled]="working">
+          <option ngValue="mine">{{ 'CHAT.STICKER_LOOSE' | translate }}</option>
+          <option *ngFor="let item of packs" [ngValue]="item.id">{{ item.name }}</option>
+          <option ngValue="new">{{ 'CHAT.STICKER_PACK_NEW' | translate }}</option>
+        </select></label>
+      <input *ngIf="target === 'new'" type="text" class="text" [(ngModel)]="newName" [disabled]="working" maxlength="60" [placeholder]="'CHAT.STICKER_PACK_NAME' | translate" [attr.aria-label]="'CHAT.STICKER_PACK_NAME' | translate" autocomplete="off" />
+      <input #files type="file" multiple hidden (change)="pick(files)" />
+      <button type="button" class="files" [disabled]="working" (click)="files.click()"><mat-icon>file_upload</mat-icon><span><b>{{ 'CHAT.STICKER_FILES' | translate }}</b>{{ 'CHAT.STICKER_FILES_HINT' | translate }}</span></button>
+      <form class="row" (ngSubmit)="importLink()">
+        <input type="text" class="text" inputmode="url" name="packLink" [(ngModel)]="link" [disabled]="working" [placeholder]="'CHAT.STICKER_LINK' | translate" [attr.aria-label]="'CHAT.STICKER_LINK' | translate" maxlength="400" autocomplete="off" spellcheck="false" />
+        <button type="submit" class="plain" [disabled]="working || !link.trim()">{{ 'CHAT.STICKER_LINK_ADD' | translate }}</button>
+      </form>
+      <details><summary>{{ 'CHAT.STICKER_HELP_TITLE' | translate }}</summary><p class="note">{{ 'CHAT.STICKER_HELP' | translate }}</p><p class="note">{{ collection.length }} / {{ limit }}</p></details>
+    </div>
+
+    <div *ngIf="!adding && (editing || !query.trim())" class="title">
+      <span>{{ pack ? pack.name : (shelf === 'original' ? 'EverLoad' : ((shelf === 'recent' ? 'CHAT.EMOJI_RECENT' : 'CHAT.STICKER_LOOSE') | translate)) }}</span>
+      <small *ngIf="personal">{{ visible.length }}</small>
+      <button *ngIf="personal && (pack || visible.length)" type="button" class="plain" (click)="toggleEdit()" [attr.aria-pressed]="editing">{{ (editing ? 'CHAT.STICKER_DONE' : 'CHAT.STICKER_EDIT') | translate }}</button>
+    </div>
+
+    <div *ngIf="editing" class="panel" [class.pinned]="selected">
+      <ng-container *ngIf="selected as item; else packTools">
+        <div class="actions">
+          <button *ngIf="item.sound" type="button" class="plain" (click)="play(item)"><mat-icon>{{ player.playing === item.id ? 'stop' : 'volume_up' }}</mat-icon>{{ 'CHAT.STICKER_PLAY' | translate }}</button>
+          <input #sound type="file" hidden accept="audio/*,video/*" (change)="changeSound(sound)" />
+          <button type="button" class="plain" [disabled]="working" (click)="sound.click()"><mat-icon>music_note</mat-icon>{{ (item.sound ? 'CHAT.STICKER_SOUND_CHANGE' : 'CHAT.STICKER_SOUND_ADD') | translate }}</button>
+          <button *ngIf="item.sound" type="button" class="plain" [disabled]="working" (click)="changeSound(null)"><mat-icon>volume_off</mat-icon>{{ 'CHAT.STICKER_SOUND_REMOVE' | translate }}</button>
+          <button type="button" class="plain" [disabled]="working" (click)="confirming = 'sticker'"><mat-icon>delete_outline</mat-icon>{{ 'CHAT.STICKER_REMOVE' | translate }}</button>
+        </div>
+        <label class="field">{{ 'CHAT.STICKER_MOVE' | translate }}
+          <select #place [disabled]="working" (change)="place.value === 'new' || move(place.value)">
+            <option value="mine" [selected]="shelf === 'mine'">{{ 'CHAT.STICKER_LOOSE' | translate }}</option>
+            <option *ngFor="let other of packs" [value]="other.id" [selected]="shelf === other.id">{{ other.name }}</option>
+            <option value="new">{{ 'CHAT.STICKER_PACK_NEW' | translate }}</option>
+          </select></label>
+        <form *ngIf="place.value === 'new'" class="row" (ngSubmit)="move('new')">
+          <input type="text" class="text" name="newName" [(ngModel)]="newName" maxlength="60" [placeholder]="'CHAT.STICKER_PACK_NAME' | translate" [attr.aria-label]="'CHAT.STICKER_PACK_NAME' | translate" autocomplete="off" />
+          <button type="submit" class="plain" [disabled]="working || !newName.trim()">{{ 'CHAT.STICKER_PACK_CREATE' | translate }}</button>
+        </form>
+      </ng-container>
+      <ng-template #packTools>
+        <p class="note">{{ 'CHAT.STICKER_EDIT_HINT' | translate }}</p>
+        <ng-container *ngIf="pack as item">
+          <form class="row" (ngSubmit)="rename()">
+            <input type="text" class="text" name="packName" [(ngModel)]="packName" maxlength="60" [attr.aria-label]="'CHAT.STICKER_PACK_NAME' | translate" autocomplete="off" />
+            <button type="submit" class="plain" [disabled]="working || !packName.trim() || packName.trim() === item.name">{{ 'CHAT.STICKER_PACK_RENAME' | translate }}</button>
+          </form>
+          <label class="check"><input type="checkbox" #shared [checked]="item.shared" [disabled]="working" (change)="share(shared.checked)" />{{ 'CHAT.STICKER_PACK_SHARE' | translate }}</label>
+          <div class="actions">
+            <button type="button" class="plain" [disabled]="working || packs[0] === item" (click)="shift(-1)" [title]="'CHAT.STICKER_PACK_LEFT' | translate" [attr.aria-label]="'CHAT.STICKER_PACK_LEFT' | translate"><mat-icon>arrow_back</mat-icon></button>
+            <button type="button" class="plain" [disabled]="working || packs[packs.length - 1] === item" (click)="shift(1)" [title]="'CHAT.STICKER_PACK_RIGHT' | translate" [attr.aria-label]="'CHAT.STICKER_PACK_RIGHT' | translate"><mat-icon>arrow_forward</mat-icon></button>
+            <button type="button" class="plain" [disabled]="working" (click)="confirming = 'pack'"><mat-icon>delete_outline</mat-icon>{{ 'CHAT.STICKER_PACK_REMOVE' | translate }}</button>
+          </div>
+        </ng-container>
+      </ng-template>
+      <div *ngIf="confirming" class="row confirm" role="group">
+        <span>{{ (confirming === 'pack' ? 'CHAT.STICKER_PACK_REMOVE_CONFIRM' : 'CHAT.STICKER_REMOVE_CONFIRM') | translate }}</span>
+        <button type="button" class="plain" [disabled]="working" (click)="confirming === 'pack' ? removePack() : removeSticker()">{{ 'CHAT.STICKER_REMOVE_YES' | translate }}</button>
+        <button type="button" class="plain" [disabled]="working" (click)="confirming = null">{{ 'COMMON.CANCEL' | translate }}</button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!adding">
+      <div class="grid" [attr.aria-busy]="busy">
+        <button *ngFor="let sticker of visible; trackBy: byId" type="button" class="tile" [class.selected]="editing && selected === sticker" [disabled]="busy || working" (click)="choose(sticker)" [title]="sticker.label"
+          [attr.aria-pressed]="editing ? selected === sticker : null" [attr.aria-label]="editing ? sticker.label : ('CHAT.SEND_STICKER' | translate) + ': ' + sticker.label + (sticker.sound ? ' (' + ('CHAT.STICKER_WITH_SOUND' | translate) + ')' : '')">
+          <img [src]="sticker.src" alt="" width="96" height="96" loading="lazy" /><mat-icon *ngIf="sticker.sound" class="badge">volume_up</mat-icon></button>
+      </div>
+      <p *ngIf="!visible.length && !loading" class="empty">{{ (query.trim() ? 'CHAT.EXPRESSION_EMPTY' : shelf === 'recent' ? 'CHAT.STICKER_RECENT_EMPTY' : 'CHAT.STICKER_SHELF_EMPTY') | translate }}</p>
+    </ng-container>
+  </div>
+</div>

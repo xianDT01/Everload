@@ -19,10 +19,24 @@ import { ModernActivityComponent } from './pages/activity/modern-activity.compon
 import { ModernSearchComponent } from './pages/search/modern-search.component';
 import { ModernDownloadsComponent } from './pages/downloads/modern-downloads.component';
 import { ModernYtMusicComponent } from './pages/ytmusic/modern-ytmusic.component';
+import { YtDetailComponent } from './pages/ytmusic/yt-detail.component';
+import { YtShelfComponent } from './pages/ytmusic/yt-shelf.component';
+import { YtTracksComponent } from './pages/ytmusic/yt-tracks.component';
+import { YtImageDirective } from './pages/ytmusic/yt-image.directive';
+import { YtLabelPipe } from './pages/ytmusic/yt-catalog.service';
 import { ModernSettingsComponent } from './pages/settings/modern-settings.component';
 import { ModernAppearanceComponent } from './pages/settings/modern-appearance.component';
+import { ModernThemeEditorComponent } from './pages/settings/modern-theme-editor.component';
+import { ModernEqualizerComponent } from './equalizer/modern-equalizer.component';
+import { ModernMiniPlayerComponent } from './mini-player/modern-mini-player.component';
 import { ModernQueueComponent } from './queue/modern-queue.component';
+import { ModernNowPlayingComponent } from './now-playing/modern-now-playing.component';
+import { ModernNowPlayingExtrasComponent } from './now-playing/modern-now-playing-extras.component';
 import { ModernFullscreenComponent } from './fullscreen/modern-fullscreen.component';
+import { ModernSleepTimerComponent } from './sleep-timer/modern-sleep-timer.component';
+import { ModernLyricControlsComponent } from './lyric-controls/modern-lyric-controls.component';
+import { ModernTrackMenuComponent } from './track-menu/modern-track-menu.component';
+import { ModernTrackMenuDirective } from './track-menu/modern-track-menu.directive';
 import { ModernCoverComponent } from './modern-cover.component';
 import { ModernRevealDirective } from './modern-reveal.directive';
 import { ModernDiscoverComponent } from './pages/discover/modern-discover.component';
@@ -65,15 +79,29 @@ const routes: Routes = [
     ModernActivityComponent,
     ModernSearchComponent,
     ModernYtMusicComponent,
+    YtDetailComponent,
+    YtShelfComponent,
+    YtTracksComponent,
     ModernDownloadsComponent,
     ModernSettingsComponent,
     ModernAppearanceComponent,
+    ModernThemeEditorComponent,
+    ModernEqualizerComponent,
+    ModernMiniPlayerComponent,
     ModernQueueComponent,
+    ModernNowPlayingComponent,
+    ModernNowPlayingExtrasComponent,
     ModernFullscreenComponent,
+    ModernSleepTimerComponent,
+    ModernLyricControlsComponent,
+    ModernTrackMenuComponent,
   ],
   imports: [
     ModernCoverComponent,
+    YtImageDirective,
+    YtLabelPipe,
     ModernRevealDirective,
+    ModernTrackMenuDirective,
     MatIconModule,
     CommonModule,
     FormsModule,

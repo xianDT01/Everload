@@ -1,5 +1,5 @@
-<app-xp-control-panel-host *ngIf="settingsOpen && isOpen && isDesktopWmp && settingsValue" [value]="settingsValue!" [error]="settingsError" (preview)="previewDesktopSettings($event)" (applied)="applyDesktopSettings($event)" (cancelled)="cancelDesktopSettings()"></app-xp-control-panel-host>
-<app-winamp-visualizer *ngIf="isOpen && isDesktopWmp && isWinampSkin && waVisualizerVisible && !playerMinimized" data-desktop-window="player" [style.position]="'relative'" [style.z-index]="getWindowZIndex('player') + (waVisualizerFocused ? 1 : -1)" (pointerdown)="waVisualizerFocused = true" (closed)="waVisualizerVisible = false"></app-winamp-visualizer>
+<app-lazy-mount *ngIf="settingsOpen && isOpen && isDesktopWmp && settingsValue" [load]="loadControlPanel" [inputs]="{value: settingsValue, error: settingsError}" [outputs]="controlPanelOutputs"></app-lazy-mount>
+<div class="wa-visualizer-host" *ngIf="isOpen && isDesktopWmp && isWinampSkin && waVisualizerVisible && !playerMinimized" data-desktop-window="player" [style.position]="'relative'" [style.z-index]="getWindowZIndex('player') + (waVisualizerFocused ? 1 : -1)" (pointerdown)="waVisualizerFocused = true" ><app-lazy-mount [load]="loadVisualizer" [outputs]="visualizerOutputs"></app-lazy-mount></div>
 <div class="np-desktop-shell" *ngIf="isOpen && isDesktopWmp">
   <div class="np-desktop-backdrop" (click)="onDesktopBackdropClick(); closeCtxMenu()">
     <div class="np-desktop-wallpaper" [ngClass]="desktopWallpaperClass" [ngStyle]="desktopWallpaperStyle" (mousedown)="beginDesktopSelection($event)" (click)="onDesktopWallpaperClick($event)" (contextmenu)="openCtxMenu($event)">
@@ -60,6 +60,7 @@
           <span class="np-desktop-icon-glyph wallpaper"></span>
           <span>{{ 'WINDOWS.WALLPAPER_SHORT' | translate }}</span>
         </button>
+        <button class="np-desktop-icon" data-icon="paint" [ngStyle]="desktopIconStyle('paint')" [class.selected]="isDesktopIconSelected('paint')" (click)="runDesktopIcon('paint', $event)"><span class="np-desktop-icon-glyph paint"></span><span>Paint</span></button>
         <button class="np-desktop-icon" data-icon="settings" [ngStyle]="desktopIconStyle('settings')" [class.selected]="isDesktopIconSelected('settings')" (click)="runDesktopIcon('settings', $event)"><mat-icon class="np-desktop-icon-glyph">settings</mat-icon><span>{{ 'XP_SETTINGS.TITLE' | translate }}</span></button>
       </div>
       <div class="np-desktop-selection" *ngIf="desktopSelection" [ngStyle]="desktopSelectionStyle()"></div>
@@ -122,6 +123,10 @@
         <button class="np-xp-item" (click)="openNotepad()">
           <span class="np-start-item-icon notepad"></span>
           <div><strong>{{ 'WINDOWS.NOTEPAD' | translate }}</strong></div>
+        </button>
+        <button class="np-xp-item" (click)="openPaint()">
+          <span class="np-start-item-icon paint"></span>
+          <div><strong>Paint</strong></div>
         </button>
         <button class="np-xp-item" (click)="openEqualizer()">
           <span class="np-start-item-icon equalizer"></span>
@@ -1224,136 +1229,21 @@
   </div>
 
   <!-- ═══ SNAKE ═══ -->
-  <div class="np-snake-window" *ngIf="snakeOpen && !isFullscreen && !snakeMinimized"
+  <div class="np-snake-window" *ngIf="snakeOpen" [hidden]="snakeMinimized || isFullscreen"
        data-desktop-window="snake" (click)="$event.stopPropagation()"
        [class.np-win-focused]="activeDesktopWindow === 'snake'"
        [ngStyle]="{left: snakeWindowPosition.x + 'px', top: snakeWindowPosition.y + 'px', zIndex:getWindowZIndex('snake')}">
     <div class="np-snake-titlebar" (mousedown)="beginWindowDrag($event, 'snake')">
       <div class="np-snake-title-copy">
-        <span class="np-start-item-icon snake"></span>
+        <span class="np-task-icon snake"></span>
         <strong>Snake</strong>
-        <span class="np-snake-score" *ngIf="snakeStatus === 'playing'">{{ 'WINDOWS.SNAKE_SCORE' | translate }}: {{ snakeScore }}</span>
       </div>
       <div class="np-window-titleactions" (mousedown)="$event.stopPropagation()">
-        <button class="np-snake-lb-btn" [class.active]="snakeShowLeaderboard"
-                (click)="snakeShowLeaderboard ? closeSnakeLeaderboard() : openSnakeLeaderboard()"
-                title="{{ 'WINDOWS.SNAKE_LEADERBOARD' | translate }}">🏆</button>
-        <button class="np-window-min-btn" (click)="minimizeWindow('snake')">_</button>
-        <button class="np-explorer-close" (click)="closeSnake()">×</button>
+        <button type="button" class="np-window-min-btn" (click)="minimizeWindow('snake')" [title]="'PLAYER.MINIMIZE' | translate" [attr.aria-label]="'PLAYER.MINIMIZE' | translate">_</button>
+        <button type="button" class="np-explorer-close" (click)="closeSnake()" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button>
       </div>
     </div>
-    <!-- Canvas — always mounted so the element exists for drawing -->
-    <div class="np-snake-body">
-      <canvas #snakeCanvas [width]="SNAKE_COLS * SNAKE_CELL" [height]="SNAKE_ROWS * SNAKE_CELL"
-              class="np-snake-canvas" (keydown)="onSnakeKey($event)" tabindex="0"></canvas>
-
-      <!-- START screen -->
-      <div class="np-snake-controls" *ngIf="snakeStatus === 'ready'">
-        <button class="np-snake-start-btn" (click)="startSnake(); $event.stopPropagation()">
-          {{ 'WINDOWS.SNAKE_START' | translate }}
-        </button>
-        <p class="np-snake-hint">{{ 'WINDOWS.SNAKE_HINT' | translate }}</p>
-      </div>
-
-      <!-- GAME OVER + leaderboard (always inline, no panel swap) -->
-      <div class="np-snake-dead" *ngIf="snakeStatus === 'dead'">
-        <div class="np-snake-dead-header">
-          <span class="np-snake-dead-title">GAME OVER</span>
-          <span class="np-snake-dead-score">{{ 'WINDOWS.SNAKE_SCORE' | translate }}: <strong>{{ snakeScore }}</strong></span>
-          <button class="np-snake-start-btn np-snake-lb-replay" [disabled]="snakeScoreSaveState === 'saving' || snakeScoreSaveState === 'error'" (click)="startSnake(); $event.stopPropagation()">
-            ▶ {{ 'WINDOWS.SNAKE_PLAY_AGAIN' | translate }}
-          </button>
-        </div>
-
-        <p class="np-snake-feedback" role="status" *ngIf="snakeScoreSaveState === 'saving' || snakeScoreSaveState === 'saved'">
-          {{ (snakeScoreSaveState === 'saving' ? 'WINDOWS.SNAKE_SAVING' : 'WINDOWS.SNAKE_SAVED') | translate }}
-        </p>
-        <div class="np-snake-feedback" role="alert" *ngIf="snakeScoreSaveState === 'error'">
-          {{ 'WINDOWS.SNAKE_SAVE_ERROR' | translate }}
-          <button (click)="retrySnakeScore()">{{ 'ADMIN.RETRY' | translate }}</button>
-        </div>
-        <div class="np-snake-feedback" role="alert" *ngIf="snakeLeaderboardError">
-          {{ 'WINDOWS.SNAKE_LOAD_ERROR' | translate }}
-          <button (click)="loadSnakeLeaderboard()">{{ 'ADMIN.RETRY' | translate }}</button>
-        </div>
-        <div class="np-snake-lb-loading" *ngIf="snakeLeaderboardLoading">⏳</div>
-        <div class="np-snake-lb-empty" *ngIf="!snakeLeaderboardLoading && !snakeLeaderboardError && snakeScoreSaveState !== 'saving' && snakeScoreSaveState !== 'error' && snakeLeaderboard.length === 0">
-          {{ 'WINDOWS.SNAKE_NO_SCORES' | translate }}
-        </div>
-        <table class="np-snake-lb-table" *ngIf="!snakeLeaderboardLoading && snakeLeaderboard.length > 0">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th colspan="2">{{ 'WINDOWS.SNAKE_PLAYER' | translate }}</th>
-              <th>{{ 'WINDOWS.SNAKE_BEST' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let entry of snakeLeaderboard"
-                [class.np-snake-lb-top1]="entry.rank === 1"
-                [class.np-snake-lb-top2]="entry.rank === 2"
-                [class.np-snake-lb-top3]="entry.rank === 3">
-              <td class="np-snake-lb-rank">
-                <span *ngIf="entry.rank === 1">🥇</span>
-                <span *ngIf="entry.rank === 2">🥈</span>
-                <span *ngIf="entry.rank === 3">🥉</span>
-                <span *ngIf="entry.rank > 3">{{ entry.rank }}</span>
-              </td>
-              <td class="np-snake-lb-avatar">
-                <img *ngIf="entry.avatarUrl" [src]="entry.avatarUrl" class="np-snake-lb-pic" alt="" />
-                <div *ngIf="!entry.avatarUrl" class="np-snake-lb-pic np-snake-lb-nopic">
-                  {{ entry.username.charAt(0).toUpperCase() }}
-                </div>
-              </td>
-              <td class="np-snake-lb-name">{{ entry.username }}</td>
-              <td class="np-snake-lb-score">{{ entry.score }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Manual leaderboard view (🏆 button, during ready/playing) -->
-      <div class="np-snake-lb" *ngIf="snakeShowLeaderboard && snakeStatus !== 'dead'">
-        <div class="np-snake-feedback" role="alert" *ngIf="snakeLeaderboardError">
-          {{ 'WINDOWS.SNAKE_LOAD_ERROR' | translate }}
-          <button (click)="loadSnakeLeaderboard()">{{ 'ADMIN.RETRY' | translate }}</button>
-        </div>
-        <div class="np-snake-lb-loading" *ngIf="snakeLeaderboardLoading">⏳</div>
-        <div class="np-snake-lb-empty" *ngIf="!snakeLeaderboardLoading && !snakeLeaderboardError && snakeLeaderboard.length === 0">
-          {{ 'WINDOWS.SNAKE_NO_SCORES' | translate }}
-        </div>
-        <table class="np-snake-lb-table" *ngIf="!snakeLeaderboardLoading && snakeLeaderboard.length > 0">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th colspan="2">{{ 'WINDOWS.SNAKE_PLAYER' | translate }}</th>
-              <th>{{ 'WINDOWS.SNAKE_BEST' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let entry of snakeLeaderboard"
-                [class.np-snake-lb-top1]="entry.rank === 1"
-                [class.np-snake-lb-top2]="entry.rank === 2"
-                [class.np-snake-lb-top3]="entry.rank === 3">
-              <td class="np-snake-lb-rank">
-                <span *ngIf="entry.rank === 1">🥇</span>
-                <span *ngIf="entry.rank === 2">🥈</span>
-                <span *ngIf="entry.rank === 3">🥉</span>
-                <span *ngIf="entry.rank > 3">{{ entry.rank }}</span>
-              </td>
-              <td class="np-snake-lb-avatar">
-                <img *ngIf="entry.avatarUrl" [src]="entry.avatarUrl" class="np-snake-lb-pic" alt="" />
-                <div *ngIf="!entry.avatarUrl" class="np-snake-lb-pic np-snake-lb-nopic">
-                  {{ entry.username.charAt(0).toUpperCase() }}
-                </div>
-              </td>
-              <td class="np-snake-lb-name">{{ entry.username }}</td>
-              <td class="np-snake-lb-score">{{ entry.score }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <app-lazy-mount [load]="loadSnake" [inputs]="{owner: settingsUser, active: snakeActive, sounds: desktopSettings.sounds}" [outputs]="snakeOutputs"></app-lazy-mount>
   </div>
 
   <!-- ═══ SCREENSAVER ═══ -->
@@ -1382,19 +1272,38 @@
     </div>
   </div>
 
-  <!-- ═══ XP NOTIFICATIONS ═══ -->
-  <div class="np-xp-notifs-container">
-    <div class="np-xp-notif" *ngFor="let n of xpNotifs" (click)="dismissXpNotif(n.id)">
-      <div class="np-xp-notif-head">
-        <span class="np-xp-notif-icon">♪</span>
-        <span class="np-xp-notif-app">{{ 'WINDOWS.NOTIF_NOW_PLAYING' | translate }}</span>
-        <button class="np-xp-notif-close" (click)="dismissXpNotif(n.id); $event.stopPropagation()">×</button>
-      </div>
-      <div class="np-xp-notif-body">
-        <strong>{{ n.title }}</strong>
-        <span>{{ n.body }}</span>
+  <!-- ═══ BALLOONS, DOCKING AND SWITCHER ═══ -->
+  <app-xp-balloon class="np-balloon" *ngIf="!isFullscreen" [style.bottom.px]="desktopTaskbarHeight + 22" [queue]="balloons" (action)="onBalloon($event)"></app-xp-balloon>
+  <div class="np-dock-preview" *ngIf="windows.preview as box" [style.left.px]="box.x" [style.top.px]="box.y" [style.width.px]="box.width" [style.height.px]="box.height" [style.z-index]="box.z"></div>
+  <div class="np-switcher" *ngIf="windows.switcher as switcher" role="listbox" [attr.aria-label]="'WINDOWS.SWITCHER' | translate">
+    <div>
+      <button type="button" *ngFor="let target of switcher.targets; let i = index" role="option" [class.on]="i === switcher.index" [attr.aria-selected]="i === switcher.index" (click)="windows.pick(target); $event.stopPropagation()" [title]="windowFace(target).name | translate">
+        <mat-icon *ngIf="target === 'player'">{{ currentSkinIcon }}</mat-icon><span *ngIf="target !== 'player'" class="np-task-icon" [ngClass]="windowFace(target).icon"></span>
+      </button>
+    </div>
+    <strong aria-live="polite">{{ windowFace(switcher.targets[switcher.index]).name | translate }}</strong>
+  </div>
+  <div class="np-skin-drop" *ngIf="waSkinDrop"><mat-icon>palette</mat-icon>{{ 'WINAMP.SKIN_DROP' | translate }}</div>
+  <app-lazy-mount *ngIf="waSkinsOpen" [load]="loadSkinList" [inputs]="{owner: settingsUser, current: waSkin?.name || '', files: waSkinFiles}" [outputs]="skinListOutputs"></app-lazy-mount>
+
+  <!-- ═══ PAINT ═══ -->
+  <div class="np-notepad-window" *ngIf="paintOpen && !isFullscreen" [hidden]="paintMinimized" data-desktop-window="paint" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'paint'" [class.np-win-maximized]="paintMaximized"
+       [ngStyle]="{left: paintWindowPosition.x + 'px', top: paintWindowPosition.y + 'px', width: paintWindowSize.width + 'px', height: paintWindowSize.height + 'px', zIndex: getWindowZIndex('paint')}">
+    <div class="np-notepad-titlebar" (mousedown)="beginWindowDrag($event, 'paint')" (dblclick)="togglePaintMaximize()">
+      <div class="np-notepad-title-copy"><span class="np-task-icon paint"></span><strong>Paint</strong></div>
+      <div class="np-window-titleactions" (mousedown)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
+        <button type="button" (click)="minimizeWindow('paint')" [title]="'PLAYER.MINIMIZE' | translate" [attr.aria-label]="'PLAYER.MINIMIZE' | translate">_</button>
+        <button type="button" (click)="togglePaintMaximize()" [title]="(paintMaximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate" [attr.aria-label]="(paintMaximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate">{{ paintMaximized ? '❐' : '□' }}</button>
+        <button type="button" class="np-explorer-close" (click)="closePaint()" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button>
       </div>
     </div>
+    <app-lazy-mount [load]="loadPaint" [inputs]="{owner: settingsUser}" [outputs]="paintOutputs"></app-lazy-mount>
+    <ng-container *ngIf="!paintMaximized">
+      <span class="np-resize-handle top-left" (mousedown)="beginWindowResize($event, 'paint', 'left', 'top')"></span>
+      <span class="np-resize-handle top-right" (mousedown)="beginWindowResize($event, 'paint', 'right', 'top')"></span>
+      <span class="np-resize-handle bottom-left" (mousedown)="beginWindowResize($event, 'paint', 'left', 'bottom')"></span>
+      <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, 'paint', 'right', 'bottom')"></span>
+    </ng-container>
   </div>
 
   <!-- ═══ CONTEXT MENU ═══ -->
@@ -1406,11 +1315,13 @@
     <button class="np-ctx-item" (click)="openWallpaperSettings(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_WALLPAPER' | translate }}</button>
     <button class="np-ctx-item" (click)="openCalculator(); closeCtxMenu()">{{ 'WINDOWS.CALCULATOR' | translate }}</button>
     <button class="np-ctx-item" (click)="openNotepad(); closeCtxMenu()">{{ 'WINDOWS.NOTEPAD' | translate }}</button>
+    <button class="np-ctx-item" (click)="openPaint(); closeCtxMenu()">Paint</button>
     <button class="np-ctx-item" (click)="openEqualizer(); closeCtxMenu()">{{ 'WINDOWS.EQUALIZER' | translate }}</button>
     <button class="np-ctx-item" (click)="openSnake(); closeCtxMenu()">🐍 Snake</button>
     <button class="np-ctx-item" (click)="openBrowser(); closeCtxMenu()">{{ 'WINDOWS.BROWSER' | translate }}</button>
     <div class="np-ctx-sep"></div>
     <button class="np-ctx-item" (click)="cycleSkin(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_PLAYER_SKIN' | translate }}</button>
+    <button class="np-ctx-item" (click)="openWinampSkins()">{{ 'WINAMP.SKINS' | translate }}</button>
     <div class="np-ctx-sep"></div>
     <button class="np-ctx-item" (click)="toggleFullscreen(); closeCtxMenu()">{{ 'WINDOWS.START_FULLSCREEN' | translate }}</button>
   </div>
@@ -1502,6 +1413,9 @@
       <button class="np-task-chip" *ngIf="snakeOpen" [class.active]="activeDesktopWindow === 'snake' && !snakeMinimized" [class.minimized]="snakeMinimized" (click)="toggleTaskWindow('snake')" title="Snake">
         <span class="np-task-icon snake"></span><span>Snake</span>
       </button>
+      <button class="np-task-chip" *ngIf="paintOpen" [class.active]="activeDesktopWindow === 'paint' && !paintMinimized" [class.minimized]="paintMinimized" (click)="toggleTaskWindow('paint')" title="Paint">
+        <span class="np-task-icon paint"></span><span>Paint</span>
+      </button>
       <button class="np-task-chip np-task-player"
               [class.active]="activeDesktopWindow === 'player' && !playerMinimized"
               [class.minimized]="playerMinimized"
@@ -1551,9 +1465,9 @@
   </div>
 </div>
 
-<div class="np-panel" data-desktop-window="player" *ngIf="isOpen && !playerMinimized" (click)="$event.stopPropagation()" [class.np-panel-desktop]="isDesktopWmp" [class.np-panel-fullscreen]="isFullscreen" [class.np-panel-winamp]="isDesktopWmp && isWinampSkin" [class.np-panel-foobar]="isDesktopWmp && playerSkin === 'foobar'" [ngStyle]="desktopPanelStyle" #desktopPanel>
+<div class="np-panel" data-desktop-window="player" *ngIf="isOpen && !(playerMinimized && isDesktopWmp)" (click)="$event.stopPropagation()" [class.np-panel-desktop]="isDesktopWmp" [class.np-panel-fullscreen]="isFullscreen" [class.np-panel-winamp]="isDesktopWmp && isWinampSkin" [class.np-panel-foobar]="isDesktopWmp && playerSkin === 'foobar'" [ngStyle]="desktopPanelStyle" #desktopPanel>
   <ng-container *ngIf="isDesktopWmp; else mobilePanel">
-    <ng-container [ngSwitch]="isWinampSkin ? 'winamp' : playerSkin">
+    <ng-container [ngSwitch]="usesWaSkin ? 'winamp-skin' : isWinampSkin ? 'winamp' : playerSkin">
 
     <!-- ═══════════════ WMP SKIN ═══════════════ -->
     <div *ngSwitchCase="'wmp'" class="wmp-window">
@@ -1700,6 +1614,12 @@
       </div>
     </div>
 
+    <!-- ═══════════════ IMPORTED WINAMP SKIN ═══════════════ -->
+    <div *ngSwitchCase="'winamp-skin'" class="wa-imported" [style.transform]="'scale(' + effectiveWinampScale + ')'" (mousedown)="beginWindowDrag($event, 'player')">
+      <app-lazy-mount [load]="loadSkinView" [inputs]="{panel: this, skin: waSkin}" [outputs]="skinViewOutputs"></app-lazy-mount>
+      <button class="np-chrome-resize winamp-resize" [attr.aria-label]="'WINDOWS.RESIZE' | translate" [title]="'WINDOWS.RESIZE' | translate" (mousedown)="beginChromeResize($event, 'winamp')"></button>
+    </div>
+
     <!-- ═══════════════ WINAMP SKIN ═══════════════ -->
     <div *ngSwitchCase="'winamp'" class="wa-shell" [class.wa-classic]="playerSkin === 'winamp'" [class.wa-shaded]="waShaded" [style.transform]="'scale(' + effectiveWinampScale + ')'" (mousedown)="beginWindowDrag($event, 'player')">
 
@@ -1713,6 +1633,7 @@
           <div class="wa-titlebar-right" (mousedown)="$event.stopPropagation()">
             <button class="wa-wbtn" (click)="toggleWaShade(); $event.stopPropagation()" [title]="'WINAMP.COMPACT' | translate" [attr.aria-label]="'WINAMP.COMPACT' | translate" [attr.aria-pressed]="waShaded"><mat-icon>{{ waShaded ? 'expand_more' : 'expand_less' }}</mat-icon></button>
             <button class="wa-wbtn" (click)="cycleSkin(); $event.stopPropagation()" [title]="'WINDOWS.CHANGE_SKIN' | translate">◈</button>
+            <button *ngIf="playerSkin === 'winamp'" class="wa-wbtn" (click)="openWinampSkins(); $event.stopPropagation()" [title]="'WINAMP.SKINS' | translate" [attr.aria-label]="'WINAMP.SKINS' | translate"><mat-icon>palette</mat-icon></button>
             <button class="wa-wbtn" (click)="minimizeWindow('player'); $event.stopPropagation()">_</button>
             <button class="wa-wbtn wa-wbtn-close" (click)="closePlayerWindow(); $event.stopPropagation()">×</button>
           </div>

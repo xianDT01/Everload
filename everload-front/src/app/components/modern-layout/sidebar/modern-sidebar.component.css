@@ -67,6 +67,7 @@
 }
 
 .ms-item {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -137,6 +138,7 @@
   gap: 3px;
   padding: 0 2px 4px;
   max-height: 210px;
+  min-height: 120px;
   overflow-y: auto;
 }
 
@@ -145,9 +147,10 @@
   grid-template-columns: 34px 1fr;
   align-items: center;
   gap: 8px;
-  background: color-mix(in srgb, var(--color-neutral-900) 62%, transparent);
+  /* Each button carries its own theme, so use that theme's colours for the name too. */
+  background: var(--color-neutral-900);
   border: 1px solid color-mix(in srgb, var(--color-white) 7%, transparent);
-  color: var(--ml-muted);
+  color: var(--color-white);
   font-size: 12px;
   padding: 6px 8px;
   border-radius: 7px;
@@ -159,13 +162,13 @@
 
 .ms-theme-btn:hover {
   background: color-mix(in srgb, var(--color-neutral-900) 86%, transparent);
-  color: var(--ml-text);
+  color: var(--color-white);
   border-color: color-mix(in srgb, var(--color-indigo-500) 32%, transparent);
   transform: translateX(1px);
 }
 
 .ms-theme-active {
-  color: var(--ml-text);
+  color: var(--color-white);
   background: color-mix(in srgb, var(--color-indigo-500) 18%, var(--color-neutral-900)) !important;
   border-color: color-mix(in srgb, var(--color-indigo-500) 62%, transparent) !important;
 }
@@ -227,11 +230,25 @@
   transform: translateY(-1px);
 }
 
-.ms-exit-primary {
-  color: var(--ml-text);
-  background: color-mix(in srgb, var(--ml-accent) 14%, transparent);
+.ms-logo { position: relative; }
+.ms-collapse { position: absolute; right: 0; top: 2px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ml-muted); cursor: pointer; }
+.ms-collapse:hover { background: var(--ml-card-hover); color: var(--ml-text); }
+.ms-collapse svg { width: 16px; height: 16px; fill: currentColor; transition: transform .2s ease; }
+
+/* Collapsed: icons only, names as tooltips */
+@media (min-width: 761px) {
+  .ms-collapsed { padding-inline: 8px; }
+  .ms-collapsed :is(.ms-label, .ms-logo-text, .ms-logo-mark, .ms-exit-btn > span:not(.ms-icon)) { display: none; }
+  .ms-collapsed .ms-logo { height: 32px; padding: 0; margin-bottom: 8px; }
+  .ms-collapsed .ms-collapse { position: static; width: 100%; height: 32px; }
+  .ms-collapsed .ms-collapse svg { transform: rotate(180deg); }
+  .ms-collapsed :is(.ms-item, .ms-exit-btn) { justify-content: center; min-height: 36px; padding: 0; }
+  .ms-collapsed .ms-icon { margin: 0; }
+  .ms-collapsed .ms-path-select { padding-inline: 2px; appearance: none; font-size: 10px; text-align: center; text-align-last: center; text-overflow: ellipsis; }
 }
+
 @media (max-width: 760px) {
+  .ms-collapse { display: none; }
   .ms-nav { padding: 8px 4px; }
   .ms-player-switch { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
   .ms-player-switch button { padding: 6px 2px; font-size: 10px; }

@@ -1,9 +1,14 @@
-﻿<nav class="ms-nav">
+﻿<nav class="ms-nav" [class.ms-collapsed]="collapsed">
 
   <!-- Logo -->
   <div class="ms-logo">
     <span class="ms-logo-mark">E</span>
     <span class="ms-logo-text">EverLoad</span>
+    <button type="button" class="ms-collapse" (click)="toggleCollapsed()" [attr.aria-expanded]="!collapsed"
+            [title]="(collapsed ? 'MUSIC.SIDEBAR_EXPAND' : 'MUSIC.SIDEBAR_COLLAPSE') | translate"
+            [attr.aria-label]="(collapsed ? 'MUSIC.SIDEBAR_EXPAND' : 'MUSIC.SIDEBAR_COLLAPSE') | translate">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.6 5.4 1.4 1.4L10.8 12l5.2 5.2-1.4 1.4L8 12l6.6-6.6Z"/></svg>
+    </button>
   </div>
 
   <div class="ms-section-top" *ngIf="paths.length > 0">
@@ -43,7 +48,7 @@
   <div class="ms-divider"></div>
 
   <!-- Theme picker -->
-  <button class="ms-item" (click)="showThemes = !showThemes" [title]="'MUSIC.MODERN_THEME' | translate" [attr.aria-label]="'MUSIC.MODERN_THEME' | translate">
+  <button class="ms-item" (click)="toggleThemes()" [title]="'MUSIC.MODERN_THEME' | translate" [attr.aria-label]="'MUSIC.MODERN_THEME' | translate">
     <span class="ms-indicator"></span>
     <span class="ms-icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18h1.2a1.8 1.8 0 0 0 1.25-3.1 1.2 1.2 0 0 1 .83-2.1H17a7 7 0 0 0 0-14h-5Zm-4 8a1.4 1.4 0 1 1 0-2.8A1.4 1.4 0 0 1 8 11Zm3-3a1.4 1.4 0 1 1 0-2.8A1.4 1.4 0 0 1 11 8Zm4 1a1.4 1.4 0 1 1 0-2.8A1.4 1.4 0 0 1 15 9Z"/></svg></span>
     <span class="ms-label">{{ 'MUSIC.MODERN_THEME' | translate }}</span>
@@ -69,10 +74,6 @@
     <button class="ms-exit-btn" (click)="goHome($event)" [title]="'MUSIC.MODERN_EXIT_HOME' | translate">
       <span class="ms-icon"><svg viewBox="0 0 24 24"><path d="M10.8 5.4 12.2 6.8 8 11h12v2H8l4.2 4.2-1.4 1.4L4.2 12l6.6-6.6Z"/></svg></span>
       <span>{{ 'MUSIC.MODERN_SIDEBAR_HOME' | translate }}</span>
-    </button>
-    <button class="ms-exit-btn ms-exit-primary" (click)="goLibrary($event)" [title]="'MUSIC.MODERN_EXIT_EVERWAVE' | translate">
-      <span class="ms-icon"><svg viewBox="0 0 24 24"><path d="M5 4h14v2H5V4Zm0 5h14v2H5V9Zm0 5h9v2H5v-2Zm0 5h14v2H5v-2Z"/></svg></span>
-      <span>EverWave</span>
     </button>
   </div>
 

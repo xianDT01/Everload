@@ -27,6 +27,9 @@ public class UserDeletionRepository {
         mutate("delete from Notification n where n.user.id = :id", id);
         mutate("delete from ArtistProfile a where a.user.id = :id", id);
         mutate("delete from PersistentSession s where s.userId = :id", id);
+        em.createNativeQuery("delete from chat_sticker_pack_items where pack_id in (select id from chat_sticker_packs where user_id = :id)")
+                .setParameter("id", id).executeUpdate();
+        mutate("delete from StickerPack p where p.userId = :id", id);
         // Sticker assets may still be referenced by shared chat messages.
         em.createNativeQuery("delete from chat_sticker_collectors where user_id = :id")
                 .setParameter("id", id).executeUpdate();

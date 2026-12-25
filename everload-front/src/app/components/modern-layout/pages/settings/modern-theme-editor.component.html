@@ -1,0 +1,21 @@
+<section class="editor" *ngIf="appearance.theme$ | async as id">
+  <ng-container *ngIf="appearance.customTheme(id) as theme; else none">
+    <div class="head">
+      <input class="name" #name [value]="theme.label" maxlength="30" [attr.aria-label]="'MUSIC.THEMES.NAME' | translate" (change)="rename(theme, name)">
+      <button type="button" class="danger" (click)="remove(theme.id)" (blur)="confirming = ''">{{ (confirming === theme.id ? 'MUSIC.THEMES.DELETE_CONFIRM' : 'MUSIC.THEMES.DELETE') | translate }}</button>
+    </div>
+    <div class="colours">
+      <label *ngFor="let colour of colours">
+        <input type="color" [value]="theme[colour]" (input)="paint(theme.id, colour, $any($event.target).value)">
+        <span>{{ ('MUSIC.THEMES.' + colour.toUpperCase()) | translate }}<code>{{ theme[colour] }}</code></span>
+      </label>
+    </div>
+    <p class="warning" role="status" *ngIf="hardToRead(theme)">{{ 'MUSIC.THEMES.LOW_CONTRAST' | translate }}</p>
+  </ng-container>
+  <ng-template #none>
+    <div class="head">
+      <div><strong>{{ 'MUSIC.THEMES.OWN' | translate }}</strong><p>{{ 'MUSIC.THEMES.HINT' | translate }}</p></div>
+      <button type="button" class="main" [disabled]="!appearance.canAddTheme" (click)="create()">{{ 'MUSIC.THEMES.CREATE' | translate }}</button>
+    </div>
+  </ng-template>
+</section>

@@ -64,3 +64,15 @@
 .np-window-system-menu > div { height: 1px; margin: 3px 4px; background: #c6cdd6; }
 @keyframes xp-menu-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .np-window-system-menu { animation: none; } }
+
+.np-balloon { position: fixed; right: 20px; z-index: 11900; }
+.np-dock-preview { position: fixed; box-sizing: border-box; border: 2px solid #316ac5; border-radius: 4px; background: #316ac540; pointer-events: none; transition: left .1s, width .1s; }
+.np-switcher { position: fixed; left: 50%; top: 45%; z-index: 12500; transform: translate(-50%, -50%); box-sizing: border-box; max-width: min(460px, 92vw); padding: 12px; background: #ece9d8; border: 1px solid; border-color: #fff #716f64 #716f64 #fff; box-shadow: 2px 3px 9px #0007; color: #000; font: 12px Tahoma, Verdana, sans-serif; }
+.np-switcher > div { display: flex; flex-wrap: wrap; }
+.np-switcher button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 2px solid transparent; background: none; cursor: pointer; }
+.np-switcher button.on { border-color: #316ac5; }
+.np-switcher button .np-task-icon { transform: scale(1.5); }
+.np-switcher strong { display: block; overflow: hidden; margin-top: 9px; padding: 4px 6px; border: 1px solid; border-color: #716f64 #fff #fff #716f64; font-weight: normal; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.np-skin-drop { position: fixed; left: 50%; top: 40%; z-index: 12600; display: flex; gap: 8px; align-items: center; transform: translateX(-50%); padding: 14px 20px; border: 2px dashed #316ac5; border-radius: 6px; background: #ece9d8; color: #000; font: 13px Tahoma, Verdana, sans-serif; pointer-events: none; }
+:is(.np-desktop-icon-glyph, .np-start-item-icon, .np-task-icon).paint { position: relative; border-radius: 3px; background: radial-gradient(circle at 30% 32%, #e33 0 11%, transparent 12%), radial-gradient(circle at 62% 24%, #fc2 0 11%, transparent 12%), radial-gradient(circle at 76% 54%, #2b2 0 11%, transparent 12%), radial-gradient(circle at 34% 68%, #36f 0 11%, transparent 12%), radial-gradient(ellipse at 50% 50%, #e8c795 0 66%, transparent 68%); }
+.wa-imported { position: relative; width: 275px; transform-origin: top left; pointer-events: auto; }

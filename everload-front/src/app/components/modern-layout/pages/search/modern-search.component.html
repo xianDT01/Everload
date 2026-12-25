@@ -12,7 +12,7 @@
                                *ngIf="!loading && results.length"
                                [itemSize]="64"
                                [style.height.px]="vListHeight(results.length)">
-    <div class="msrch-row" *cdkVirtualFor="let t of results; let i = index" (dblclick)="play(i)">
+    <div class="msrch-row" [mlTrackMenu]="t" [mlTrackMenuPath]="pathId" *cdkVirtualFor="let t of results; let i = index" (dblclick)="play(i)">
       <div class="msrch-cover">
         <img [src]="cover(t)" (error)="$any($event.target).style.display='none'" />
       </div>

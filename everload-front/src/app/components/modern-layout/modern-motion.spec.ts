@@ -13,9 +13,9 @@ describe('Modern shared motion styles', () => {
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         {provide: MusicService, useValue: {playerOpenRequested$:of()}},
-        {provide: ModernStateService, useValue: {showQueue$:of(false),showFullscreen$:of(false)}},
+        {provide: ModernStateService, useValue: {showQueue$:of(false),showNowPlaying$:of(false),showFullscreen$:of(false)}},
         {provide: ModernAppearanceService, useValue: {
-          value: {bar:'bottom',skin:'original',queueSide:'right',covers:'default',background:'solid',backgroundIntensity:55,queueWidth:280,reducedMotion:false},
+          themes: [], value: {bar:'bottom',skin:'original',queueSide:'right',covers:'default',background:'solid',backgroundIntensity:55,queueWidth:280,reducedMotion:false},
           changes$:of({skin:'original'}),theme$:of('gruvbox-classic')
         }}
       ]

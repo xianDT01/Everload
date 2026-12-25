@@ -4,10 +4,16 @@ import { Subscription } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { CommunityChart, CommunityChartEntry, MusicMetadataDto, MusicService, RegionalDiscovery, YtMusicDiscoverItemDto, YtMusicDiscoverShelfDto } from '../../../../services/music.service';
 import { ModernStateService } from '../../modern-state.service';
+import { YtCatalogService, YtDetailRef, detailFromParams, detailOfItem, detailParams } from '../ytmusic/yt-catalog.service';
+
+type Tab = 'community' | 'world' | 'new';
+interface RegionalSongs { title: string; tracks: MusicMetadataDto[]; }
 
 @Component({selector:'app-modern-discover',templateUrl:'./modern-discover.component.html',styleUrls:['./modern-discover.component.css']})
 export class ModernDiscoverComponent implements OnInit, OnDestroy {
-  tab: 'community' | 'world' = 'community';
+  tab: Tab = 'community';
+  /** Artist, album or playlist open over the lists. */
+  detail: YtDetailRef | null = null;
   period: 'week' | 'month' | 'all' = 'week';
   country = 'ES';
   readonly countries = ['ES','PT','FR','GB','DE','IT','US','MX','AR','BR','ZZ'];
@@ -18,6 +24,15 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
   communityError = false;
   worldError = false;
   actionError = false;
+  /** Songs of the country's main chart, in the order the chart gives them. */
+  regionalSongs?: RegionalSongs;
+  releases: YtMusicDiscoverShelfDto[] = [];
+  loadingNew = false;
+  newError = false;
+  private releasesAt = 0;
+  private newSub?: Subscription;
+  private songsSub?: Subscription;
+  private songsCache = new Map<string, RegionalSongs>();
   private actionSub?: Subscription;
   private communitySub?: Subscription;
   private worldSub?: Subscription;
@@ -28,22 +43,23 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
   private regionalCache = new Map<string, RegionalDiscovery>();
 
   constructor(public music: MusicService, private router: Router, private route: ActivatedRoute,
-              private translate: TranslateService, private state: ModernStateService) {}
+              private translate: TranslateService, private state: ModernStateService, private catalog: YtCatalogService) {}
 
   ngOnInit(): void {
     try { const saved = localStorage.getItem('modern_discover_country'); if (saved && this.countries.includes(saved)) this.country = saved; } catch {}
     this.loadCommunity();
     this.routeSub = this.route.queryParamMap.subscribe(params => {
-      this.tab = params.get('tab') === 'world' ? 'world' : 'community';
+      const tab = params.get('tab');
+      this.tab = tab === 'world' || tab === 'new' ? tab : 'community';
+      this.detail = detailFromParams(params);
+      this.actionError = false;
+      if (this.detail) return; // The list behind loads when the detail closes.
       if (this.tab === 'world') this.loadWorld();
+      else if (this.tab === 'new') this.loadNew();
     });
   }
 
-  ngOnDestroy(): void { this.communitySub?.unsubscribe(); this.worldSub?.unsubscribe(); this.routeSub?.unsubscribe(); this.actionSub?.unsubscribe(); this.profilesSub?.unsubscribe(); }
-
-  selectTab(tab: 'community' | 'world'): void {
-    this.router.navigate([], {relativeTo:this.route,queryParams:{tab:tab === 'world' ? 'world' : null},queryParamsHandling:'merge'});
-  }
+  ngOnDestroy(): void { this.communitySub?.unsubscribe(); this.worldSub?.unsubscribe(); this.routeSub?.unsubscribe(); this.actionSub?.unsubscribe(); this.profilesSub?.unsubscribe(); this.newSub?.unsubscribe(); this.songsSub?.unsubscribe(); }
 
   selectPeriod(period: 'week' | 'month' | 'all'): void {
     if (period === this.period) return;
@@ -69,11 +85,33 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
     this.worldSub?.unsubscribe(); this.worldError = false;
     const cached = this.regionalCache.get(this.country);
     this.regional = cached;
-    if (!force && cached && Date.now() - Date.parse(cached.updatedAt) < 600000) { this.loadingWorld = false; return; }
+    this.songsSub?.unsubscribe(); this.regionalSongs = this.songsCache.get(this.country);
+    if (!force && cached && Date.now() - Date.parse(cached.updatedAt) < 600000) { this.loadingWorld = false; this.loadRegionalSongs(); return; }
     this.loadingWorld = true;
     this.worldSub = this.music.getRegionalDiscovery(this.country).subscribe({
-      next: result => { this.regionalCache.set(this.country,result); this.regional = result; this.loadingWorld = false; },
+      next: result => { this.regionalCache.set(this.country,result); this.regional = result; this.loadingWorld = false; this.loadRegionalSongs(force); },
       error: () => { this.worldError = true; this.loadingWorld = false; }
+    });
+  }
+
+  private loadRegionalSongs(force = false): void {
+    const country = this.country, chart = this.chartItems[0];
+    if (!chart?.playlistId || (!force && this.songsCache.has(country))) return;
+    this.songsSub?.unsubscribe();
+    this.songsSub = this.music.getYtMusicPlaylist(chart.playlistId).subscribe({
+      next: playlist => {
+        const tracks = this.music.toYtMusicQueue(playlist.tracks);
+        if (tracks.length) this.songsCache.set(country, this.regionalSongs = {title:playlist.title || chart.title,tracks});
+      }, error: () => { /* The charts and artists are still useful without the song list. */ }
+    });
+  }
+
+  loadNew(force = false): void {
+    if (!force && this.releases.length && Date.now() - this.releasesAt < 600000) return;
+    this.newSub?.unsubscribe(); this.newError = false; this.loadingNew = true;
+    this.newSub = this.music.discoverYtMusicNewReleases().subscribe({
+      next: result => { this.releases = (result.shelves || []).filter(s => s.items?.length); this.releasesAt = Date.now(); this.loadingNew = false; },
+      error: () => { this.newError = true; this.loadingNew = false; }
     });
   }
 
@@ -84,6 +122,10 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
   }
 
   get shelves(): YtMusicDiscoverShelfDto[] { return this.regional?.shelves.filter(s => s.items?.length) || []; }
+
+  get chartItems(): YtMusicDiscoverItemDto[] { return this.shelves.find(s => s.items[0].type === 'PLAYLIST')?.items || []; }
+  get artistShelf(): YtMusicDiscoverShelfDto | undefined { return this.shelves.find(s => s.items[0].type === 'ARTIST'); }
+  get otherShelves(): YtMusicDiscoverShelfDto[] { return this.shelves.filter(s => s !== this.artistShelf); }
 
   shelfTitle(shelf: YtMusicDiscoverShelfDto): string {
     const key = shelf.title === 'Video charts' ? 'DISCOVER.REGIONAL_CHARTS'
@@ -156,15 +198,25 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
     });
   }
 
-  openRegional(item: YtMusicDiscoverItemDto): void {
-    if (item.type === 'SONG' && item.track) this.music.setQueue(-20,this.music.toYtMusicQueue([item.track]),0);
-    else {
-      const queryParams = item.playlistId ? {playlist:item.playlistId} : item.browseId ? {album:item.browseId} : item.channelId ? {artist:item.channelId} : null;
-      if (queryParams) this.router.navigate(['/modern/ytmusic'],{queryParams});
-    }
+  /** Songs play; artists, albums and playlists open here, without leaving Discover. */
+  open(item: YtMusicDiscoverItemDto, items: YtMusicDiscoverItemDto[]): void {
+    if (item.type === 'SONG') { this.catalog.playItem(item, items); return; }
+    const ref = detailOfItem(item);
+    if (ref) this.show(ref);
   }
 
-  playable(item: YtMusicDiscoverItemDto): boolean { return !!(item.track || item.playlistId || item.browseId || item.channelId); }
+  openArtistName(name: string): void {
+    this.actionSub?.unsubscribe(); this.actionError = false;
+    this.actionSub = this.music.resolveYtMusicArtist(name).subscribe({
+      next: result => { if (result.channelId) this.show({kind:'artist',id:result.channelId}); else this.actionError = true; },
+      error: () => { this.actionError = true; }
+    });
+  }
+
+  private show(ref: YtDetailRef): void {
+    this.router.navigate([], {relativeTo:this.route,queryParams:detailParams(ref),queryParamsHandling:'merge'});
+  }
+
+  playRegional(): void { this.catalog.play(this.regionalSongs?.tracks || []); }
   entryKey(_index: number, entry: CommunityChartEntry): string { return JSON.stringify([entry.nasPathId,entry.trackPath,entry.artist,entry.album,entry.title]); }
-  itemKey(_index: number, item: YtMusicDiscoverItemDto): string { return item.playlistId || item.browseId || item.channelId || item.track?.videoId || item.title; }
 }

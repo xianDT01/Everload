@@ -4,10 +4,7 @@ import { MusicService } from '../../services/music.service';
 import { ModernStateService } from './modern-state.service';
 import { ModernAppearanceService } from './modern-appearance.service';
 
-import { THEMES } from './modern-themes';
 export { THEMES } from './modern-themes';
-
-const DEFAULT_MODERN_THEME = 'gruvbox-classic';
 
 @Component({
   selector: 'app-modern-layout',
@@ -15,13 +12,14 @@ const DEFAULT_MODERN_THEME = 'gruvbox-classic';
   styleUrls: ['./modern-layout.component.css', './modern-motion.css']
 })
 export class ModernLayoutComponent implements OnInit, OnDestroy {
-  currentTheme = DEFAULT_MODERN_THEME;
+  currentTheme = 'gruvbox-classic';
   showQueue = false;
+  showNowPlaying = false;
   showFullscreen = false;
   private subs: Subscription[] = [];
 
   get colorScheme(): 'dark' | 'light' {
-    return THEMES.find(theme => theme.id === this.currentTheme)?.dark === false ? 'light' : 'dark';
+    return this.appearance.themes.find(theme => theme.id === this.currentTheme)?.dark === false ? 'light' : 'dark';
   }
 
   constructor(private music: MusicService, public modState: ModernStateService,
@@ -35,9 +33,9 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
           && window.matchMedia('(min-width: 1101px)').matches) this.modState.toggleQueue();
         previousSkin = prefs.skin;
       }),
-      this.appearance.theme$.subscribe(id => this.currentTheme =
-        THEMES.some(theme => theme.id === id) ? id : DEFAULT_MODERN_THEME),
+      this.appearance.theme$.subscribe(id => this.currentTheme = id),
       this.modState.showQueue$.subscribe(v => this.showQueue = v),
+      this.modState.showNowPlaying$.subscribe(v => this.showNowPlaying = v),
       this.modState.showFullscreen$.subscribe(v => this.showFullscreen = v),
       this.music.playerOpenRequested$.subscribe(() => {
         if (!this.modState.showFullscreen) this.modState.toggleFullscreen();
@@ -56,7 +54,7 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
   }
 
   setTheme(id: string) {
-    if (THEMES.some(theme => theme.id === id)) this.appearance.setTheme(id);
+    if (this.appearance.themes.some(theme => theme.id === id)) this.appearance.setTheme(id);
   }
 
   @HostListener('document:keydown', ['$event'])

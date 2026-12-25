@@ -96,6 +96,8 @@ export class ChatService implements OnDestroy {
   private unreadCountSubject = new BehaviorSubject<number>(0);
   unreadCount$ = this.unreadCountSubject.asObservable();
 
+  /** Set while the Windows desktop shows its own notices, so that the general toast does not repeat them. */
+  desktopNotices: (() => boolean) | null = null;
   private newMessageAlertSubject = new Subject<NewMessageAlert>();
   newMessageAlert$ = this.newMessageAlertSubject.asObservable();
 
@@ -209,6 +211,15 @@ export class ChatService implements OnDestroy {
 
   saveReceivedSticker(messageId: number): Observable<unknown> {
     return this.http.post(`${this.BASE}/api/chat/stickers/from-message/${messageId}`, {});
+  }
+
+  /** Null when the sender does not share the pack or there is nothing new in it. */
+  getStickerPackOffer(messageId: number): Observable<{name: string; size: number} | null> {
+    return this.http.get<{name: string; size: number} | null>(`${this.BASE}/api/chat/stickers/from-message/${messageId}/pack`);
+  }
+
+  saveReceivedStickerPack(messageId: number): Observable<unknown> {
+    return this.http.post(`${this.BASE}/api/chat/stickers/from-message/${messageId}/pack`, {});
   }
 
   getMembers(groupId: number): Observable<MemberDto[]> {

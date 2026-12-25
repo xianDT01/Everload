@@ -1,0 +1,17 @@
+<ng-container *ngIf="timer.state$ | async as state">
+  <button type="button" class="mst-btn" [class.active]="state.mode !== 'off'" (click)="open = !open"
+          [title]="'MUSIC.SLEEP_TIMER' | translate" [attr.aria-label]="'MUSIC.SLEEP_TIMER' | translate" aria-haspopup="true" [attr.aria-expanded]="open">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.9A8.6 8.6 0 0 1 9.1 3.6a.8.8 0 0 0-1.1-.9 9.8 9.8 0 1 0 13.3 13.3.8.8 0 0 0-.9-1.1Z"/></svg>
+    <span *ngIf="timer.remaining$ | async as left">{{ fmt(left) }}</span>
+    <span *ngIf="state.mode === 'track'">1 ♪</span>
+  </button>
+
+  <div class="mst-menu" *ngIf="open" [class.center]="align === 'center'">
+    <strong>{{ 'MUSIC.SLEEP_TIMER' | translate }}</strong>
+    <div class="mst-grid">
+      <button type="button" *ngFor="let value of options" [class.active]="isMinutes(value)" (click)="minutes(value)">{{ value }} min</button>
+    </div>
+    <button type="button" [class.active]="state.mode === 'track'" (click)="afterTrack()">{{ 'MUSIC.SLEEP_TIMER_TRACK' | translate }}</button>
+    <button type="button" class="mst-off" *ngIf="state.mode !== 'off'" (click)="off()">{{ 'MUSIC.SLEEP_TIMER_OFF' | translate }}</button>
+  </div>
+</ng-container>

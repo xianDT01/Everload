@@ -1,4 +1,5 @@
-<div class="discover-page">
+<div class="discover-page" *ngIf="detail as d"><app-yt-detail [kind]="d.kind" [id]="d.id"></app-yt-detail></div>
+<div class="discover-page" [hidden]="detail">
   <header class="discover-header">
     <h1>{{ 'DISCOVER.TITLE' | translate }}</h1>
     <div class="period-control" role="group" [attr.aria-label]="'DISCOVER.PERIOD' | translate" *ngIf="tab === 'community'">
@@ -12,6 +13,7 @@
   <nav class="discover-tabs" [attr.aria-label]="'DISCOVER.TITLE' | translate">
     <a routerLink="/modern/discover" [class.selected]="tab === 'community'" [attr.aria-current]="tab === 'community' ? 'page' : null">{{ 'DISCOVER.COMMUNITY' | translate }}</a>
     <a routerLink="/modern/discover" [queryParams]="{tab:'world'}" [class.selected]="tab === 'world'" [attr.aria-current]="tab === 'world' ? 'page' : null">{{ 'DISCOVER.WORLD' | translate }}</a>
+    <a routerLink="/modern/discover" [queryParams]="{tab:'new'}" [class.selected]="tab === 'new'" [attr.aria-current]="tab === 'new' ? 'page' : null">{{ 'DISCOVER.NEW' | translate }}</a>
   </nav>
 
   <div class="action-error" role="alert" *ngIf="actionError">{{ 'DISCOVER.PLAY_ERROR' | translate }}</div>
@@ -51,16 +53,28 @@
 
   <ng-container *ngIf="tab === 'world'">
     <div class="source-line"><span class="source-tag youtube"><mat-icon aria-hidden="true">smart_display</mat-icon>YouTube Music</span><time *ngIf="regional">{{ regional.updatedAt | date:'dd/MM/yyyy HH:mm' }}</time></div>
-    <div class="section-heading"><h2>{{ 'DISCOVER.WORLD_TITLE' | translate:{country:countryName()} }}</h2><button class="refresh" type="button" (click)="loadWorld(true)" [disabled]="loadingWorld" [title]="'DISCOVER.REFRESH' | translate" [attr.aria-label]="'DISCOVER.REFRESH' | translate"><mat-icon>refresh</mat-icon></button></div>
+    <div class="section-heading"><h2>{{ 'DISCOVER.WORLD_TITLE' | translate:{country:countryName()} }}</h2>
+      <span class="heading-actions"><button type="button" class="play-top" *ngIf="regionalSongs" (click)="playRegional()"><mat-icon aria-hidden="true">play_arrow</mat-icon>{{ 'DISCOVER.PLAY_TOP' | translate }}</button>
+        <button class="refresh" type="button" (click)="loadWorld(true)" [disabled]="loadingWorld" [title]="'DISCOVER.REFRESH' | translate" [attr.aria-label]="'DISCOVER.REFRESH' | translate"><mat-icon>refresh</mat-icon></button></span></div>
     <div class="discover-state" role="status" *ngIf="loadingWorld && !regional">{{ 'COMMON.LOADING' | translate }}</div>
     <div class="discover-state error" role="alert" *ngIf="worldError"><p>{{ (regional ? 'DISCOVER.STALE' : 'DISCOVER.WORLD_ERROR') | translate }}</p><button type="button" (click)="loadWorld(true)"><mat-icon aria-hidden="true">refresh</mat-icon>{{ 'CHAT.RETRY' | translate }}</button></div>
-    <section class="world-section" *ngFor="let shelf of shelves"><h3>{{ shelfTitle(shelf) }}</h3>
-      <div class="world-grid" appModernReveal>
-        <button type="button" class="album-item" *ngFor="let item of shelf.items.slice(0,10); trackBy:itemKey" (click)="openRegional(item)" [disabled]="!playable(item)">
-          <span class="cover album-cover" [class.artist-cover]="item.type === 'ARTIST'"><mat-icon aria-hidden="true">music_note</mat-icon><img *ngIf="item.thumbnailUrl" [src]="item.thumbnailUrl" alt="" loading="lazy" (error)="$any($event.target).hidden=true" /><mat-icon class="cover-play" aria-hidden="true">{{ item.type === 'ARTIST' ? 'arrow_forward' : 'play_circle_filled' }}</mat-icon></span><strong>{{ item.title }}</strong><small>{{ item.subtitle || ('DISCOVER.TYPE_' + item.type | translate) }}</small>
-        </button>
-      </div>
-    </section>
+    <div [class.community-overview]="regionalSongs && artistShelf">
+      <section class="top-tracks" *ngIf="regionalSongs as songs"><h3>{{ 'DISCOVER.TOP_TRACKS' | translate }}<small>{{ songs.title }}</small></h3>
+        <app-yt-tracks [tracks]="songs.tracks" [limit]="10" [compact]="true" (artist)="openArtistName($event)"></app-yt-tracks>
+      </section>
+      <section *ngIf="artistShelf as shelf" [class.top-artists]="regionalSongs">
+        <app-yt-shelf [heading]="shelfTitle(shelf)" [items]="shelf.items" [rows]="regionalSongs ? 4 : 2" [minWidth]="regionalSongs ? 96 : 130" (open)="open($event, shelf.items)"></app-yt-shelf>
+      </section>
+    </div>
+    <section class="world-section" *ngFor="let shelf of otherShelves"><app-yt-shelf [heading]="shelfTitle(shelf)" [items]="shelf.items" (open)="open($event, shelf.items)"></app-yt-shelf></section>
     <p class="empty" *ngIf="!loadingWorld && !worldError && !shelves.length">{{ 'DISCOVER.NO_REGIONAL' | translate }}</p>
+  </ng-container>
+
+  <ng-container *ngIf="tab === 'new'">
+    <div class="source-line"><span class="source-tag youtube"><mat-icon aria-hidden="true">smart_display</mat-icon>YouTube Music</span></div>
+    <div class="section-heading"><h2>{{ 'DISCOVER.NEW_TITLE' | translate }}</h2><button class="refresh" type="button" (click)="loadNew(true)" [disabled]="loadingNew" [title]="'DISCOVER.REFRESH' | translate" [attr.aria-label]="'DISCOVER.REFRESH' | translate"><mat-icon>refresh</mat-icon></button></div>
+    <div class="discover-state" role="status" *ngIf="loadingNew && !releases.length">{{ 'COMMON.LOADING' | translate }}</div>
+    <div class="discover-state error" role="alert" *ngIf="newError"><p>{{ (releases.length ? 'DISCOVER.STALE' : 'DISCOVER.WORLD_ERROR') | translate }}</p><button type="button" (click)="loadNew(true)"><mat-icon aria-hidden="true">refresh</mat-icon>{{ 'CHAT.RETRY' | translate }}</button></div>
+    <section class="new-section" *ngFor="let shelf of releases"><app-yt-shelf [heading]="shelf.title | ytLabel" [items]="shelf.items" [rows]="2" (open)="open($event, shelf.items)"></app-yt-shelf></section>
   </ng-container>
 </div>

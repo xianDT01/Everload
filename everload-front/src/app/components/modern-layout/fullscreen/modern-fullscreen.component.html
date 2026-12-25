@@ -86,6 +86,7 @@
                 (click)="setPlaybackRate(speed)">
           {{ speed }}x
         </button>
+        <app-modern-sleep-timer align="center"></app-modern-sleep-timer>
       </div>
     </div>
 
@@ -98,30 +99,12 @@
       </div>
 
       <!-- Queue tab -->
-      <div class="mfs-tab-content" *ngIf="tab === 'queue'">
-        <div class="mfs-queue-list" *ngIf="queueTracks.length; else emptyQueue">
-          <div class="mfs-queue-item"
-               *ngFor="let t of queueTracks; let i = index"
-               [class.mfs-queue-active]="i === queueIndex"
-               (click)="playAt(i)">
-            <div class="mfs-qi-cover">
-              <img [src]="coverUrlFor(t)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
-              <span class="mfs-qi-playing" *ngIf="i === queueIndex">▶</span>
-            </div>
-            <div class="mfs-qi-meta">
-              <span class="mfs-qi-title">{{ t.title || t.name }}</span>
-              <span class="mfs-qi-artist">{{ t.artist || '—' }}</span>
-            </div>
-            <span class="mfs-qi-dur">{{ fmt(t.duration || 0) }}</span>
-          </div>
-        </div>
-        <ng-template #emptyQueue>
-          <div class="mfs-empty">♫ {{ 'MUSIC.MODERN_EMPTY_QUEUE' | translate }}</div>
-        </ng-template>
-      </div>
+      <app-modern-queue class="mfs-queue" *ngIf="tab === 'queue'" [embedded]="true"></app-modern-queue>
 
       <!-- Lyrics tab -->
-      <div class="mfs-tab-content mfs-lyrics-content" *ngIf="tab === 'lyrics'" #lyricsScroll>
+      <app-modern-lyric-controls *ngIf="tab === 'lyrics' && track && (lrcLines.length || plainLyrics)"
+                                 [path]="track.path" [synced]="lrcLines.length > 0"></app-modern-lyric-controls>
+      <div class="mfs-tab-content mfs-lyrics-content" *ngIf="tab === 'lyrics'" [style.--lyric-scale]="lyricsSettings.scale" #lyricsScroll>
         <div class="mfs-loading" *ngIf="lyricsLoading">{{ 'MUSIC.MODERN_SEARCHING_LYRICS' | translate }}</div>
 
         <!-- Synced LRC -->

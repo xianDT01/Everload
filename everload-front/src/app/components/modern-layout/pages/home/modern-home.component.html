@@ -279,7 +279,7 @@
       <div class="mh-artist-loading" *ngIf="artistLoading">{{ 'MUSIC.MODERN_LOADING_TRACKS' | translate }}</div>
       <div class="mh-artist-error" *ngIf="artistError">{{ artistError | translate }}</div>
       <div class="mh-artist-track-list" *ngIf="!artistLoading">
-        <button type="button" class="mh-artist-track" *ngFor="let t of selectedArtistTracks; let i = index" (click)="playArtistTrack(i)">
+        <button type="button" class="mh-artist-track" [mlTrackMenu]="t" [mlTrackMenuPath]="selectedArtist.pathId" *ngFor="let t of selectedArtistTracks; let i = index" (click)="playArtistTrack(i)">
           <span class="mh-artist-track-num">{{ i + 1 }}</span>
           <span class="mh-artist-track-copy">
             <strong>{{ t.title || t.name }}</strong>

@@ -1,7 +1,14 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Component, Input, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
+import { auditTime, merge, Subscription } from 'rxjs';
 import { MusicService, MusicMetadataDto } from '../../../services/music.service';
 import { ModernStateService } from '../modern-state.service';
+
+const ROW_HEIGHT = 52;
+const EDGE = 40;
+
+/** `index` is the place in the stored queue; the list itself follows the playing order. */
+interface QueueRow { index: number; track: MusicMetadataDto; }
 
 @Component({
   selector: 'app-modern-queue',
@@ -9,26 +16,114 @@ import { ModernStateService } from '../modern-state.service';
   styleUrls: ['./modern-queue.component.css']
 })
 export class ModernQueueComponent implements OnInit, OnDestroy {
-  tracks: MusicMetadataDto[] = [];
+  /** Inside the fullscreen player, which already has a title and a close button. */
+  @Input() embedded = false;
+  @ViewChild(CdkVirtualScrollViewport) viewport?: CdkVirtualScrollViewport;
+
+  readonly rowHeight = ROW_HEIGHT;
+  rows: QueueRow[] = [];
   currentIndex = -1;
   pathId = 0;
+  dragFrom = -1;
+  /** Gap where the dragged song would land: 0 is above the first row. */
+  dropGap = -1;
+  private pointerY = 0;
+  private scroller?: ReturnType<typeof setInterval>;
+  private stopListening?: () => void;
+  private centered = false;
   private sub!: Subscription;
 
-  constructor(public music: MusicService, public state: ModernStateService) {}
+  constructor(public music: MusicService, public state: ModernStateService, private zone: NgZone) {}
 
   ngOnInit() {
-    this.sub = this.music.queue$.subscribe(q => {
-      this.tracks = q.tracks;
-      this.currentIndex = q.index;
-      this.pathId = q.pathId;
+    // The shuffled order is rebuilt right after the queue is emitted, so read it on the next tick.
+    this.sub = merge(this.music.queue$, this.music.shuffle$).pipe(auditTime(0)).subscribe(() => {
+      const queue = this.music.queueSnapshot;
+      this.endDrag();
+      this.rows = this.music.getPlayOrder().map(index => ({ index, track: queue.tracks[index] }));
+      this.currentIndex = queue.index;
+      this.pathId = queue.pathId;
+      if (!this.centered && this.rows.length) {
+        this.centered = true;
+        setTimeout(() => this.viewport?.scrollToIndex(Math.max(0, this.currentPosition - 1)));
+      }
     });
   }
 
-  ngOnDestroy() { this.sub.unsubscribe(); }
+  ngOnDestroy() { this.sub.unsubscribe(); this.endDrag(); }
 
-  playAt(index: number) {
-    const q = this.music.queueSnapshot;
-    this.music.setQueue(q.pathId, q.tracks, index);
+  get currentPosition(): number { return this.rows.findIndex(row => row.index === this.currentIndex); }
+
+  playAt(row: QueueRow) { this.music.playQueueIndex(row.index); }
+
+  remove(row: QueueRow, event: Event) {
+    event.stopPropagation();
+    this.music.removeFromQueue(row.index);
+  }
+
+  onHandleKey(position: number, event: KeyboardEvent) {
+    const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    this.music.moveInQueue(position, position + step);
+  }
+
+  // The CDK drag list loses its row when virtual scrolling recycles it, so follow the pointer here.
+  startDrag(position: number, event: PointerEvent) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.endDrag();
+    this.dragFrom = position;
+    this.pointerY = event.clientY;
+    this.updateGap();
+    const move = (e: PointerEvent) => { this.pointerY = e.clientY; this.updateGap(); };
+    const up = () => this.zone.run(() => this.drop());
+    const cancel = () => this.zone.run(() => this.endDrag());
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') cancel(); };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', cancel);
+    document.addEventListener('keydown', key);
+    this.stopListening = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('keydown', key);
+    };
+    this.zone.runOutsideAngular(() => this.scroller = setInterval(() => this.autoScroll(), 16));
+  }
+
+  private drop() {
+    const from = this.dragFrom;
+    const to = this.dropGap > from ? this.dropGap - 1 : this.dropGap;
+    this.endDrag();
+    if (from >= 0 && to >= 0 && to !== from) this.music.moveInQueue(from, to);
+  }
+
+  private endDrag() {
+    clearInterval(this.scroller);
+    this.stopListening?.();
+    this.stopListening = undefined;
+    this.dragFrom = this.dropGap = -1;
+  }
+
+  private updateGap() {
+    const element = this.viewport?.elementRef.nativeElement;
+    if (!element || this.dragFrom < 0) return;
+    const y = this.pointerY - element.getBoundingClientRect().top + element.scrollTop;
+    this.dropGap = Math.min(this.rows.length, Math.max(0, Math.round(y / ROW_HEIGHT)));
+  }
+
+  private autoScroll() {
+    const element = this.viewport?.elementRef.nativeElement;
+    if (!element) return;
+    const box = element.getBoundingClientRect();
+    const speed = this.pointerY < box.top + EDGE ? -8 : this.pointerY > box.bottom - EDGE ? 8 : 0;
+    if (!speed) return;
+    const before = element.scrollTop;
+    element.scrollTop += speed;
+    if (element.scrollTop !== before) this.zone.run(() => this.updateGap());
   }
 
   coverUrl(t: MusicMetadataDto): string {

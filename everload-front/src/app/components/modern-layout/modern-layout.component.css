@@ -20,6 +20,16 @@
   --ml-accent-strong: var(--color-indigo-500, #ff2d55);
   --ml-good: var(--color-green-500, #32d74b);
   --ml-danger: var(--color-red-400, #ff375f);
+  /* Windows over the page: opaque, or the dark backdrop would turn every theme grey. */
+  --ml-dialog: color-mix(in srgb, var(--ml-accent) 9%, var(--ml-bg));
+  --ml-text-dim: var(--ml-muted);
+  /* Shades the themes do not define. */
+  --color-slate-200: color-mix(in srgb, var(--ml-text) 92%, var(--ml-bg));
+  --color-slate-300: color-mix(in srgb, var(--ml-text) 84%, var(--ml-bg));
+  --color-slate-600: var(--ml-faint);
+  --color-slate-900: var(--ml-dialog);
+  --color-indigo-300: var(--ml-accent);
+  --color-green-400: var(--ml-good);
   display: grid;
   grid-template:
     "sidebar main"   1fr
@@ -27,6 +37,7 @@
     / var(--ml-nav-width, 220px) minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
+  transition: grid-template-columns .2s ease;
   background: var(--ml-bg);
   color: var(--ml-text);
   font-family: var(--font-sans);
@@ -81,9 +92,17 @@
 
 .ml-queue {
   grid-area: queue;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
   border-left: 1px solid var(--ml-border);
 }
+
+.ml-queue-list { display: block; flex: 1 0 240px; height: 0; min-height: 240px; }
+.ml-now-playing + .ml-queue-list { border-top: 1px solid var(--ml-border); }
 
 .ml-bottombar {
   grid-area: player;
@@ -122,6 +141,44 @@
   .ml-shell[data-queue-side="left"].ml-queue-open { grid-template: "sidebar main" minmax(0, 1fr) "player player" 68px / 64px minmax(0, 1fr); }
   .ml-shell[data-bar="top"][data-queue-side="left"].ml-queue-open { grid-template: "player player" 68px "sidebar main" minmax(0, 1fr) / 64px minmax(0, 1fr); }
   .ml-queue { position: absolute; right: 0; top: 0; bottom: 68px; width: min(var(--ml-queue-width, 280px), calc(100% - 64px)); z-index: 10; background: var(--ml-bg); }
+  /* Mobile already has the fullscreen player; the overlay is only for the queue. */
+  .ml-now-playing, .ml-queue-empty { display: none; }
   .ml-shell[data-queue-side="left"] .ml-queue { left: 64px; right: auto; }
   .ml-shell[data-bar="top"] .ml-queue { top: 68px; bottom: 0; }
 }
+
+/*
+ * Liquid Glass: floating translucent panels over a colour gradient. Nothing scrolls behind
+ * the panels, so the look comes from light edges instead of costly backdrop blurs.
+ */
+.ml-shell[data-skin="glass"] {
+  --ml-nav-width: 232px; --ml-grid-gap: 18px; --ml-card-padding: 12px; --ml-cover-radius: 16px;
+  --ml-main: transparent;
+  --ml-panel: color-mix(in srgb, var(--ml-text) 8%, transparent);
+  --ml-border: color-mix(in srgb, var(--ml-text) 13%, transparent);
+  --glass-gap: 12px;
+  --glass-surface: linear-gradient(165deg, color-mix(in srgb, var(--ml-bg) 48%, transparent), color-mix(in srgb, var(--ml-bg) 74%, transparent));
+  --glass-edge: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent), inset 0 0 18px color-mix(in srgb, #fff 5%, transparent), 0 8px 24px rgba(0, 0, 0, .2);
+  box-sizing: border-box; padding: var(--glass-gap); gap: var(--glass-gap);
+}
+.ml-shell[data-skin="glass"] .ml-ambient-backdrop { background: linear-gradient(165deg, var(--ml-ambient-start, color-mix(in srgb, var(--ml-accent) 46%, var(--ml-bg))), var(--ml-ambient-middle, color-mix(in srgb, var(--ml-accent) 18%, var(--ml-bg))) 55%, var(--ml-ambient-end, color-mix(in srgb, var(--color-purple-600) 30%, var(--ml-bg)))); }
+.ml-shell[data-skin="glass"] :is(.ml-sidebar, .ml-bottombar, .ml-queue-list) {
+  border: 1px solid var(--ml-border); border-radius: 26px; background: var(--glass-surface); box-shadow: var(--glass-edge);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.ml-shell[data-skin="glass"] .ml-queue { gap: var(--glass-gap); border: 0; border-radius: 26px; background: none; }
+.ml-shell[data-skin="glass"] .ml-queue-list { overflow: hidden; }
+.ml-shell[data-skin="glass"] .ml-now-playing { --np-surface: var(--glass-surface); --np-radius: 26px; padding: 0; }
+@media (max-width: 1100px) {
+  .ml-shell[data-skin="glass"] { --ml-nav-width: 184px; }
+}
+@media (max-width: 760px) {
+  .ml-shell[data-skin="glass"] { --glass-gap: 6px; }
+  .ml-shell[data-skin="glass"] :is(.ml-sidebar, .ml-bottombar, .ml-queue-list) { border-radius: 20px; }
+  .ml-shell[data-skin="glass"] .ml-queue { top: var(--glass-gap); right: var(--glass-gap); bottom: calc(68px + 2 * var(--glass-gap)); width: min(var(--ml-queue-width, 280px), calc(100% - 64px - 3 * var(--glass-gap))); background: var(--ml-bg); }
+  .ml-shell[data-skin="glass"][data-queue-side="left"] .ml-queue { left: calc(64px + 2 * var(--glass-gap)); right: auto; }
+  .ml-shell[data-skin="glass"][data-bar="top"] .ml-queue { top: calc(68px + 2 * var(--glass-gap)); bottom: var(--glass-gap); }
+}
+
+/* The width variable is ignored on phones, where the sidebar is always this narrow. */
+.ml-shell.ml-nav-collapsed[data-skin] { --ml-nav-width: 64px; }

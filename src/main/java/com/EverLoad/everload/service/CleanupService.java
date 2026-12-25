@@ -92,7 +92,8 @@ public class CleanupService {
     }
 
     private boolean isOrphaned(Long nasPathId, String trackPath) {
-        if (nasPathId == null || trackPath == null) return false;
+        // Zero and negative ids are not NAS folders (YouTube Music likes use -20): nothing on disk to miss.
+        if (nasPathId == null || nasPathId <= 0 || trackPath == null) return false;
         NasPath nasPath = nasPathRepository.findById(nasPathId).orElse(null);
         if (nasPath == null) return true;
         File file = Path.of(nasPath.getPath()).resolve(trackPath).toFile();

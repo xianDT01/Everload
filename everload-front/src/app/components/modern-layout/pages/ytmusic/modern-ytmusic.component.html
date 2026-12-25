@@ -1,277 +1,59 @@
-<div class="mytm-page">
-  <div class="mytm-header">
-    <div>
-      <h1>{{ 'MUSIC.YTMUSIC_TITLE' | translate }}</h1>
-      <p>{{ 'MUSIC.YTMUSIC_SUBTITLE' | translate }}</p>
-    </div>
-    <div class="mytm-header-actions">
-      <button class="mytm-refresh"
-              type="button"
-              [class.active]="music.ytMusicAutomix"
-              (click)="music.toggleYtMusicAutomix()"
-              [title]="'MUSIC.YTMUSIC_AUTOMIX' | translate">
-        <svg viewBox="0 0 24 24"><path d="M13 3a1 1 0 0 1 1 1v1.1a7 7 0 0 1 0 13.8V20a1 1 0 1 1-2 0v-1.1a7 7 0 0 1-5.84-4.08 1 1 0 1 1 1.84-.78A5 5 0 0 0 12 16.9V14a1 1 0 1 1 2 0v2.9A5 5 0 0 0 14 7.1V10a1 1 0 1 1-2 0V7.1a5 5 0 0 0-4.62 3.08 1 1 0 1 1-1.84-.78A7 7 0 0 1 12 5.1V4a1 1 0 0 1 1-1Z"/></svg>
-      </button>
-      <button class="mytm-refresh" type="button" (click)="loadDiscover()" [title]="'MUSIC.YTMUSIC_REFRESH' | translate">
-        <svg viewBox="0 0 24 24"><path d="M17.7 6.3A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.76-4.24L13 11h8V3l-3.3 3.3Z"/></svg>
-      </button>
-    </div>
+<div class="page">
+  <app-yt-detail *ngIf="detail" [kind]="detail.kind" [id]="detail.id"></app-yt-detail>
+
+  <div [hidden]="detail">
+    <h1>YouTube Music</h1>
+    <form class="search" role="search" (submit)="submit(); $event.preventDefault()">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input type="text" inputmode="search" enterkeyhint="search" name="q" autocomplete="off" [(ngModel)]="query" (input)="onSearchInput()"
+             (focus)="showSuggestions = suggestions.length > 0" (blur)="onSearchBlur()" (keydown.escape)="showSuggestions = false"
+             [placeholder]="'MUSIC.YTMUSIC_SEARCH_PLACEHOLDER' | translate" [attr.aria-label]="'MUSIC.YTMUSIC_SEARCH_PLACEHOLDER' | translate" />
+      <button type="button" class="icon" *ngIf="query" (click)="clear()" [title]="'MUSIC.YTMUSIC_CLEAR' | translate" [attr.aria-label]="'MUSIC.YTMUSIC_CLEAR' | translate"><mat-icon>close</mat-icon></button>
+      <div class="suggestions" *ngIf="showSuggestions">
+        <button type="button" *ngFor="let s of suggestions" (mousedown)="submit(s)"><mat-icon aria-hidden="true">search</mat-icon><span>{{ s }}</span></button>
+      </div>
+    </form>
+    <p class="error" role="alert" *ngIf="artistMissing">{{ 'MUSIC.YTMUSIC_ARTIST_NOT_FOUND' | translate }}</p>
+
+    <!-- Results -->
+    <ng-container *ngIf="searched">
+      <section class="found" *ngIf="artist as a">
+        <button type="button" class="artist-card" (click)="go({ kind: 'artist', id: a.channelId })">
+          <span class="photo"><mat-icon aria-hidden="true">person</mat-icon><img *ngIf="a.thumbnailUrl" [ytSrc]="a.thumbnailUrl" alt="" /></span>
+          <span class="copy"><strong>{{ a.name }}</strong><small>{{ 'DISCOVER.TYPE_ARTIST' | translate }}</small></span><mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </section>
+      <div class="state" role="status" *ngIf="searching">{{ 'COMMON.LOADING' | translate }}</div>
+      <div class="state" role="alert" *ngIf="searchError"><p>{{ 'MUSIC.YTMUSIC_LOAD_ERROR' | translate }}</p><button type="button" class="retry" (click)="search()">{{ 'CHAT.RETRY' | translate }}</button></div>
+      <section *ngIf="results.length">
+        <div class="head"><h2>{{ 'MUSIC.MODERN_SONGS' | translate }}</h2><button type="button" class="link" (click)="playResults()">{{ 'MUSIC.MODERN_PLAY_ALL' | translate }}</button></div>
+        <app-yt-tracks [tracks]="results" [limit]="artistAlbums.length && !allResults ? 8 : 0" (artist)="openArtistName($event)"></app-yt-tracks>
+        <button type="button" class="link more" *ngIf="artistAlbums.length && results.length > 8" (click)="allResults = !allResults" [attr.aria-expanded]="allResults">{{ (allResults ? 'DISCOVER.SHOW_LESS' : 'DISCOVER.SHOW_ALL') | translate:{ count: results.length } }}</button>
+      </section>
+      <app-yt-shelf *ngIf="artistAlbums.length" [heading]="'DISCOVER.ALBUMS_OF' | translate:{ name: artist!.name }" [items]="artistAlbums" (open)="open($event, artistAlbums)"></app-yt-shelf>
+      <div class="state" *ngIf="!searching && !searchError && !results.length">{{ 'MUSIC.MODERN_NO_RESULTS' | translate }}</div>
+    </ng-container>
+
+    <!-- Mood or genre -->
+    <ng-container *ngIf="!searched && mood">
+      <div class="mood-head"><button type="button" class="icon framed" (click)="closeMood()" [title]="'MUSIC.YTMUSIC_BACK' | translate" [attr.aria-label]="'MUSIC.YTMUSIC_BACK' | translate"><mat-icon>arrow_back</mat-icon></button><h2>{{ mood.title | ytLabel }}</h2></div>
+      <div class="state" role="status" *ngIf="loadingMood">{{ 'COMMON.LOADING' | translate }}</div>
+      <div class="state" role="alert" *ngIf="moodError"><p>{{ 'MUSIC.YTMUSIC_LOAD_ERROR' | translate }}</p><button type="button" class="retry" (click)="loadMood()">{{ 'CHAT.RETRY' | translate }}</button></div>
+      <app-yt-shelf *ngFor="let shelf of moodShelves" [heading]="shelf.title | ytLabel" [items]="shelf.items" (open)="open($event, shelf.items)"></app-yt-shelf>
+    </ng-container>
+
+    <!-- Start -->
+    <ng-container *ngIf="!searched && !mood">
+      <section *ngIf="history.length">
+        <div class="head"><h2>{{ 'DISCOVER.RECENT' | translate }}</h2>
+          <span><button type="button" class="link" *ngIf="history.length > 5" (click)="allHistory = !allHistory" [attr.aria-expanded]="allHistory">{{ (allHistory ? 'DISCOVER.SHOW_LESS' : 'DISCOVER.SHOW_ALL') | translate:{ count: history.length } }}</button>
+            <button type="button" class="link" (click)="clearHistory()">{{ 'MUSIC.YTMUSIC_CLEAR' | translate }}</button></span></div>
+        <app-yt-tracks [tracks]="history" [limit]="allHistory ? 0 : 5" (artist)="openArtistName($event)"></app-yt-tracks>
+      </section>
+      <section *ngFor="let shelf of genres"><h2>{{ shelf.title | ytLabel }}</h2>
+        <div class="chips"><button type="button" *ngFor="let item of shelf.items" (click)="openMood(item)">{{ item.title | ytLabel }}</button></div>
+      </section>
+      <div class="state" role="alert" *ngIf="genresError"><p>{{ 'MUSIC.YTMUSIC_LOAD_ERROR' | translate }}</p><button type="button" class="retry" (click)="loadGenres()">{{ 'CHAT.RETRY' | translate }}</button></div>
+    </ng-container>
   </div>
-
-  <div class="mytm-search">
-    <svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 0 1 5.12 10.5l4.44 4.44-1.42 1.42-4.44-4.44A6.5 6.5 0 1 1 10.5 4Zm0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg>
-    <input type="search"
-           [(ngModel)]="query"
-           (input)="onSearchInput()"
-           (focus)="onSearchFocus()"
-           (blur)="onSearchBlur()"
-           (keydown.enter)="search()"
-           [placeholder]="'MUSIC.YTMUSIC_SEARCH_PLACEHOLDER' | translate" />
-    <div class="mytm-suggestions" *ngIf="showSuggestions">
-      <button type="button" *ngFor="let suggestion of suggestions" (mousedown)="applySuggestion(suggestion)">
-        <svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 0 1 5.12 10.5l4.44 4.44-1.42 1.42-4.44-4.44A6.5 6.5 0 1 1 10.5 4Zm0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg>
-        <span>{{ suggestion }}</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="mytm-tabs">
-    <button type="button" [class.active]="mode === 'discover'" (click)="loadDiscover()">{{ 'MUSIC.YTMUSIC_TAB_HOME' | translate }}</button>
-    <button type="button" [class.active]="mode === 'search'" [disabled]="!query.trim()" (click)="search()">{{ 'MUSIC.YTMUSIC_TAB_SEARCH' | translate }}</button>
-    <button type="button" [class.active]="false" [disabled]="!history.length" (click)="playTrack(history[0], history)">{{ 'MUSIC.YTMUSIC_TAB_HISTORY' | translate }}</button>
-  </div>
-
-  <div class="mytm-discover-tabs" *ngIf="mode === 'discover'">
-    <button type="button" [class.active]="discoverTab === 'home'" (click)="loadDiscover()">{{ 'MUSIC.YTMUSIC_DISCOVER_TAB_FEATURED' | translate }}</button>
-    <button type="button" [class.active]="discoverTab === 'new-releases'" (click)="loadNewReleases()">{{ 'MUSIC.YTMUSIC_DISCOVER_TAB_NEW' | translate }}</button>
-    <button type="button" [class.active]="discoverTab === 'charts'" (click)="loadCharts()">{{ 'MUSIC.YTMUSIC_DISCOVER_TAB_CHARTS' | translate }}</button>
-    <button type="button" [class.active]="discoverTab === 'moods'" (click)="loadMoods()">{{ 'MUSIC.YTMUSIC_DISCOVER_TAB_MOODS' | translate }}</button>
-  </div>
-
-  <div class="mytm-error" *ngIf="error">{{ error }}</div>
-  <div class="mytm-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
-
-  <ng-container *ngIf="!loading">
-    <section class="mytm-section" *ngIf="mode === 'discover'">
-      <div class="mytm-mood-head" *ngIf="moodCategoryTitle">
-        <button class="mytm-back-btn" type="button" (click)="loadMoods()">
-          <svg viewBox="0 0 24 24"><path d="M15.7 18.7 10 12l5.7-6.7-1.4-1.3L7.3 12l7 8 1.4-1.3Z"/></svg>
-          {{ 'MUSIC.YTMUSIC_BACK' | translate }}
-        </button>
-        <h2>{{ moodCategoryTitle }}</h2>
-      </div>
-
-      <div class="mytm-shelf" *ngFor="let shelf of shelves">
-        <div class="mytm-shelf-head">
-          <div>
-            <h2>{{ shelf.title }}</h2>
-            <p *ngIf="shelf.strapline">{{ shelf.strapline }}</p>
-          </div>
-        </div>
-
-        <!-- Los moods se pintan como chips de colores, sin imagen -->
-        <div class="mytm-mood-grid" *ngIf="shelf.items[0]?.type === 'MOOD'; else cardRow">
-          <button class="mytm-mood-chip" type="button" *ngFor="let item of shelf.items" (click)="openItem(item)">
-            {{ item.title }}
-          </button>
-        </div>
-        <ng-template #cardRow>
-          <div class="mytm-card-row">
-            <button class="mytm-card" type="button" *ngFor="let item of shelf.items" (click)="openItem(item)">
-              <span class="mytm-card-img">
-                <img *ngIf="itemImage(item)" [src]="itemImage(item)" alt="" />
-              </span>
-              <span class="mytm-card-title">{{ item.title }}</span>
-              <span class="mytm-card-sub">{{ item.subtitle || item.type }}</span>
-            </button>
-          </div>
-        </ng-template>
-      </div>
-    </section>
-
-    <section class="mytm-section" *ngIf="mode === 'search'">
-      <div class="mytm-section-head">
-        <h2>{{ 'MUSIC.YTMUSIC_RESULTS' | translate }}</h2>
-        <button type="button" *ngIf="results.length" (click)="playTracks(results, 0)">{{ 'MUSIC.MODERN_PLAY_ALL' | translate }}</button>
-      </div>
-      <ng-container *ngTemplateOutlet="trackList; context: { tracks: results }"></ng-container>
-      <div class="mytm-empty" *ngIf="!results.length && query.trim()">{{ 'MUSIC.MODERN_NO_RESULTS' | translate }}</div>
-    </section>
-
-    <!-- ── Album detail ───────────────────────────────────────────── -->
-    <section class="mytm-subpage" *ngIf="mode === 'album' && album">
-      <button class="mytm-back-btn" type="button" (click)="loadDiscover()">
-        <svg viewBox="0 0 24 24"><path d="M15.7 18.7 10 12l5.7-6.7-1.4-1.3L7.3 12l7 8 1.4-1.3Z"/></svg>
-        {{ 'MUSIC.YTMUSIC_BACK' | translate }}
-      </button>
-
-      <div class="mytm-subpage-hero">
-        <div class="mytm-subpage-art">
-          <img *ngIf="album.thumbnailUrl" [src]="album.thumbnailUrl" alt="" />
-        </div>
-        <div class="mytm-subpage-info">
-          <span class="mytm-subpage-badge">{{ 'MUSIC.YTMUSIC_ALBUM' | translate }}</span>
-          <h2 class="mytm-subpage-title">{{ album.title }}</h2>
-          <p class="mytm-subpage-byline">
-            <span *ngIf="album.artist">{{ album.artist }}</span>
-            <span *ngIf="album.year"> · {{ album.year }}</span>
-            <span *ngIf="album.tracks.length"> · {{ 'MUSIC.YTMUSIC_TRACK_COUNT' | translate:{ count: album.tracks.length } }}</span>
-          </p>
-          <div class="mytm-subpage-actions">
-            <button class="mytm-subpage-play" type="button" (click)="playTracks(album.tracks, 0)">
-              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg>
-              {{ 'MUSIC.MODERN_PLAY' | translate }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <ng-container *ngIf="tracksForCurrentView() as tracks">
-        <ng-container *ngTemplateOutlet="numberedTrackList; context: { tracks: tracks }"></ng-container>
-      </ng-container>
-    </section>
-
-    <!-- ── Playlist detail ─────────────────────────────────────────── -->
-    <section class="mytm-subpage" *ngIf="mode === 'playlist' && playlist">
-      <button class="mytm-back-btn" type="button" (click)="loadDiscover()">
-        <svg viewBox="0 0 24 24"><path d="M15.7 18.7 10 12l5.7-6.7-1.4-1.3L7.3 12l7 8 1.4-1.3Z"/></svg>
-        {{ 'MUSIC.YTMUSIC_BACK' | translate }}
-      </button>
-
-      <div class="mytm-subpage-hero">
-        <div class="mytm-subpage-art">
-          <img *ngIf="playlist.thumbnailUrl" [src]="playlist.thumbnailUrl" alt="" />
-        </div>
-        <div class="mytm-subpage-info">
-          <span class="mytm-subpage-badge">{{ 'MUSIC.YTMUSIC_PUBLIC_PLAYLIST' | translate }}</span>
-          <h2 class="mytm-subpage-title">{{ playlist.title }}</h2>
-          <p class="mytm-subpage-byline">{{ 'MUSIC.YTMUSIC_TRACK_COUNT' | translate:{ count: playlist.tracks.length } }}</p>
-          <div class="mytm-subpage-actions">
-            <button class="mytm-subpage-play" type="button" (click)="playTracks(playlist.tracks, 0)">
-              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg>
-              {{ 'MUSIC.MODERN_PLAY' | translate }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <ng-container *ngIf="tracksForCurrentView() as tracks">
-        <ng-container *ngTemplateOutlet="numberedTrackList; context: { tracks: tracks }"></ng-container>
-      </ng-container>
-    </section>
-
-    <!-- ── Artist detail ───────────────────────────────────────────── -->
-    <section class="mytm-subpage" *ngIf="mode === 'artist' && artist">
-      <button class="mytm-back-btn" type="button" (click)="loadDiscover()">
-        <svg viewBox="0 0 24 24"><path d="M15.7 18.7 10 12l5.7-6.7-1.4-1.3L7.3 12l7 8 1.4-1.3Z"/></svg>
-        {{ 'MUSIC.YTMUSIC_BACK' | translate }}
-      </button>
-
-      <!-- Banner ancho estilo Spotify con el nombre superpuesto -->
-      <div class="mytm-artist-banner" [class.no-image]="!artist.thumbnailUrl">
-        <img class="mytm-artist-banner-img" *ngIf="artist.thumbnailUrl" [src]="artist.thumbnailUrl" alt="" />
-        <div class="mytm-artist-banner-shade"></div>
-        <div class="mytm-artist-banner-info">
-          <span class="mytm-subpage-badge">{{ 'MUSIC.MODERN_ARTIST' | translate }}</span>
-          <h2 class="mytm-artist-banner-name">{{ artist.name }}</h2>
-          <div class="mytm-subpage-actions" *ngIf="artist.topSongs.length">
-            <button class="mytm-subpage-play" type="button" (click)="playTracks(artist.topSongs, 0)">
-              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg>
-              {{ 'MUSIC.YTMUSIC_PLAY_TOP' | translate }}
-            </button>
-          </div>
-        </div>
-      </div>
-      <p class="mytm-artist-desc" *ngIf="artist.description">{{ artist.description }}</p>
-
-      <div class="mytm-section-head">
-        <h2>{{ 'MUSIC.MODERN_SONGS' | translate }}</h2>
-      </div>
-      <ng-container *ngTemplateOutlet="trackList; context: { tracks: tracksForCurrentView() }"></ng-container>
-
-      <div class="mytm-section-head" *ngIf="artist.albums.length">
-        <h2>{{ 'MUSIC.MODERN_SIDEBAR_ALBUMS' | translate }}</h2>
-      </div>
-      <div class="mytm-card-row" *ngIf="artist.albums.length">
-        <button class="mytm-card" type="button" *ngFor="let a of artist.albums" (click)="loadAlbum(a.browseId)">
-          <span class="mytm-card-img"><img *ngIf="a.thumbnailUrl" [src]="a.thumbnailUrl" alt="" /></span>
-          <span class="mytm-card-title">{{ a.title }}</span>
-          <span class="mytm-card-sub">{{ a.year || a.artist }}</span>
-        </button>
-      </div>
-
-      <div class="mytm-section-head" *ngIf="artist.singles?.length">
-        <h2>{{ 'MUSIC.YTMUSIC_SINGLES' | translate }}</h2>
-      </div>
-      <div class="mytm-card-row" *ngIf="artist.singles?.length">
-        <button class="mytm-card" type="button" *ngFor="let a of artist.singles" (click)="loadAlbum(a.browseId)">
-          <span class="mytm-card-img"><img *ngIf="a.thumbnailUrl" [src]="a.thumbnailUrl" alt="" /></span>
-          <span class="mytm-card-title">{{ a.title }}</span>
-          <span class="mytm-card-sub">{{ a.year || a.artist }}</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="mytm-section" *ngIf="history.length">
-      <div class="mytm-section-head">
-        <h2>{{ 'MUSIC.YTMUSIC_RECENT_HISTORY' | translate }}</h2>
-        <button type="button" (click)="clearHistory()">{{ 'MUSIC.YTMUSIC_CLEAR' | translate }}</button>
-      </div>
-      <ng-container *ngTemplateOutlet="trackList; context: { tracks: history }"></ng-container>
-    </section>
-  </ng-container>
-
-  <!-- Lista plana (busqueda, top songs, historial) con scroll virtual -->
-  <ng-template #trackList let-tracks="tracks">
-    <cdk-virtual-scroll-viewport *ngIf="tracks.length"
-                                 class="mytm-track-list mytm-vscroll"
-                                 [itemSize]="58"
-                                 [style.height.px]="vListHeight(tracks.length)">
-      <div class="mytm-track" *cdkVirtualFor="let t of tracks; let i = index; trackBy: trackByPath" (dblclick)="playTrack(t, tracks)">
-        <button class="mytm-play" type="button" (click)="playTrack(t, tracks)" [title]="'MUSIC.MODERN_PLAY' | translate">
-          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg>
-        </button>
-        <span class="mytm-cover"><img *ngIf="cover(t)" [src]="cover(t)" alt="" /></span>
-        <span class="mytm-meta">
-          <span class="mytm-title">{{ t.title || t.name }}</span>
-          <button class="mytm-artist-link" type="button" (click)="resolveArtist(t.artist); $event.stopPropagation()">{{ t.artist }}</button>
-        </span>
-        <span class="mytm-album">{{ t.album }}</span>
-        <span class="mytm-duration">{{ fmt(t.duration) }}</span>
-        <button class="mytm-icon-btn" type="button" (click)="appendTrack(t)" [title]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate">
-          <svg viewBox="0 0 24 24"><path d="M4 6h10v2H4V6Zm0 5h10v2H4v-2Zm0 5h7v2H4v-2Zm13-7h2v4h4v2h-4v4h-2v-4h-4v-2h4V9Z"/></svg>
-        </button>
-        <button class="mytm-icon-btn" type="button" (click)="startMix(t)" [title]="'MUSIC.YTMUSIC_RADIO' | translate">
-          <svg viewBox="0 0 24 24"><path d="M4 7h3l4 10h2l4-10h3v2h-1.6l-4 10h-4.8l-4-10H4V7Zm8-3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
-        </button>
-      </div>
-    </cdk-virtual-scroll-viewport>
-  </ng-template>
-
-  <!-- Lista numerada (album y playlist) con scroll virtual -->
-  <ng-template #numberedTrackList let-tracks="tracks">
-    <cdk-virtual-scroll-viewport *ngIf="tracks.length"
-                                 class="mytm-subpage-tracklist mytm-vscroll"
-                                 [itemSize]="58"
-                                 [style.height.px]="vListHeight(tracks.length)">
-      <div class="mytm-subpage-track" *cdkVirtualFor="let t of tracks; let i = index; trackBy: trackByPath" (dblclick)="playTrack(t, tracks)">
-        <span class="mytm-track-num">{{ i + 1 }}</span>
-        <span class="mytm-cover"><img *ngIf="cover(t)" [src]="cover(t)" alt="" /></span>
-        <span class="mytm-meta">
-          <span class="mytm-title">{{ t.title || t.name }}</span>
-          <button class="mytm-artist-link" type="button" (click)="resolveArtist(t.artist); $event.stopPropagation()">{{ t.artist }}</button>
-        </span>
-        <span class="mytm-duration">{{ fmt(t.duration) }}</span>
-        <button class="mytm-icon-btn" type="button" (click)="playTrack(t, tracks)" [title]="'MUSIC.MODERN_PLAY' | translate">
-          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg>
-        </button>
-        <button class="mytm-icon-btn" type="button" (click)="appendTrack(t)" [title]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate">
-          <svg viewBox="0 0 24 24"><path d="M4 6h10v2H4V6Zm0 5h10v2H4v-2Zm0 5h7v2H4v-2Zm13-7h2v4h4v2h-4v4h-2v-4h-4v-2h4V9Z"/></svg>
-        </button>
-        <button class="mytm-icon-btn" type="button" (click)="startMix(t)" [title]="'MUSIC.YTMUSIC_RADIO' | translate">
-          <svg viewBox="0 0 24 24"><path d="M4 7h3l4 10h2l4-10h3v2h-1.6l-4 10h-4.8l-4-10H4V7Zm8-3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
-        </button>
-      </div>
-    </cdk-virtual-scroll-viewport>
-  </ng-template>
 </div>

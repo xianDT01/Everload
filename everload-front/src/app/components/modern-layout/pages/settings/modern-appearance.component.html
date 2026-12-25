@@ -18,10 +18,11 @@
       </label>
     </div>
   </fieldset>
+  <app-modern-theme-editor></app-modern-theme-editor>
   <div class="controls">
     <label><span>{{ 'MUSIC.APPEARANCE.THEME' | translate }}</span>
       <select [ngModel]="appearance.theme$ | async" (ngModelChange)="appearance.setTheme($event)">
-        <option *ngFor="let theme of themes" [value]="theme.id">{{ theme.label }}</option>
+        <option *ngFor="let theme of appearance.themes" [value]="theme.id">{{ theme.label }}</option>
       </select>
     </label>
     <label><span>{{ 'MUSIC.MODERN_SETTINGS_PLAYER_BAR' | translate }}</span>

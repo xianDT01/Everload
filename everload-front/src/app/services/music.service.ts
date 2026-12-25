@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from './auth.service';
 import { BehaviorSubject, EMPTY, expand, firstValueFrom, from, map, mergeMap, Observable, of, reduce, Subject, tap, shareReplay } from 'rxjs';
 import { ApiBaseService } from './api-base.service';
+import { PRO_FREQUENCIES, SoundEffect, StudioChain } from './audio-studio';
 
 export interface PagedMusicResult {
   items: MusicMetadataDto[];
@@ -30,6 +31,11 @@ export interface MusicMetadataDto {
   available?: boolean;
   thumbnailUrl?: string;
 }
+
+/** Favourites and queues keep YouTube Music songs under this id instead of a NAS folder. */
+export const YTMUSIC_PATH_ID = -20;
+
+export interface FavoriteChange { trackPath: string; nasPathId: number; isFavorite: boolean; }
 
 export interface YtMusicTrackDto {
   videoId: string;
@@ -203,6 +209,7 @@ export class DeckPlayer {
   private filterBands: BiquadFilterNode[] = [];
   private winampBands: BiquadFilterNode[] = [];
   private winampPreamp: GainNode | null = null;
+  private studio: StudioChain | null = null;
   private balance = 0;
 
   // Channel Mode
@@ -368,7 +375,9 @@ export class DeckPlayer {
           filter.Q.value = 1.4;
           return filter;
         });
-        this.filterBands[this.filterBands.length - 1].connect(this.winampPreamp);
+        this.studio = new StudioChain(this.audioCtx);
+        this.filterBands[this.filterBands.length - 1].connect(this.studio.input);
+        this.studio.output.connect(this.winampPreamp);
         this.winampPreamp.connect(this.winampBands[0]);
         this.winampBands.forEach((filter, i) => filter.connect(this.winampBands[i + 1] ?? this.comboFilter!));
       } else {
@@ -785,6 +794,14 @@ export class DeckPlayer {
     if (f) f.gain.value = dB;
   }
 
+  /** Modern equaliser: 5 or 12 gains, dB before the filters and sound effect. Main player only. */
+  setStudio(gains: readonly number[], preampDb: number, effect: SoundEffect): void {
+    const pro = gains.length === PRO_FREQUENCIES.length;
+    this.filterBands.forEach((_, i) => this.setEqBand(i, pro ? 0 : gains[i] ?? 0));
+    this.studio?.setCurve(pro ? gains : [], preampDb);
+    this.studio?.setEffect(effect);
+  }
+
   setWinampEq(bands: number[], preamp: number, enabled: boolean): void {
     if (bands.length !== 10 || !bands.every(Number.isFinite) || !Number.isFinite(preamp)) return;
     const time = this.audioCtx?.currentTime ?? 0;
@@ -1084,6 +1101,8 @@ export class MusicService {
   private static readonly ARTIST_IMAGE_CACHE_KEY = 'ev_artist_images_v1';
 
   crossfadeDuration = 0;
+  /** Lets the sleep timer stop at the end of a song: return true to stay on it. */
+  interceptTrackEnd: (() => boolean) | null = null;
   backBehavior: 'rewind-then-prev' | 'always-prev' = 'rewind-then-prev';
   private crossfadeTriggeredForPath: string | null = null;
 
@@ -1123,6 +1142,10 @@ export class MusicService {
       const finishedTrack = this.mainPlayer.state.currentTrack;
       const finishedPathId = this.mainPlayer.state.pathId;
       this.recordHistory(finishedTrack, finishedPathId);
+      if (this.interceptTrackEnd?.()) {
+        this.mainPlayer.resetMasterGain(); // A crossfade may have left it silent.
+        return;
+      }
       this.playNextMain();
     };
 
@@ -1977,6 +2000,10 @@ export class MusicService {
 
   // ── Favorites & History API ───────────────────────────────────────────────
 
+  private favoriteChanges = new Subject<FavoriteChange>();
+  /** Every like or unlike the server has accepted, whichever screen it came from. */
+  readonly favoriteChanges$ = this.favoriteChanges.asObservable();
+
   getFavorites(): Observable<any[]> {
     return this.http.get<any[]>(`${this.api.replace('/music', '/library')}/favorites`);
   }
@@ -1984,7 +2011,7 @@ export class MusicService {
   toggleFavorite(trackPath: string, title: string, artist: string, album: string, nasPathId: number): Observable<any> {
     return this.http.post(`${this.api.replace('/music', '/library')}/favorites/toggle`, {
       trackPath, title, artist, album, nasPathId
-    });
+    }).pipe(tap((res: any) => this.favoriteChanges.next({ trackPath, nasPathId, isFavorite: !!res?.isFavorite })));
   }
 
   checkFavorite(trackPath: string, nasPathId: number): Observable<any> {
@@ -2218,7 +2245,7 @@ export class MusicService {
       if (state.currentTrack.source === 'youtube' || state.currentTrack.source === 'ytmusic') return;
 
       // Auto-crossfade: schedule fade-out when we enter the crossfade window
-      if (this.crossfadeDuration > 0 && state.playing &&
+      if (this.crossfadeDuration > 0 && state.playing && !state.loopActive &&
           timeLeft <= this.crossfadeDuration + 0.1 &&
           timeLeft > this.crossfadeDuration - 0.5) {
         this.mainPlayer.scheduleFadeOut(timeLeft);
@@ -2394,6 +2421,81 @@ export class MusicService {
         if (tracks[index]?.source === 'ytmusic') this.ensureYtMusicAutomix();
       });
     }
+  }
+
+  /** Songs that will play after the current one, honouring shuffle and repeat. */
+  getUpcoming(limit: number): { index: number; track: MusicMetadataDto }[] {
+    const { tracks } = this.queueSubj.value;
+    const current = this.resolveQueueIndex();
+    let order: number[];
+    if (this._shuffle) {
+      order = this.shuffleOrder.slice(this.shuffleOrder.indexOf(current) + 1);
+    } else {
+      const all = tracks.map((_, index) => index);
+      order = all.slice(current + 1);
+      if (this._repeat === 'all') order = order.concat(all.slice(0, Math.max(current, 0)));
+    }
+    return order.slice(0, limit).filter(index => !!tracks[index]).map(index => ({ index, track: tracks[index] }));
+  }
+
+  /** Queue indexes in the order they play. */
+  getPlayOrder(): number[] {
+    const { tracks } = this.queueSubj.value;
+    return this._shuffle && this.shuffleOrder.length === tracks.length ? [...this.shuffleOrder] : tracks.map((_, index) => index);
+  }
+
+  /** Adds a song after the current one or at the end, whatever library it comes from. */
+  enqueue(track: MusicMetadataDto, pathId: number, where: 'next' | 'last') {
+    const item = { ...track, nasPathId: track.nasPathId ?? pathId };
+    const { tracks } = this.queueSubj.value;
+    if (!tracks.length) { this.setQueue(item.nasPathId, [item], 0); return; }
+    const current = this.resolveQueueIndex();
+    const at = where === 'next' ? current + 1 : tracks.length;
+    const order = this.getPlayOrder().map(index => index >= at ? index + 1 : index);
+    order.splice(where === 'next' ? order.indexOf(current) + 1 : order.length, 0, at);
+    this.applyQueueEdit([...tracks.slice(0, at), item, ...tracks.slice(at)], current, order);
+  }
+
+  /** Moves a song between two positions of the playing order. */
+  moveInQueue(from: number, to: number) {
+    const { tracks } = this.queueSubj.value;
+    const order = this.getPlayOrder();
+    if (from === to || from < 0 || to < 0 || from >= order.length || to >= order.length) return;
+    const current = this.resolveQueueIndex();
+    order.splice(to, 0, ...order.splice(from, 1));
+    if (this._shuffle) this.applyQueueEdit(tracks, current, order);
+    else this.applyQueueEdit(order.map(index => tracks[index]), order.indexOf(current), []);
+  }
+
+  /** The song that is playing stays in the queue. */
+  removeFromQueue(index: number) {
+    const { tracks } = this.queueSubj.value;
+    const current = this.resolveQueueIndex();
+    if (index === current || !tracks[index]) return;
+    const order = this.getPlayOrder().filter(i => i !== index).map(i => i > index ? i - 1 : i);
+    this.applyQueueEdit(tracks.filter((_, i) => i !== index), current > index ? current - 1 : current, order);
+  }
+
+  /** Leaves only the current song. */
+  clearQueue() {
+    const { tracks } = this.queueSubj.value;
+    const current = tracks[this.resolveQueueIndex()];
+    this.applyQueueEdit(current ? [current] : [], current ? 0 : -1, current ? [0] : []);
+  }
+
+  private applyQueueEdit(tracks: MusicMetadataDto[], index: number, order: number[]) {
+    if (this._shuffle) this.shuffleOrder = order;
+    this.queueSubj.next({ tracks, pathId: this.queueSubj.value.pathId, index });
+    this.persistState();
+    // The next song may have changed.
+    this.releasePreloadAudio(true);
+    this.scheduleNextPreload();
+  }
+
+  /** Jumps to a queued song without reshuffling the rest. */
+  playQueueIndex(index: number) {
+    const q = this.queueSubj.value;
+    if (q.tracks[index]) this.advanceToTrack(q.pathId, q.tracks, index);
   }
 
   private resolveQueueIndex(): number {

@@ -38,7 +38,7 @@
   <div class="ml-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
 
   <!-- ── Tabla ─────────────────────────────────────────────────────── -->
-  <div class="ml-track-list" *ngIf="!loading">
+  <div class="ml-track-list" *ngIf="!loading" [class.ml-can-edit]="canEdit">
 
     <div class="ml-track-header">
       <span class="ml-col-num">#</span>
@@ -70,7 +70,7 @@
     </div>
 
     <cdk-virtual-scroll-viewport itemSize="56" class="ml-virtual-list">
-      <div class="ml-track-row"
+      <div class="ml-track-row" [mlTrackMenu]="t" [mlTrackMenuPath]="pathId"
            *cdkVirtualFor="let t of tracks; let i = index; trackBy: trackByPath"
            [class.playing]="isPlaying(t)"
            (dblclick)="play(i)">
@@ -106,6 +106,11 @@
 
         <!-- Acciones (hover) -->
         <div class="ml-col-actions">
+          <button class="ml-row-btn" type="button" *ngIf="canEdit" (click)="identify(t, $event)"
+                  [disabled]="identifyingPaths.has(t.path)" [class.ml-identifying]="identifyingPaths.has(t.path)"
+                  [title]="(identifyingPaths.has(t.path) ? 'COMMON.IDENTIFYING' : 'COMMON.IDENTIFY_SONG') | translate">
+            <svg viewBox="0 0 24 24"><path d="M11 4h2v16h-2V4ZM7 8h2v8H7V8Zm8 0h2v8h-2V8ZM3 10.5h2v3H3v-3Zm16 0h2v3h-2v-3Z"/></svg>
+          </button>
           <button class="ml-row-btn" type="button" (click)="appendTrack(t); $event.stopPropagation()" [title]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate">
             <svg viewBox="0 0 24 24"><path d="M4 6h10v2H4V6Zm0 5h10v2H4v-2Zm0 5h7v2H4v-2Zm13-7h2v4h4v2h-4v4h-2v-4h-4v-2h4V9Z"/></svg>
           </button>

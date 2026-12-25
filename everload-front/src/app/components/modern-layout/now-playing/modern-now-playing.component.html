@@ -1,0 +1,45 @@
+<section class="mnp-shell" [attr.aria-label]="'MUSIC.SIDEBAR_NOW_PLAYING' | translate">
+  <div class="mnp-titlebar">
+    <span class="mnp-orb" aria-hidden="true"></span>
+    <span class="mnp-title">Now Playing</span>
+    <button type="button" class="mnp-box mnp-viz" [class.active]="showVisualizer" (click)="toggleVisualizer()"
+            [attr.aria-pressed]="showVisualizer" [title]="'MUSIC.UI_VISUALIZER' | translate"
+            [attr.aria-label]="'MUSIC.UI_VISUALIZER' | translate">
+      <svg viewBox="0 0 10 10"><path d="M2 8.5V5M5 8.5v-7M8 8.5V4"/></svg>
+    </button>
+    <button type="button" class="mnp-box" *ngIf="mini.supported" [class.active]="mini.open$ | async" (click)="mini.toggle()"
+            [title]="'MUSIC.MINI_PLAYER' | translate" [attr.aria-label]="'MUSIC.MINI_PLAYER' | translate">
+      <svg viewBox="0 0 10 10"><path d="M4 8.5H1.5v-7h7V4M5.5 5.8h3v2.7h-3z"/></svg>
+    </button>
+    <button type="button" class="mnp-box mnp-close" (click)="modState.toggleNowPlaying()"
+            [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate">
+      <svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2 2 8"/></svg>
+    </button>
+  </div>
+
+  <div class="mnp-body">
+    <div class="mnp-stage">
+      <div class="mnp-halo"></div>
+      <div class="mnp-frame" [class.is-playing]="state?.playing">
+        <img *ngIf="coverUrl as url; else noCover" [src]="url" alt="" (error)="coverFailed(url)" />
+        <ng-template #noCover><div class="mnp-fallback">♪</div></ng-template>
+      </div>
+      <ng-container *ngIf="showVisualizer">
+        <div class="mnp-visualizer" [class.active]="state?.playing" aria-hidden="true">
+          <span *ngFor="let bar of bars"></span>
+        </div>
+        <div class="mnp-particles" *ngIf="state?.playing" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </ng-container>
+    </div>
+
+    <div class="mnp-meta" *ngIf="track; else idle">
+      <span class="mnp-source">{{ sourceLabelKey | translate }}</span>
+      <h3 class="mnp-track">{{ track.title || track.name }}</h3>
+      <p class="mnp-artist">{{ track.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }}</p>
+      <p class="mnp-album">{{ track.album || '—' }}</p>
+    </div>
+    <ng-template #idle><p class="mnp-idle">{{ 'MUSIC.NOW_PLAYING_EMPTY' | translate }}</p></ng-template>
+  </div>
+</section>

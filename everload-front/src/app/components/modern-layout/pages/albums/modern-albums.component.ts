@@ -2,6 +2,10 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MusicService, MusicMetadataDto } from '../../../../services/music.service';
 import { ModernStateService } from '../../modern-state.service';
+import { NasService } from '../../../../services/nas.service';
+import { AuthService } from '../../../../services/auth.service';
+import { NotificationService } from '../../../../services/notification.service';
+import { TranslateService } from '@ngx-translate/core';
 
 export interface AlbumGroup {
   album: string;
@@ -22,10 +26,13 @@ export class ModernAlbumsComponent implements OnInit, OnDestroy {
   playlists: any[] = [];
   playlistPickerTrack: MusicMetadataDto | null = null;
   loading = false;
+  coverUploading = false;
   pathId: number | null = null;
   private sub!: Subscription;
 
-  constructor(public music: MusicService, private state: ModernStateService) {}
+  constructor(public music: MusicService, private state: ModernStateService,
+    private nas: NasService, private auth: AuthService,
+    private notify: NotificationService, private translate: TranslateService) {}
 
   ngOnInit() {
     this.sub = this.state.pathId$.subscribe(pid => {
@@ -82,15 +89,7 @@ export class ModernAlbumsComponent implements OnInit, OnDestroy {
 
   appendTrack(t: MusicMetadataDto) {
     if (!this.selected) return;
-    const q = this.music.queueSnapshot;
-    const pathId = this.selected.pathId;
-    const tracks = q.pathId === pathId ? [...q.tracks, t] : [t];
-    const index = q.pathId === pathId && q.index >= 0 ? q.index : 0;
-    if (q.pathId === pathId && q.tracks.length) {
-      this.music.updateQueue(pathId, tracks, index);
-    } else {
-      this.music.setQueue(pathId, [t], 0);
-    }
+    this.music.enqueue(t, this.selected.pathId, 'last');
   }
 
   loadPlaylists() {
@@ -128,6 +127,44 @@ export class ModernAlbumsComponent implements OnInit, OnDestroy {
     const track = this.music.hasCoverToShow(g.cover) ? g.cover
       : g.tracks.find(t => this.music.hasCoverToShow(t)) ?? g.cover;
     return this.music.getCoverUrlWithCache(track.nasPathId ?? g.pathId, track.path, track.source);
+  }
+
+  /** Folder holding every track of the album; null when they are spread out or loose in the NAS root. */
+  albumFolder(g: AlbumGroup): string | null {
+    const folders = new Set(g.tracks.map(t =>
+      `${t.nasPathId ?? g.pathId}|${t.path.replace(/\\/g, '/').split('/').slice(0, -1).join('/')}`));
+    if (folders.size !== 1) return null;
+    const [key] = folders;
+    return key.slice(key.indexOf('|') + 1) || null;
+  }
+
+  canChangeCover(g: AlbumGroup): boolean {
+    return this.auth.canManageNas() && !!this.albumFolder(g);
+  }
+
+  changeFolderCover(g: AlbumGroup, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const folder = this.albumFolder(g);
+    if (!file || !folder || !this.canChangeCover(g) || this.coverUploading) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      this.notify.showToast('error', g.album, this.translate.instant('WINDOWS.MANAGER_COVER_INVALID'));
+      return;
+    }
+    const pathId = g.tracks[0].nasPathId ?? g.pathId;
+    this.coverUploading = true;
+    this.nas.uploadFolderCover(pathId, folder, file).subscribe({
+      next: () => {
+        this.coverUploading = false;
+        g.tracks.forEach(t => this.music.invalidateTrackCover(pathId, t.path));
+        this.notify.showToast('success', g.album, this.translate.instant('MUSIC.FOLDER_COVER_UPDATED'));
+      },
+      error: err => {
+        this.coverUploading = false;
+        this.notify.showToast('error', g.album, err?.error?.error || this.translate.instant('NAS.ERROR_UPLOAD'));
+      }
+    });
   }
 
   trackCover(t: MusicMetadataDto): string {

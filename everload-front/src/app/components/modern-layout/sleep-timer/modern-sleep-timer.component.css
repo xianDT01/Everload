@@ -1,0 +1,18 @@
+:host { position: relative; display: inline-flex; flex-shrink: 0; }
+button { font: inherit; cursor: pointer; }
+.mst-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 30px; padding: 0 7px; border: 0; border-radius: 15px; background: none; color: var(--ml-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.mst-btn:hover { color: var(--ml-text); background: color-mix(in srgb, var(--ml-text) 8%, transparent); }
+.mst-btn.active { color: var(--ml-accent); background: color-mix(in srgb, var(--ml-accent) 14%, transparent); }
+.mst-btn svg { width: 14px; height: 14px; fill: currentColor; }
+.mst-menu {
+  position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 61; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; width: 220px; padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--ml-accent) 32%, transparent); border-radius: 12px; background: var(--ml-bg); color: var(--ml-text); box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
+}
+.mst-menu.center { right: 50%; transform: translateX(50%); }
+:host-context(.mb-bar):host-context(.ml-shell[data-bar="top"]) .mst-menu { bottom: auto; top: calc(100% + 10px); }
+.mst-menu strong { padding-bottom: 2px; font-size: 12px; }
+.mst-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mst-menu button { padding: 8px 6px; border: 1px solid var(--ml-border); border-radius: 8px; background: color-mix(in srgb, var(--ml-text) 5%, transparent); color: var(--ml-text); font-size: 12px; }
+.mst-menu button:hover { border-color: var(--ml-accent); }
+.mst-menu button.active { border-color: var(--ml-accent); background: var(--ml-accent); color: var(--ml-bg); }
+.mst-menu .mst-off { border-color: transparent; background: none; color: var(--ml-muted); }

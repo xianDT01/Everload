@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
-import { ModernAppearanceService, ModernAppearance } from '../../modern-appearance.service';
-import { THEMES } from '../../modern-themes';
+import { ModernAppearanceService, ModernAppearance, SKINS } from '../../modern-appearance.service';
 import { ModernStateService } from '../../modern-state.service';
 
 @Component({
@@ -9,8 +8,7 @@ import { ModernStateService } from '../../modern-state.service';
   styleUrls: ['./modern-appearance.component.css'],
 })
 export class ModernAppearanceComponent {
-  readonly themes = THEMES;
-  readonly skins: ModernAppearance['skin'][] = ['original', 'compact', 'studio', 'ambient'];
+  readonly skins = SKINS;
   readonly sizes: ModernAppearance['covers'][] = ['small', 'default', 'large'];
   constructor(public appearance: ModernAppearanceService, public state: ModernStateService) {}
 }

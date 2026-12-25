@@ -12,13 +12,13 @@ import { NotificationService, ToastNotification } from '../../services/notificat
 })
 export class GlobalPlayerComponent implements OnInit, OnDestroy {
 
-  private currentMode: 'full' | 'mini' | 'island' | 'hidden' = 'mini';
-  @Input() set mode(value: 'full' | 'mini' | 'island' | 'hidden') {
+  private currentMode: 'mini' | 'island' | 'hidden' = 'mini';
+  @Input() set mode(value: 'mini' | 'island' | 'hidden') {
     this.stopIslandDrag();
     this.currentMode = value;
     this.islandExpanded = false;
   }
-  get mode(): 'full' | 'mini' | 'island' | 'hidden' { return this.currentMode; }
+  get mode(): 'mini' | 'island' | 'hidden' { return this.currentMode; }
   islandExpanded = false;
   islandNotices: ToastNotification[] = [];
   private islandNoticeId: string | null = null;
@@ -43,11 +43,9 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
 
   state: PlayerState | null = null;
   shuffle = false;
-  repeat: 'none' | 'one' | 'all' = 'none';
   isLiked = false;
 
   private subs: Subscription[] = [];
-  private aquaAmbientAnimation?: any;
 
   constructor(
     public musicService: MusicService,
@@ -93,13 +91,11 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
 
     // Shuffle/Repeat subscriptions
     this.subs.push(this.musicService.shuffle$.subscribe(v => this.shuffle = v));
-    this.subs.push(this.musicService.repeat$.subscribe(v => this.repeat = v));
   }
 
   ngOnDestroy(): void {
     cancelAnimationFrame(this.islandFrame);
     this.stopIslandDrag();
-    this.aquaAmbientAnimation?.pause();
     this.subs.forEach(s => s.unsubscribe());
   }
 
@@ -244,11 +240,10 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
     this.host.nativeElement.querySelector<HTMLButtonElement>('.island-summary')?.focus();
   }
 
-  togglePlay()  { this.musicService.mainPlayer.togglePlay(); this.animateControlTap('.pb-play, .mini-play'); }
-  next()        { this.musicService.playNextMain(); this.animateSkipTap(1); }
-  prev()        { this.musicService.playPrevMain(); this.animateSkipTap(0); }
+  togglePlay()  { this.musicService.mainPlayer.togglePlay(); this.animateControlTap('.mini-play'); }
+  next()        { this.musicService.playNextMain(); }
+  prev()        { this.musicService.playPrevMain(); }
   toggleShuffle() { this.musicService.toggleShuffle(); }
-  toggleRepeat()  { this.musicService.toggleRepeat(); }
 
   onSeek(e: Event) {
     this.musicService.mainPlayer.seek(+(e.target as HTMLInputElement).value);
@@ -256,14 +251,6 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
 
   onVolume(e: Event) {
     this.musicService.mainPlayer.setVolume(+(e.target as HTMLInputElement).value);
-  }
-
-  onSeekClick(e: MouseEvent) {
-    const bar = (e.currentTarget as HTMLElement);
-    const rect = bar.getBoundingClientRect();
-    const pct = (e.clientX - rect.left) / rect.width;
-    const duration = this.state?.duration ?? 0;
-    if (duration > 0) this.musicService.mainPlayer.seek(pct * duration);
   }
 
   // ── Formatting & Helpers ──────────────────────────────────────────────────
@@ -295,22 +282,8 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
   }
 
   goToLibrary(): void {
-    // Lleva al reproductor moderno (no al antiguo EverWave).
+    // Lleva al reproductor moderno.
     this.router.navigate(['/modern']);
-  }
-
-  onMiniPlayerClick(e: Event): void {
-    if (this.mode === 'mini') {
-      this.goToLibrary();
-    }
-  }
-
-  get sourceLabel(): string {
-    const track = this.state?.currentTrack;
-    if (!track) return '';
-    if (track.source === 'youtube') return 'YT';
-    if (track.source === 'local') return 'LOCAL';
-    return 'NAS';
   }
 
   // ── Favorites ─────────────────────────────────────────────────────────────
@@ -346,12 +319,8 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
     return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  private isAquaSkinActive(): boolean {
-    return typeof document !== 'undefined' && document.body.classList.contains('nas-library-skin-aqua');
-  }
-
   private playerRoot(): HTMLElement | null {
-    return this.host.nativeElement.querySelector('.player-bar, .mini-bar');
+    return this.host.nativeElement.querySelector('.mini-bar');
   }
 
   private animateTrackChange(): void {
@@ -370,8 +339,8 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
         easing: 'easeOutExpo'
       });
 
-      const art = root.querySelector('.pb-art, .mini-art');
-      const text = root.querySelectorAll('.pb-title, .pb-artist, .mini-title, .mini-artist');
+      const art = root.querySelector('.mini-art');
+      const text = root.querySelectorAll('.mini-title, .mini-artist');
       const trackTargets = [art, ...Array.from(text)].filter(Boolean);
       anime.remove(trackTargets);
       anime({
@@ -390,7 +359,6 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
         easing: 'easeOutCubic'
       });
 
-      this.startAquaAmbientGlow(root);
     });
   }
 
@@ -399,7 +367,7 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
     setTimeout(() => {
       const root = this.playerRoot();
       if (!root) return;
-      const play = root.querySelector('.pb-play, .mini-play');
+      const play = root.querySelector('.mini-play');
       anime.remove(play);
       anime({
         targets: play,
@@ -407,7 +375,6 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
         duration: 430,
         easing: 'easeOutBack'
       });
-      this.startAquaAmbientGlow(root);
     });
   }
 
@@ -421,35 +388,6 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
       scale: [1, 0.88, 1],
       duration: 260,
       easing: 'easeOutQuad'
-    });
-  }
-
-  private animateSkipTap(index: 0 | 1): void {
-    if (this.prefersReducedMotion) return;
-    const target = this.host.nativeElement.querySelectorAll('.pb-skip')[index];
-    if (!target) return;
-    anime.remove(target);
-    anime({
-      targets: target,
-      scale: [1, 0.88, 1],
-      duration: 260,
-      easing: 'easeOutQuad'
-    });
-  }
-
-  private startAquaAmbientGlow(root: HTMLElement): void {
-    if (!this.isAquaSkinActive() || this.prefersReducedMotion) return;
-    this.aquaAmbientAnimation?.pause();
-    const fill = root.querySelectorAll('.pb-fill, .vol-fill, .mini-progress-fill');
-    const play = root.querySelector('.pb-play, .mini-play');
-    const targets = [play, ...Array.from(fill)].filter(Boolean);
-    if (!targets.length) return;
-    this.aquaAmbientAnimation = anime({
-      targets,
-      filter: ['brightness(1)', 'brightness(1.24)', 'brightness(1)'],
-      duration: 2200,
-      easing: 'easeInOutSine',
-      loop: true
     });
   }
 }

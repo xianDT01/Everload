@@ -2,8 +2,9 @@ import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/co
 import { Subscription } from 'rxjs';
 import { MusicService, PlayerState, MusicMetadataDto } from '../../../services/music.service';
 import { ModernStateService } from '../modern-state.service';
+import { activeLyricAt, LrcLine, parseLrc } from '../modern-lyrics';
+import { ModernLyricsSettingsService } from '../modern-lyrics-settings.service';
 
-interface LrcLine { time: number; text: string; }
 
 interface HistoryEntry {
   trackPath: string;
@@ -32,11 +33,6 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   repeat: 'none' | 'one' | 'all' = 'none';
   readonly speedOptions = [0.75, 1, 1.25, 1.5, 2];
 
-  // Queue
-  queueTracks: MusicMetadataDto[] = [];
-  queueIndex = -1;
-  queuePathId = 0;
-
   // Lyrics
   lyricsLoading = false;
   lrcLines: LrcLine[] = [];
@@ -52,7 +48,8 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   private prevVolume = 1;
 
-  constructor(public music: MusicService, public state$: ModernStateService) {}
+  constructor(public music: MusicService, public state$: ModernStateService,
+              public lyricsSettings: ModernLyricsSettingsService) {}
 
   ngOnInit() {
     this.subs.push(
@@ -65,11 +62,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
       }),
       this.music.shuffle$.subscribe(v => this.shuffle = v),
       this.music.repeat$.subscribe(v => this.repeat = v),
-      this.music.queue$.subscribe(q => {
-        this.queueTracks = q.tracks;
-        this.queueIndex = q.index;
-        this.queuePathId = q.pathId;
-      }),
+      this.lyricsSettings.changes$.subscribe(() => this.syncActiveLyric()),
     );
     this.loadHistory();
     this.setupAndroidBackButton();
@@ -164,17 +157,6 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
     else { this.music.mainPlayer.setVolume(this.prevVolume || 1); }
   }
 
-  // ── Queue ────────────────────────────────────────────────────────────────
-
-  playAt(index: number) {
-    const q = this.music.queueSnapshot;
-    this.music.setQueue(q.pathId, q.tracks, index);
-  }
-
-  coverUrlFor(t: MusicMetadataDto): string {
-    return this.music.getPlaybackCoverUrl(t, this.queuePathId);
-  }
-
   // ── Lyrics ───────────────────────────────────────────────────────────────
 
   selectTab(t: 'queue' | 'lyrics' | 'history') {
@@ -195,7 +177,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
       .subscribe({
         next: res => {
           this.lyricsSource = res.source;
-          if (res.lrc) this.lrcLines = this.parseLrc(res.lrc);
+          if (res.lrc) this.lrcLines = parseLrc(res.lrc);
           else if (res.plain) this.plainLyrics = res.plain;
           this.lyricsLoading = false;
           this.syncActiveLyric();
@@ -204,25 +186,9 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
       });
   }
 
-  private parseLrc(lrc: string): LrcLine[] {
-    const lines: LrcLine[] = [];
-    for (const raw of lrc.split('\n')) {
-      const m = raw.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
-      if (!m) continue;
-      const time = +m[1] * 60 + +m[2];
-      const text = m[3].trim();
-      if (text) lines.push({ time, text });
-    }
-    return lines.sort((a, b) => a.time - b.time);
-  }
-
   private syncActiveLyric() {
     if (!this.lrcLines.length) return;
-    const t = this.currentTime;
-    let idx = -1;
-    for (let i = 0; i < this.lrcLines.length; i++) {
-      if (this.lrcLines[i].time <= t) idx = i; else break;
-    }
+    const idx = activeLyricAt(this.lrcLines, this.currentTime + this.lyricsSettings.offset(this.track?.path));
     if (idx !== this.activeLyricIndex) {
       this.activeLyricIndex = idx;
       this.scrollToActiveLyric();
@@ -237,7 +203,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   }
 
   seekToLyric(line: LrcLine) {
-    this.music.mainPlayer.seek(line.time);
+    this.music.mainPlayer.seek(Math.max(0, line.time - this.lyricsSettings.offset(this.track?.path)));
   }
 
   lyricClass(index: number): string {

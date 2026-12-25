@@ -18,9 +18,11 @@ export class ModernStateService {
   pathId$ = this._pathId.asObservable();
 
   private _showQueue = new BehaviorSubject<boolean>(false);
+  private _showNowPlaying = new BehaviorSubject<boolean>(this.readNowPlaying());
   private _showFullscreen = new BehaviorSubject<boolean>(false);
   private _selectedArtistName = new BehaviorSubject<string>('');
   showQueue$ = this._showQueue.asObservable();
+  showNowPlaying$ = this._showNowPlaying.asObservable();
   showFullscreen$ = this._showFullscreen.asObservable();
   selectedArtistName$ = this._selectedArtistName.asObservable();
 
@@ -86,6 +88,18 @@ export class ModernStateService {
 
   private cacheKey(pathId: number, limit: number): string {
     return `${pathId}:${limit > 0 ? Math.max(1, Math.min(limit, 10000)) : 'full'}`;
+  }
+
+  toggleNowPlaying() {
+    const visible = !this._showNowPlaying.value;
+    this._showNowPlaying.next(visible);
+    localStorage.setItem('modern_now_playing', String(visible));
+  }
+
+  /** Open by default only where the side column leaves enough room for the page. */
+  private readNowPlaying(): boolean {
+    const saved = localStorage.getItem('modern_now_playing');
+    return saved === null ? window.matchMedia('(min-width: 1101px)').matches : saved === 'true';
   }
 
   toggleQueue() { this._showQueue.next(!this._showQueue.value); }

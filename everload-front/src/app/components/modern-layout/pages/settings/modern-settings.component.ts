@@ -12,7 +12,6 @@ const LS = {
   VOL_SCROLL_STEP:    'mpl_vol_scroll_step',
   ARTIST_PHOTO:       'mpl_artist_photo_source',
   LANGUAGE:           'language',
-  EQ_BANDS:           'mpl_eq_bands',
   CHANNEL_MODE:       'mpl_channel_mode',
   FONT:               'mpl_font',
 };
@@ -43,11 +42,9 @@ export class ModernSettingsComponent implements OnInit {
   volumeScrollStep = 5;
   artistPhotoSource: ArtistPhotoSource = 'deezer';
   language = 'es';
-  eqBands = [0, 0, 0, 0, 0];
   channelMode: ChannelMode = 'stereo';
   font = 'inter';
 
-  readonly eqLabels = ['60Hz', '250Hz', '1kHz', '4kHz', '16kHz'];
   readonly channelModes: ChannelMode[] = ['stereo', 'mono', 'left', 'right', 'swap'];
   readonly FONTS = [
     { id: 'inter',          label: 'Inter',           family: "'Inter', sans-serif" },
@@ -90,13 +87,6 @@ export class ModernSettingsComponent implements OnInit {
     this.language          = localStorage.getItem(LS.LANGUAGE) || 'es';
     this.channelMode       = (localStorage.getItem(LS.CHANNEL_MODE) as ChannelMode) || 'stereo';
     this.font              = localStorage.getItem(LS.FONT) || 'inter';
-    const savedEq = localStorage.getItem(LS.EQ_BANDS);
-    if (savedEq) {
-      try {
-        const bands = JSON.parse(savedEq);
-        if (Array.isArray(bands) && bands.length === 5) this.eqBands = bands;
-      } catch {}
-    }
     const savedOrder = localStorage.getItem(LS.SIDEBAR_ORDER);
     if (savedOrder) {
       try {
@@ -174,21 +164,6 @@ export class ModernSettingsComponent implements OnInit {
     this.translate.use(lang);
   }
 
-  // ── EQ ────────────────────────────────────────────────────────────────────
-
-  setEqBand(index: number, e: Event) {
-    const dB = +(e.target as HTMLInputElement).value;
-    this.eqBands[index] = dB;
-    localStorage.setItem(LS.EQ_BANDS, JSON.stringify(this.eqBands));
-    this.music.mainPlayer.setEqBand(index, dB);
-  }
-
-  resetEq() {
-    this.eqBands = [0, 0, 0, 0, 0];
-    localStorage.setItem(LS.EQ_BANDS, JSON.stringify(this.eqBands));
-    this.eqBands.forEach((_, i) => this.music.mainPlayer.setEqBand(i, 0));
-  }
-
   // ── Channel mode ──────────────────────────────────────────────────────────
 
   setChannelMode(mode: ChannelMode) {
@@ -251,8 +226,6 @@ export class ModernSettingsComponent implements OnInit {
     this.music.crossfadeDuration = this.crossfade;
     this.applyFont();
     this.applySidebarOrder();
-    // Apply persisted EQ and channel mode to active player
-    this.eqBands.forEach((dB, i) => this.music.mainPlayer.setEqBand(i, dB));
     this.music.mainPlayer.setChannelMode(this.channelMode);
   }
 }

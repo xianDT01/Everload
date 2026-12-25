@@ -10,6 +10,7 @@ import java.util.Set;
 @Table(name = "personal_chat_stickers")
 @Getter @Setter
 public class PersonalChatSticker {
+    public static final String SOUND_PREFIX = "sounds-";
     @Id @Column(length = 43)
     private String id;
     @Column(nullable = false, length = 80)
@@ -20,6 +21,9 @@ public class PersonalChatSticker {
     private String mediaType;
     @Lob @Basic(fetch = FetchType.LAZY)
     private byte[] image;
+    /** WAV; present exactly when the id starts with SOUND_PREFIX, so messages need no extra field. */
+    @Lob @Basic(fetch = FetchType.LAZY)
+    private byte[] sound;
     @ElementCollection
     @CollectionTable(name = "chat_sticker_collectors", joinColumns = @JoinColumn(name = "sticker_id"),
             indexes = @Index(name = "idx_sticker_collector_user", columnList = "user_id"),

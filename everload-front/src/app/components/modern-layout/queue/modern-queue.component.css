@@ -4,7 +4,6 @@
   height: 100%;
   background: color-mix(in srgb, var(--color-black) 85%, transparent);
   backdrop-filter: blur(20px);
-  border-left: 1px solid color-mix(in srgb, var(--color-white) 8%, transparent);
 }
 :host-context(.ml-shell:not([data-background="solid"])) .mq-panel { background: transparent; backdrop-filter: none; }
 :host-context(.ml-shell[data-skin="ambient"]) .mq-header { padding: 14px 12px; }
@@ -160,3 +159,30 @@
   height: 52px;
   box-sizing: border-box;
 }
+
+/* Editing: the number turns into a drag handle and the duration into a remove button. */
+.mq-embedded { background: transparent; backdrop-filter: none; }
+.mq-count { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mq-clear { flex-shrink: 0; padding: 3px 8px; border: 1px solid var(--ml-border); border-radius: 6px; background: none; color: var(--ml-muted); font: inherit; font-size: 11px; cursor: pointer; }
+.mq-clear:hover { border-color: var(--ml-accent); color: var(--ml-text); }
+
+.mq-idx, .mq-dur { display: grid; align-items: center; justify-items: end; }
+.mq-idx > *, .mq-dur > * { grid-area: 1 / 1; }
+.mq-dur { min-width: 28px; }
+.mq-handle, .mq-remove { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ml-muted); font-size: 12px; opacity: 0; cursor: pointer; }
+.mq-handle { cursor: grab; touch-action: none; }
+.mq-handle svg { width: 16px; height: 16px; fill: currentColor; }
+.mq-handle:hover { color: var(--ml-text); }
+.mq-remove:hover { color: var(--ml-danger); }
+.mq-item:hover :is(.mq-handle, .mq-remove), .mq-handle:focus-visible, .mq-remove:focus-visible { opacity: 1; }
+.mq-item:hover .mq-idx > span, .mq-item:hover .mq-removable > span,
+.mq-idx:has(:focus-visible) > span, .mq-dur:has(:focus-visible) > span { visibility: hidden; }
+@media (hover: none) {
+  .mq-handle, .mq-remove { opacity: 1; }
+  .mq-idx > span, .mq-removable > span { visibility: hidden; }
+}
+
+.mq-dragging, .mq-dragging .mq-item, .mq-dragging .mq-handle { cursor: grabbing; user-select: none; }
+.mq-dragged { opacity: .4; }
+.mq-drop-before { box-shadow: 0 -2px 0 var(--ml-accent); }
+.mq-drop-after { box-shadow: 0 2px 0 var(--ml-accent); }

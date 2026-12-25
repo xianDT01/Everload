@@ -1,28 +1,43 @@
-<div class="mq-panel">
-  <div class="mq-header">
+<div class="mq-panel" [class.mq-embedded]="embedded" [class.mq-dragging]="dragFrom >= 0">
+  <div class="mq-header" *ngIf="!embedded">
     <span class="mq-title">{{ 'MUSIC.MODERN_QUEUE_TITLE' | translate }}</span>
     <button class="mq-close" (click)="state.closeQueue()">✕</button>
   </div>
 
-  <div class="mq-count" *ngIf="tracks.length">
-    {{ 'MUSIC.MODERN_QUEUE_COUNT' | translate: { count: tracks.length, current: currentIndex + 1 } }}
+  <div class="mq-count" *ngIf="rows.length">
+    <span>{{ 'MUSIC.MODERN_QUEUE_COUNT' | translate: { count: rows.length, current: currentPosition + 1 } }}</span>
+    <button type="button" class="mq-clear" *ngIf="rows.length > 1" (click)="music.clearQueue()" [title]="'MUSIC.QUEUE_CLEAR_HINT' | translate">{{ 'MUSIC.QUEUE_CLEAR' | translate }}</button>
   </div>
 
-  <cdk-virtual-scroll-viewport class="mq-list" [itemSize]="52" *ngIf="tracks.length; else emptyTpl">
+  <cdk-virtual-scroll-viewport class="mq-list" [itemSize]="rowHeight" *ngIf="rows.length; else emptyTpl">
     <div class="mq-item"
-         *cdkVirtualFor="let t of tracks; let i = index"
-         [class.mq-active]="i === currentIndex"
-         (click)="playAt(i)">
-      <span class="mq-idx">{{ i + 1 }}</span>
+         *cdkVirtualFor="let row of rows; let i = index"
+         [class.mq-active]="row.index === currentIndex"
+         [class.mq-dragged]="i === dragFrom"
+         [class.mq-drop-before]="i === dropGap"
+         [class.mq-drop-after]="dropGap === rows.length && i === rows.length - 1"
+         (click)="playAt(row)">
+      <span class="mq-idx">
+        <span>{{ i + 1 }}</span>
+        <button type="button" class="mq-handle" [title]="'MUSIC.QUEUE_MOVE' | translate" [attr.aria-label]="'MUSIC.QUEUE_MOVE' | translate"
+                (pointerdown)="startDrag(i, $event)" (keydown)="onHandleKey(i, $event)" (click)="$event.stopPropagation()"
+                (touchstart)="$event.stopPropagation()" (touchmove)="$event.stopPropagation()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v2H4V7Zm0 4h16v2H4v-2Zm0 4h16v2H4v-2Z"/></svg>
+        </button>
+      </span>
       <div class="mq-cover">
-        <img [src]="coverUrl(t)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
-        <span class="mq-playing-icon" *ngIf="i === currentIndex">▶</span>
+        <img [src]="coverUrl(row.track)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
+        <span class="mq-playing-icon" *ngIf="row.index === currentIndex">▶</span>
       </div>
       <div class="mq-meta">
-        <span class="mq-name">{{ t.title || t.name }}</span>
-        <span class="mq-artist">{{ t.artist || '—' }}</span>
+        <span class="mq-name">{{ row.track.title || row.track.name }}</span>
+        <span class="mq-artist">{{ row.track.artist || '—' }}</span>
       </div>
-      <span class="mq-dur">{{ fmt(t.duration || 0) }}</span>
+      <span class="mq-dur" [class.mq-removable]="row.index !== currentIndex">
+        <span>{{ fmt(row.track.duration || 0) }}</span>
+        <button type="button" class="mq-remove" *ngIf="row.index !== currentIndex" (click)="remove(row, $event)"
+                [title]="'MUSIC.QUEUE_REMOVE' | translate" [attr.aria-label]="'MUSIC.QUEUE_REMOVE' | translate">✕</button>
+      </span>
     </div>
   </cdk-virtual-scroll-viewport>
 
@@ -33,4 +48,3 @@
     </div>
   </ng-template>
 </div>
-

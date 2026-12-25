@@ -1,6 +1,6 @@
-:host { display:block; width:100%; min-width:0; color:var(--cc-text, #eff4f4); --ep-surface:#232b30; --ep-muted:#acbdc2; --ep-accent:#64d6c6; }
+:host { display:block; width:100%; min-width:0; color:var(--cc-text, #eff4f4); --ep-surface:#232b30; --ep-muted:#acbdc2; --ep-accent:#64d6c6; --ep-error:#f99d9d; }
 * { box-sizing:border-box; }
-.expression-picker { display:flex; flex-direction:column; width:100%; max-height:min(420px, 55dvh); background:var(--ep-surface); border:1px solid #ffffff25; border-radius:8px; box-shadow:0 12px 32px #0005; overflow:hidden; animation:expression-in 140ms ease-out; }
+.expression-picker { display:flex; flex-direction:column; width:100%; max-height:min(500px, 60dvh); background:var(--ep-surface); border:1px solid #ffffff25; border-radius:8px; box-shadow:0 12px 32px #0005; overflow:hidden; animation:expression-in 140ms ease-out; }
 button, input { font:inherit; color:inherit; }
 button { cursor:pointer; }
 button:focus-visible, input:focus-visible { outline:2px solid var(--ep-accent); outline-offset:-2px; }
@@ -19,29 +19,12 @@ mat-icon { width:20px; height:20px; font-size:20px; flex:none; }
 .expression-scroll { min-height:80px; overflow-y:auto; overscroll-behavior:contain; padding:4px 8px 10px; scrollbar-width:thin; }
 .expression-emoji-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(36px,1fr)); gap:2px; }
 .expression-emoji-grid button { display:grid; place-items:center; width:100%; height:38px; border:0; background:transparent; font-family:'Segoe UI Emoji','Apple Color Emoji',sans-serif; font-size:25px; border-radius:5px; }
-.expression-sticker-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
-.expression-sticker-grid button { display:grid; place-items:center; padding:0; min-width:0; aspect-ratio:1; border:0; border-radius:6px; background:transparent; }
-.expression-sticker-grid img { width:100%; max-width:110px; height:auto; transition:transform 150ms ease; }
-.expression-sticker-grid button:hover img { transform:rotate(-4deg) scale(1.05); }
 button:hover { background:#ffffff0d; }
 button:disabled { cursor:wait; opacity:.5; }
 .expression-empty { text-align:center; font-size:13px; padding:16px; color:var(--ep-muted); }
 footer { display:flex; align-items:center; justify-content:space-between; padding:7px 12px; border-top:1px solid #ffffff12; color:var(--ep-muted); font-size:11px; flex:none; }
-:host-context(.np-msn-conversation), :host-context(.np-messenger-chatwrap) { --ep-surface:#f5f8fc; --ep-muted:#526275; --ep-accent:#235bb8; color:#1e3558; }
+:host-context(.np-msn-conversation), :host-context(.np-messenger-chatwrap) { --ep-surface:#f5f8fc; --ep-muted:#526275; --ep-accent:#235bb8; --ep-error:#b3261e; color:#1e3558; }
 :host-context(.np-msn-conversation) .expression-search, :host-context(.np-messenger-chatwrap) .expression-search { background:#fff; border-color:#b9c9df; }
 :host-context(.np-msn-conversation) .expression-picker, :host-context(.np-messenger-chatwrap) .expression-picker { border-color:#91afd2; }
 @keyframes expression-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-.sticker-tools { display:flex; align-items:center; gap:4px; padding:2px 0 8px; }
-.sticker-shelves { display:flex; flex:1; min-width:0; gap:3px; }
-.sticker-shelves button { border:0; background:transparent; padding:6px; border-bottom:2px solid transparent; font-size:12px; }
-.sticker-shelves .active { color:var(--ep-accent); border-color:currentColor; }
-.sticker-tool { flex:none; display:grid; place-items:center; width:30px; height:30px; border:0; border-radius:4px; background:transparent; }
-.sticker-help, .sticker-error, .sticker-confirm { font-size:12px; line-height:1.5; margin:4px 2px 10px; overflow-wrap:anywhere; }
-.sticker-help { color:var(--ep-muted); }
-.sticker-error { color:#f99d9d; }
-.sticker-confirm { display:flex; align-items:center; gap:3px; }
-.sticker-confirm span { flex:1; }
-.sticker-tile { position:relative; min-width:0; }
-.sticker-tile > button:first-child { width:100%; }
-.expression-sticker-grid .sticker-remove { position:absolute; right:0; bottom:0; width:28px; height:28px; background:var(--ep-surface); border:1px solid #87999c60; }
-@media (prefers-reduced-motion:reduce) { .expression-picker { animation:none; } .expression-sticker-grid img { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .expression-picker { animation:none; } }

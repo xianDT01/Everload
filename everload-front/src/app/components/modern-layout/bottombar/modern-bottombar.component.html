@@ -60,6 +60,8 @@
         <svg *ngIf="repeat !== 'one'" viewBox="0 0 24 24"><path d="M7 7h9.2l-2.6-2.6L15 3l5 5-5 5-1.4-1.4L16.2 9H7a3 3 0 0 0 0 6h1v2H7A5 5 0 0 1 7 7Zm10 8a3 3 0 0 0 0-6h-1V7h1a5 5 0 0 1 0 10H7.8l2.6 2.6L9 21l-5-5 5-5 1.4 1.4L7.8 15H17Z"/></svg>
         <span *ngIf="repeat === 'one'" class="mb-repeat1">1</span>
       </button>
+      <button class="mb-btn mb-btn-desktop mb-ab" type="button" [class.mb-active]="looping || loopFrom !== null" [disabled]="!track"
+              (click)="markLoop()" [title]="loopLabelKey | translate" [attr.aria-label]="loopLabelKey | translate">A<i [class.wait]="loopFrom !== null">B</i></button>
       <button class="mb-btn mb-btn-desktop"
               *ngIf="track?.source === 'ytmusic'"
               [class.mb-active]="music.ytMusicAutomix"
@@ -74,6 +76,8 @@
       <span class="mb-time">{{ fmt(currentTime) }}</span>
       <div class="mb-progress-wrap" [style.--slider-position]="progress + '%'">
         <div class="mb-progress-fill" [style.width.%]="progress"></div>
+        <span class="mb-loop" *ngIf="looping" [style.left.%]="percent(state!.loopStart)" [style.width.%]="percent(state!.loopEnd - state!.loopStart)"></span>
+        <span class="mb-loop mb-loop-start" *ngIf="loopFrom !== null" [style.left.%]="percent(loopFrom)"></span>
         <input type="range" class="mb-progress-input" min="0" max="100" step="0.1"
                [value]="progress" (input)="onSeek($event)"
                (mousedown)="$event.stopPropagation()" />
@@ -127,9 +131,17 @@
       </div>
     </div>
 
+    <app-modern-sleep-timer></app-modern-sleep-timer>
+
     <!-- EQ button -->
-    <button class="mb-btn mb-icon-btn" [class.mb-active]="showEq" (click)="toggleEq()" [title]="'MUSIC.MODERN_EQUALIZER' | translate">
+    <button class="mb-btn mb-icon-btn" [class.mb-active]="showEq || eq.state.effect !== 'none'" (click)="toggleEq()" [title]="'MUSIC.MODERN_EQUALIZER' | translate">
       <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3ZM3 5v2h10V5H3Zm10 16v-2h8v-2h-8v-2h-2v6h2ZM7 9v2H3v2h4v2h2V9H7Zm14 4v-2H11v2h10Zm-6-4h2V7h4V5h-4V3h-2v6Z"/></svg>
+    </button>
+
+    <!-- Now playing panel button -->
+    <button class="mb-btn mb-icon-btn" [class.mb-active]="showNowPlaying" (click)="modState.toggleNowPlaying()"
+            [title]="'MUSIC.SIDEBAR_NOW_PLAYING' | translate" [attr.aria-pressed]="showNowPlaying">
+      <svg viewBox="0 0 24 24"><path d="M3 4h18v16H3V4Zm2 2v12h8V6H5Zm10 0v12h4V6h-4Z"/></svg>
     </button>
 
     <!-- Queue button -->
@@ -143,37 +155,15 @@
 <!-- EQ / Settings Panel -->
 <div class="mb-eq-panel" *ngIf="showEq">
 
-  <!-- EQ Presets -->
-  <div class="mb-eq-panel-top">
-    <div>
-      <span class="mb-eq-kicker">{{ 'MUSIC.MODERN_AUDIO' | translate }}</span>
-      <strong>{{ activeEqPresetKey | translate }}</strong>
-    </div>
-    <button class="mb-eq-reset" (click)="resetEq()">{{ 'MUSIC.MODERN_RESET' | translate }}</button>
-  </div>
-  <div class="mb-eq-presets">
-    <button class="mb-eq-preset-btn"
-            *ngFor="let p of eqPresets"
-            [class.mb-eq-preset-active]="activeEqPresetKey === p.labelKey"
-            (click)="applyPreset(p)">{{ p.labelKey | translate }}</button>
+  <div class="mb-eq-tabs" role="tablist" [attr.aria-label]="'MUSIC.MODERN_AUDIO' | translate">
+    <button type="button" role="tab" *ngFor="let tab of audioTabs" [class.active]="audioTab === tab" [attr.aria-selected]="audioTab === tab"
+            (click)="audioTab = tab">{{ ('MUSIC.EQ.TAB_' + tab.toUpperCase()) | translate }}</button>
   </div>
 
-  <!-- EQ Bands -->
-  <div class="mb-eq-header">
-    <span class="mb-eq-title">{{ 'MUSIC.MODERN_EQ' | translate }}</span>
-    <span class="mb-eq-hint">-12 dB / +12 dB</span>
-  </div>
-  <div class="mb-eq-bands">
-    <div class="mb-eq-band" *ngFor="let b of eqBands; let i = index">
-      <input type="range" class="mb-eq-slider" orient="vertical"
-             min="-12" max="12" step="0.5"
-             [value]="eqBands[i]"
-             (input)="onEqBand(i, $event)" />
-      <span class="mb-eq-val">{{ eqBands[i] > 0 ? '+' : '' }}{{ eqBands[i] | number:'1.0-1' }}</span>
-      <span class="mb-eq-label">{{ eqLabels[i] }}</span>
-    </div>
-  </div>
+  <app-modern-equalizer *ngIf="audioTab === 'curve'" part="curve"></app-modern-equalizer>
+  <app-modern-equalizer *ngIf="audioTab === 'effects'" part="effects"></app-modern-equalizer>
 
+  <ng-container *ngIf="audioTab === 'playback'">
   <!-- Crossfade -->
   <div class="mb-eq-cf">
     <span class="mb-eq-cf-label">{{ 'MUSIC.MODERN_CROSSFADE' | translate }}</span>
@@ -228,6 +218,7 @@
          'Alta calidad Opus (~5.7MB/canción)' }}
     </span>
   </div>
+  </ng-container>
 
 </div>
 

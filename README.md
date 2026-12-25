@@ -46,7 +46,6 @@ El proyecto comenzó como un descargador de vídeo y ha crecido hasta convertirs
 | --- | --- |
 | **Modern** | Interfaz musical principal con artistas, álbumes, favoritos, historial, cola, letras LRC, crossfade, ecualizador y más de 20 temas claros y oscuros. |
 | **Flow** | Vista alternativa del inicio de Modern con tarjetas de recomendaciones; conserva su navegación y reproductor. |
-| **EverWave** | Interfaz musical alternativa con filtros de biblioteca, álbumes, artistas y playlists con mosaicos de carátulas; comparte las preferencias musicales de Modern. |
 | **Playlists** | Creación, importación desde YouTube o Spotify, duplicación, orden aleatorio inteligente, enlaces compartidos y colaboración entre usuarios. |
 | **YouTube Music** | Búsqueda, novedades, charts, álbumes, artistas, mixes, radio automática y streaming bajo demanda. |
 | **Biblioteca NAS** | Exploración, subida, streaming con rangos HTTP, ZIP, copiar, mover, renombrar, borrar y edición de metadatos ID3. |
@@ -67,9 +66,8 @@ El proyecto comenzó como un descargador de vídeo y ha crecido hasta convertirs
 | --- | --- | --- |
 | **Modern** | `/modern` | Interfaz musical principal. |
 | **Flow** | Selector Modern / Flow, en `/modern/flow` | Inicio alternativo dentro de Modern; no es un reproductor independiente. |
-| **EverWave** | Botón EverWave en la barra lateral de Modern, en `/nas-music` | Interfaz alternativa de biblioteca con reproductor lateral. |
 
-El **modo Windows** es la experiencia de escritorio; **Winamp** es uno de los estilos de su reproductor, no otro nombre para Modern, Flow o EverWave.
+El **modo Windows** es la experiencia de escritorio; **Winamp** es uno de los estilos de su reproductor, no otro nombre para Modern o Flow.
 
 ### Modern (con inicio alternativo Flow)
 
@@ -79,18 +77,10 @@ Modern organiza la biblioteca, artistas, álbumes, playlists, favoritos y activi
 - Biblioteca completa paginada, con búsqueda y ordenación por título, artista o fecha, sin limitar la colección a una muestra inicial.
 - Indexación en segundo plano, caché del catálogo y carga progresiva del inicio para reducir las esperas al consultar bibliotecas grandes.
 - Reproducción con cola, favoritos, repetición, mezcla aleatoria, ecualizador, crossfade y letras cuando estén disponibles.
+- Panel lateral «Now Playing» con carátula, progreso, volumen y visualizador, que se muestra u oculta desde la barra del reproductor.
+- Para administradores y usuarios NAS, identificación de canciones por huella de audio desde la biblioteca y cambio de la portada de carpeta desde el álbum.
 - Avisos de reproducción con identidad de EverLoad y carátula cuando exista. Al pulsar el aviso se abre el reproductor.
 - Integración con Media Session para mostrar título, artista, álbum, carátula, progreso y controles compatibles en el navegador o sistema operativo.
-
-### EverWave
-
-EverWave es una interfaz alternativa, distinta de Flow, accesible desde Modern. Utiliza la misma biblioteca y el mismo criterio de personalización de artistas, sin reiniciar el historial ni los gustos de la cuenta.
-
-- Inicio con álbumes para continuar escuchando, artistas personales y canciones añadidas recientemente.
-- Filtros para biblioteca, álbumes, artistas y playlists; acceso independiente al explorador de carpetas.
-- Fila de artistas desplazable con acceso a «Ver todos», cuadrícula adaptable al ancho disponible y carga adicional por bloques.
-- Playlists con mosaicos de carátulas y barra lateral contraíble con iconos centrados.
-- Consulta paginada de la biblioteca completa y presentación adaptable a escritorio y móvil.
 
 ### Playlists y descargas al servidor
 

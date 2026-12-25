@@ -222,6 +222,87 @@ describe('MusicService', () => {
       expect((service as any).peekNextTrack()).toBeNull();
     });
 
+    it('lists upcoming songs in playing order and jumps without reshuffling', () => {
+      const tracks = ['a', 'b', 'c'].map(name => ({ name, path: name + '.mp3' })) as any[];
+      const inner = service as any;
+      inner.queueSubj.next({ tracks, pathId: 1, index: 1 });
+      const indexes = () => service.getUpcoming(10).map(item => item.index);
+      inner._shuffle = false;
+      inner._repeat = 'none';
+      expect(indexes()).toEqual([2]);
+      inner._repeat = 'all';
+      expect(indexes()).toEqual([2, 0]);
+      inner._shuffle = true;
+      inner.shuffleOrder = [1, 0, 2];
+      expect(indexes()).toEqual([0, 2]);
+      const advance = spyOn(inner, 'advanceToTrack');
+      service.playQueueIndex(2);
+      service.playQueueIndex(9);
+      expect(advance).toHaveBeenCalledOnceWith(1, tracks, 2);
+      expect(inner.shuffleOrder).toEqual([1, 0, 2]);
+    });
+
+    describe('editing the queue', () => {
+      let inner: any;
+      const names = () => service.queueSnapshot.tracks.map(track => track.name).join('');
+      const playing = () => service.queueSnapshot.tracks[service.queueSnapshot.index]?.name;
+      const played = () => service.getPlayOrder().map(index => service.queueSnapshot.tracks[index].name).join('');
+      const song = (name: string, extra = {}) => ({ name, path: name, ...extra }) as any;
+      beforeEach(() => {
+        inner = service as any;
+        spyOn(inner, 'scheduleNextPreload');
+        inner._shuffle = false;
+        inner.queueSubj.next({ tracks: ['a', 'b', 'c', 'd'].map(name => song(name)), pathId: 1, index: 1 });
+      });
+
+      it('adds, moves, removes and clears around the current song', () => {
+        service.enqueue(song('x'), 7, 'next');
+        service.enqueue(song('y', { nasPathId: 9 }), 7, 'last');
+        expect([names(), playing()]).toEqual(['abxcdy', 'b']);
+        expect(service.queueSnapshot.pathId).toBe(1);
+        expect([2, 5].map(i => service.queueSnapshot.tracks[i].nasPathId)).toEqual([7, 9]);
+        service.moveInQueue(5, 0);
+        expect([names(), playing()]).toEqual(['yabxcd', 'b']);
+        service.moveInQueue(2, 4);
+        expect([names(), playing()]).toEqual(['yaxcbd', 'b']);
+        service.removeFromQueue(0);
+        service.removeFromQueue(3);
+        expect([names(), playing()]).toEqual(['axcbd', 'b']);
+        service.clearQueue();
+        expect([names(), playing()]).toEqual(['b', 'b']);
+      });
+
+      it('keeps the shuffled order while editing', () => {
+        inner._shuffle = true;
+        inner.shuffleOrder = [1, 3, 0, 2]; // b d a c
+        service.enqueue(song('x'), 1, 'next');
+        expect([played(), playing()]).toEqual(['bxdac', 'b']);
+        service.moveInQueue(4, 1);
+        expect(played()).toBe('bcxda');
+        service.removeFromQueue(service.queueSnapshot.tracks.findIndex(track => track.name === 'd'));
+        expect([played(), playing()]).toEqual(['bcxa', 'b']);
+        expect(service.getUpcoming(9).map(item => item.track.name).join('')).toBe('cxa');
+      });
+
+      it('starts playing when the queue is empty', () => {
+        inner.queueSubj.next({ tracks: [], pathId: 0, index: -1 });
+        const setQueue = spyOn(service, 'setQueue');
+        service.enqueue(song('x'), 7, 'last');
+        expect(setQueue).toHaveBeenCalledOnceWith(7, [jasmine.objectContaining({ name: 'x' })], 0);
+      });
+
+      it('lets the sleep timer hold the end of a song', () => {
+        const next = spyOn(service, 'playNextMain');
+        spyOn(service, 'recordHistory');
+        service.interceptTrackEnd = () => true;
+        inner.mainPlayer.onTrackEnded();
+        expect(next).not.toHaveBeenCalled();
+        service.interceptTrackEnd = null;
+        inner.mainPlayer.onTrackEnded();
+        expect(next).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('follows shuffle order and wraps it only when repeat-all is enabled', () => {
       const tracks: any[] = [
         { path: 'one.mp3', nasPathId: 3 },

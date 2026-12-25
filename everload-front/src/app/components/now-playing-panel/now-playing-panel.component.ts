@@ -1,8 +1,8 @@
 import { Component, OnInit, OnDestroy, AfterViewChecked, HostListener, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { forkJoin, Subscription, from, of } from 'rxjs';
-import { catchError, concatMap, finalize, tap } from 'rxjs/operators';
+import { EMPTY, forkJoin, Subscription, from, of, timer } from 'rxjs';
+import { catchError, concatMap, exhaustMap, finalize, tap } from 'rxjs/operators';
 import { ArtistProfileDto, MusicMetadataDto, MusicService, PlayerState } from '../../services/music.service';
 import { NasPath, NasService } from '../../services/nas.service';
 import { ChatGroupDto, ChatMessageDto, ChatService } from '../../services/chat.service';
@@ -11,10 +11,13 @@ import { ApiBaseService } from '../../services/api-base.service';
 import { TranslateService } from '@ngx-translate/core';
 import { readWinampPresets, writeWinampPreset, WinampPreset } from './winamp-presets';
 import { loadMessengerAppearance, MessengerAppearance, XpMessengerDirectoryComponent } from './xp-messenger-directory.component';
+import { XpBalloon, XpBalloonQueue, PresenceWatch } from './xp-balloon.component';
+import { XpWindowManager } from './xp-window-manager';
+import type { WinampSkin } from './winamp-skin';
 import { normalizeXpSettings, readXpValue, writeXpValues, XpDesktopSettings } from './xp-desktop-settings';
 
-type DesktopWindowTarget = 'player' | 'explorer' | 'manager' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | `conversation-${number}`;
-type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper' | 'settings';
+type DesktopWindowTarget = 'player' | 'explorer' | 'manager' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | `conversation-${number}`;
+type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper' | 'settings';
 
 interface WindowsYoutubeDownload {
   id: string;
@@ -95,7 +98,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   vizMode: 'bars' | 'wave' | 'scope' = 'bars';
   @ViewChild('panelCanvas') panelCanvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('snakeCanvas') snakeCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('desktopPanel') desktopPanel?: ElementRef<HTMLElement>;
   @ViewChild('waPresetMenu') waPresetMenu?: ElementRef<HTMLDetailsElement>;
   private panelRaf?: number;
@@ -127,6 +129,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     minesweeper: { x: 118, y: 360 },
     wallpaper: { x: 118, y: 444 },
     settings: { x: 218, y: 24 },
+    paint: { x: 118, y: 528 },
   };
   private readonly defaultDesktopIcons = structuredClone(this.desktopIconPositions);
   desktopSettings = normalizeXpSettings({});
@@ -135,7 +138,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   settingsValue: XpDesktopSettings | null = null;
   private settingsAccount?: string;
   private settingsGeometry?: {position:{x:number;y:number};size:{width:number;height:number};scale:number};
-  private get settingsUser(): string { return this.authService?.getCurrentUser?.()?.username || ''; }
+  get settingsUser(): string { return this.authService?.getCurrentUser?.()?.username || ''; }
   private readDesktopValue(key: string): string | null { return readXpValue(this.settingsUser,key); }
   private writeDesktopValue(key: string,value: string): boolean { return writeXpValues(this.settingsUser,{[key]:value}); }
 
@@ -224,7 +227,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private desktopWindowZOrder: Record<DesktopWindowTarget, number> = {
     player: 9502, explorer: 9501, manager: 9499, messenger: 9498, youtube: 9497,
     browser: 9496, minesweeper: 9495, calculator: 9494, notepad: 9493,
-    equalizer: 9492, snake: 9491
+    equalizer: 9492, snake: 9491, paint: 9490
   };
   private readonly activateDesktopWindow = (event: Event) => this.onDesktopWindowActivate(event);
   desktopPanelPosition = { x: 0, y: 0 };
@@ -272,25 +275,25 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     }
     return idx;
   }
-  private explorerRestoreWindow = {
+  explorerRestoreWindow = {
     position: { x: 132, y: 84 },
     size: { width: 560, height: 420 }
   };
   messengerWindowPosition = { x: 220, y: 112 };
   messengerWindowSize = { width: 340, height: 560 };
-  private messengerRestoreWindow = {
+  messengerRestoreWindow = {
     position: { x: 220, y: 112 },
     size: { width: 760, height: 560 }
   };
   youtubeWindowPosition = { x: 292, y: 132 };
   youtubeWindowSize = { width: 620, height: 430 };
-  private youtubeRestoreWindow = {
+  youtubeRestoreWindow = {
     position: { x: 292, y: 132 },
     size: { width: 620, height: 430 }
   };
   browserWindowPosition = { x: 250, y: 86 };
   browserWindowSize = { width: 820, height: 560 };
-  private browserRestoreWindow = {
+  browserRestoreWindow = {
     position: { x: 250, y: 86 },
     size: { width: 820, height: 560 }
   };
@@ -311,11 +314,38 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   calculatorMaximized = false;
   calculatorWindowPosition = { x: 430, y: 80 };
   calculatorWindowSize = { width: 272, height: 378 };
-  private calculatorRestoreWindow = { position: { x: 430, y: 80 }, size: { width: 272, height: 378 } };
+  calculatorRestoreWindow = { position: { x: 430, y: 80 }, size: { width: 272, height: 378 } };
   calcDisplay = '0';
   private calcPendingOp = '';
   private calcPendingVal = 0;
   private calcNewInput = true;
+
+  // ── Paint ─────────────────────────────────────────────────────────────────
+  paintOpen = false;
+  paintMinimized = false;
+  paintMaximized = false;
+  paintWindowPosition = { x: 260, y: 60 };
+  paintWindowSize = { width: 640, height: 530 };
+  paintRestoreWindow = { position: { x: 260, y: 60 }, size: { width: 640, height: 530 } };
+  readonly loadControlPanel = () => import('./xp-control-panel.component').then(file => file.XpControlPanelComponent);
+  readonly controlPanelOutputs = {
+    preview: (value: XpDesktopSettings) => this.previewDesktopSettings(value),
+    applied: (change: { value: XpDesktopSettings; close: boolean }) => this.applyDesktopSettings(change),
+    cancelled: () => this.cancelDesktopSettings()
+  };
+  readonly loadVisualizer = () => import('./winamp-visualizer.component').then(file => file.WinampVisualizerComponent);
+  readonly visualizerOutputs = { closed: () => { this.waVisualizerVisible = false; } };
+  readonly loadPaint = () => import('./xp-paint.component').then(file => file.XpPaintComponent);
+  readonly paintOutputs = {
+    conversation: (group: ChatGroupDto) => this.openMessengerConversation(group),
+    wallpaper: (image: string) => { this.customWallpaperUrl = image; this.selectedWallpaper = 'custom'; this.saveWallpaperPreference(); }
+  };
+
+  /** Docking, the keyboard switcher and the layout kept between visits. */
+  readonly windows = new XpWindowManager(this);
+  readonly balloons = new XpBalloonQueue();
+  private readonly presence = new PresenceWatch();
+  private balloonGroups: ChatGroupDto[] = [];
 
   // ── Notepad ───────────────────────────────────────────────────────────────
   notepadOpen = false;
@@ -323,7 +353,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   notepadMaximized = false;
   notepadWindowPosition = { x: 200, y: 100 };
   notepadWindowSize = { width: 500, height: 360 };
-  private notepadRestoreWindow = { position: { x: 200, y: 100 }, size: { width: 500, height: 360 } };
+  notepadRestoreWindow = { position: { x: 200, y: 100 }, size: { width: 500, height: 360 } };
   notepadText = '';
   notepadFiles: NotepadFile[] = [];
   activeNotepadFileId = '';
@@ -355,7 +385,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   equalizerMaximized = false;
   equalizerWindowPosition = { x: 310, y: 200 };
   equalizerWindowSize = { width: 460, height: 230 };
-  private equalizerRestoreWindow = { position: { x: 310, y: 200 }, size: { width: 460, height: 230 } };
+  equalizerRestoreWindow = { position: { x: 310, y: 200 }, size: { width: 460, height: 230 } };
   eqBands: number[] = [0, 0, 0, 0, 0];
   readonly eqBandNames = ['60 Hz', '250 Hz', '1 kHz', '4 kHz', '16 kHz'];
 
@@ -394,24 +424,14 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   snakeOpen = false;
   snakeMinimized = false;
   snakeWindowPosition = { x: 250, y: 60 };
-  snakeWindowSize = { width: 340, height: 390 };
-  readonly SNAKE_COLS = 20;
-  readonly SNAKE_ROWS = 18;
-  readonly SNAKE_CELL = 14;
-  snakeBody: { x: number; y: number }[] = [];
-  snakeFood: { x: number; y: number } = { x: 10, y: 9 };
-  snakeDir: 'up' | 'down' | 'left' | 'right' = 'right';
-  private snakePendingDir: 'up' | 'down' | 'left' | 'right' = 'right';
-  snakeScore = 0;
-  snakeStatus: 'ready' | 'playing' | 'dead' = 'ready';
-  private snakeRaf?: number;
-  private snakeLastTime = 0;
-  private readonly snakeSpeed = 150;
-  snakeShowLeaderboard = false;
-  snakeLeaderboard: { rank: number; username: string; avatarUrl: string; score: number }[] = [];
-  snakeLeaderboardLoading = false;
-  snakeLeaderboardError = false;
-  snakeScoreSaveState: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
+  snakeWindowSize = { width: 406, height: 426 };
+  snakePlaying = false;
+  readonly loadSnake = () => import('./xp-snake.component').then(file => file.XpSnakeComponent);
+  readonly snakeOutputs = { playing: (value: boolean) => { this.snakePlaying = value; } };
+  /** Anything in front of the game pauses it. */
+  get snakeActive(): boolean {
+    return this.activeDesktopWindow === 'snake' && !this.snakeMinimized && !this.isFullscreen && !this.settingsOpen && !this.waSkinsOpen && !this.screensaverActive && !this.bsodActive;
+  }
 
   // ── Screensaver ───────────────────────────────────────────────────────────
   screensaverActive = false;
@@ -430,8 +450,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private readonly bsodCode = 'bsod';
 
   // ── XP Notifications ──────────────────────────────────────────────────────
-  xpNotifs: Array<{ id: number; title: string; body: string }> = [];
-  private xpNotifCounter = 0;
   private prevTrackPath = '';
 
   // ── Context menu (desktop wallpaper) ─────────────────────────────────────
@@ -559,10 +577,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         const wasEmpty = !this.prevTrackPath;
         this.prevTrackPath = s.currentTrack.path;
         if (!wasEmpty) {
-          this.showXpNotif(
-            s.currentTrack.title || s.currentTrack.name || 'Desconocido',
-            s.currentTrack.artist || 'Artista desconocido'
-          );
+          this.notify({ kind: 'song', title: this.translate.instant('WINDOWS.NOTIF_NOW_PLAYING'), body: [s.currentTrack.title || s.currentTrack.name, s.currentTrack.artist].filter(Boolean).join(' — ') });
         }
         this.loadLyricsForTrack();
       }
@@ -583,23 +598,37 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.loadNotepad();
       this.loadBrowserFavorites();
       const username = this.authService.getCurrentUser()?.username || '';
-      if (this.settingsAccount !== username) { this.settingsAccount = username; this.loadDesktopPreferences(); }
+      const switched = this.settingsAccount !== undefined && this.settingsAccount !== username;
+      if (this.settingsAccount !== username) { this.settingsAccount = username; this.loadDesktopPreferences(); void this.loadWinampSkin(); }
       if (this.messengerAccount !== null && this.messengerAccount !== username) {
         for (const conversation of [...this.messengerConversations]) this.closeMessengerConversation(conversation);
         this.closeMessengerWindow();
       }
       this.messengerAccount = username;
       this.messengerAppearance = loadMessengerAppearance(username);
+      if (switched) { this.balloons.clear(); this.presence.reset(); this.windows.reset(); this.windows.restore(); this.wakeRestoredWindows(); }
     }));
     this.subs.push(this.chatService.groups$.subscribe(groups => {
       for (const conversation of this.messengerConversations) {
         const fresh = groups.find(group => group.id === conversation.group.id);
         if (fresh) conversation.group = fresh;
       }
+      this.balloonGroups = groups;
+      this.windows.adoptConversations(groups);
     }));
     this.resetMinesweeper();
     this.updateTaskbarClock();
     this.resetDesktopWindowPositions();
+    this.chatService.desktopNotices = () => this.showsBalloons;
+    this.windows.restore();
+    this.windows.adoptConversations(this.balloonGroups);
+    this.subs.push(timer(3000, 30000).pipe(
+      exhaustMap(() => this.showsBalloons && !document.hidden ? this.chatService.getActiveUsers().pipe(catchError(() => EMPTY)) : EMPTY)
+    ).subscribe(users => {
+      const arrivals = this.presence.arrivals(users, this.settingsUser);
+      if (arrivals.length) this.playMsnOnline();
+      for (const username of arrivals) this.notify({ kind: 'online', title: username, body: this.translate.instant('WINDOWS.BALLOON_ONLINE', { name: username }), username });
+    }));
     this.clockTimer = window.setInterval(() => this.updateTaskbarClock(), 30000);
     this.inactivityTimer = window.setInterval(() => this.checkInactivity(), 10000);
     this.subs.push(this.chatService.newMessageAlert$.subscribe(alert => {
@@ -614,6 +643,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         return;
       }
       this.playMsnMessageReceived();
+      const conversation = this.messengerConversations.find(item => item.group.id === alert.groupId);
+      if (conversation && !conversation.minimized && this.activeDesktopWindow === conversation.target) return;
+      this.notify({ kind: 'message', title: alert.isPrivate ? alert.senderName : `${alert.senderName} · ${alert.groupName}`, body: alert.content, groupId: alert.groupId });
     }));
   }
 
@@ -625,6 +657,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         this.playSound('assets/Windows%20songs/Voicy_Windows%20XP%20Startup.mp3', 0.7);
       }
       requestAnimationFrame(() => this.startViz());
+      setTimeout(() => this.wakeRestoredWindows());
     } else if (!open && this.wasOpen) {
       this.wasOpen = false;
       this.stopViz();
@@ -632,6 +665,10 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   ngOnDestroy(): void {
+    this.chatService.desktopNotices = null;
+    this.windows.save();
+    this.balloons.clear();
+    this.waSkin?.dispose();
     this.messengerBuzzTimers.forEach(timer => clearTimeout(timer));
     this.host.nativeElement.removeEventListener('pointerdown', this.activateDesktopWindow, true);
     this.host.nativeElement.removeEventListener('focusin', this.activateDesktopWindow, true);
@@ -641,7 +678,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.stopMinesTimer();
     if (this.clockTimer) window.clearInterval(this.clockTimer);
     if (this.inactivityTimer) window.clearInterval(this.inactivityTimer);
-    if (this.snakeRaf) cancelAnimationFrame(this.snakeRaf);
     if (this.screensaverRaf) cancelAnimationFrame(this.screensaverRaf);
     if (this.notepadSaveTimer) window.clearTimeout(this.notepadSaveTimer);
     this.saveNotepad();
@@ -847,17 +883,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   close(): void {
     if (this.settingsOpen) this.cancelDesktopSettings();
+    this.windows?.save();
+    this.balloons?.clear();
     if (this.desktopSessionSoundsEnabled) {
       this.playSound('assets/Windows%20songs/Voicy_Windows%20XP%20Shutdown.mp3', 0.7);
     }
     this.musicService.nowPlayingPanelOpen = false;
     this.desktopStartOpen = false;
-    this.playerMinimized = false;
-    this.explorerMinimized = false;
-    this.musicManagerMinimized = false;
-    this.messengerMinimized = false;
-    this.youtubeDownloaderMinimized = false;
-    this.browserMinimized = false;
     this.stopViz();
   }
 
@@ -972,18 +1004,20 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'minesweeper': this.openMinesweeper(); break;
       case 'wallpaper': this.openWallpaperSettings(); break;
       case 'settings': this.openControlPanel(); break;
+      case 'paint': this.openPaint(); break;
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.windows?.switcher) { this.windows.cancelSwitch(); return; }
     if (this.settingsOpen) { this.cancelDesktopSettings(); return; }
     if (this.windowMenu) { this.windowMenu = null; return; }
     if (document.fullscreenElement?.classList.contains('visual-window')) return;
+    if (this.snakePlaying) return; // Snake pauses instead of closing the desktop.
     if (this.isOpen) this.close();
   }
 
-  @HostListener('document:click', ['$event'])
   closeWaPresetMenuOutside(event: Event): void {
     const menu = this.waPresetMenu?.nativeElement;
     if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
@@ -1023,6 +1057,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (this.chromeResizeState) { this.handleChromeResize(event); return; }
     if (this.resizeState) { this.handleWindowResize(event); return; }
     if (this.dragState) {
+      if (this.windows && !this.windows.dragMove(event, this.dragState)) return;
       const nextX = event.clientX - this.dragState.offsetX;
       const nextY = event.clientY - this.dragState.offsetY;
       const size = this.getWindowSize(this.dragState.target);
@@ -1053,8 +1088,11 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       }
       this.desktopSelection = null;
     }
+    if (this.dragState) this.windows?.endDrag();
     this.dragState = null;
     this.resizeState = null;
+    // Later: the click that follows may still open, close or minimize something.
+    if (this.isOpen) this.windows?.schedule();
     if (this.chromeResizeState) this.saveDesktopSizing();
     this.chromeResizeState = null;
   }
@@ -1197,6 +1235,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   private getWinampContentHeight(): number {
+    if (this.usesWaSkin) return (this.waShaded ? 14 : 116) + (this.waEqVisible ? 116 : 0) + (this.waPlVisible ? 174 : 0);
     if (this.waShaded) return 26;
     if (this.playerSkin === 'winamp-legacy') return 145 + (this.waEqVisible ? 132 : 0) + (this.waPlVisible ? 172 : 0);
     return 116 + (this.waEqVisible ? 120 : 0) + (this.waPlVisible ? 120 : 0);
@@ -1325,6 +1364,10 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.musicManagerTab = tab;
     this.focusWindow('manager');
     this.desktopStartOpen = false;
+    this.loadManagerTab(tab);
+  }
+
+  private loadManagerTab(tab: string): void {
     if (tab === 'history') this.loadMusicHistory();
     if (tab === 'stats') this.loadStats();
     if (tab === 'playlists') this.loadPlaylists();
@@ -2262,6 +2305,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   logoffDesktop(): void {
     this.desktopStartOpen = false;
+    this.windows.save();
     this.authService.logout();
   }
 
@@ -2282,7 +2326,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (!this.isOpen || !this.isDesktopWmp || this.isFullscreen || !(event.target instanceof Element)) return;
     const window = event.target.closest<HTMLElement>('[data-desktop-window]');
     const target = window?.dataset['desktopWindow'];
-    if (target === 'player') this.waVisualizerFocused = window?.tagName.toLowerCase() === 'app-winamp-visualizer';
+    if (target === 'player') this.waVisualizerFocused = !!window?.classList.contains('wa-visualizer-host');
     if (!window || !this.host.nativeElement.contains(window) || !target
       || !Object.prototype.hasOwnProperty.call(this.desktopWindowZOrder, target)
       || target === this.activeDesktopWindow) return;
@@ -2310,7 +2354,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       calculator: this.calculatorOpen && !this.calculatorMinimized,
       notepad: this.notepadOpen && !this.notepadMinimized,
       equalizer: this.equalizerOpen && !this.equalizerMinimized,
-      snake: this.snakeOpen && !this.snakeMinimized
+      snake: this.snakeOpen && !this.snakeMinimized,
+      paint: this.paintOpen && !this.paintMinimized
     };
     for (const conversation of this.messengerConversations || []) visible[conversation.target] = !conversation.minimized;
     return (Object.keys(visible) as DesktopWindowTarget[]).filter(target => visible[target]);
@@ -2329,6 +2374,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   arrangeDesktopWindows(mode: 'cascade' | 'tile'): void {
+    this.windows?.undock();
     const targets = this.visibleDesktopTargets().filter(target => target !== 'player');
     const columns = Math.max(1, Math.ceil(Math.sqrt(targets.length)));
     const rows = Math.max(1, Math.ceil(targets.length / columns));
@@ -2346,6 +2392,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       if (target === 'calculator') this.calculatorMaximized = false;
       if (target === 'notepad') this.notepadMaximized = false;
       if (target === 'equalizer') this.equalizerMaximized = false;
+      if (target === 'paint') this.paintMaximized = false;
       // Preserve usable minimum sizes; small viewports fall back to a cascade.
       const size = useTiles ? tileSizes[index] : this.clampWindowSize(target, target === 'messenger' ? 340 : 570, Math.min(470, height - 48));
       const x = useTiles ? (index % columns) * width / columns + 6 : 20 + (index % 8) * 28;
@@ -2357,7 +2404,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.closeCtxMenu();
   }
 
-  private getWindowPosition(target: DesktopWindowTarget): { x: number; y: number } {
+  getWindowPosition(target: DesktopWindowTarget): { x: number; y: number } {
     const conversation = this.messengerConversations?.find(item => item.target === target);
     if (conversation) return conversation.position;
     switch (target) {
@@ -2371,11 +2418,12 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'notepad':    return this.notepadWindowPosition;
       case 'equalizer':  return this.equalizerWindowPosition;
       case 'snake':      return this.snakeWindowPosition;
+      case 'paint':      return this.paintWindowPosition;
       default:           return this.youtubeWindowPosition;
     }
   }
 
-  private getWindowSize(target: DesktopWindowTarget): { width: number; height: number } {
+  getWindowSize(target: DesktopWindowTarget): { width: number; height: number } {
     const conversation = this.messengerConversations?.find(item => item.target === target);
     if (conversation) return conversation.size;
     switch (target) {
@@ -2389,11 +2437,12 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'notepad':    return this.notepadWindowSize;
       case 'equalizer':  return this.equalizerWindowSize;
       case 'snake':      return this.snakeWindowSize;
+      case 'paint':      return this.paintWindowSize;
       default:           return this.youtubeWindowSize;
     }
   }
 
-  private setWindowPosition(target: DesktopWindowTarget, pos: { x: number; y: number }): void {
+  setWindowPosition(target: DesktopWindowTarget, pos: { x: number; y: number }): void {
     const conversation = this.messengerConversations?.find(item => item.target === target);
     if (conversation) { conversation.position = pos; return; }
     switch (target) {
@@ -2407,11 +2456,12 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'notepad':    this.notepadWindowPosition = pos; break;
       case 'equalizer':  this.equalizerWindowPosition = pos; break;
       case 'snake':      this.snakeWindowPosition = pos; break;
+      case 'paint':      this.paintWindowPosition = pos; break;
       default:           this.youtubeWindowPosition = pos;
     }
   }
 
-  private setWindowSize(target: DesktopWindowTarget, size: { width: number; height: number }): void {
+  setWindowSize(target: DesktopWindowTarget, size: { width: number; height: number }): void {
     const conversation = this.messengerConversations?.find(item => item.target === target);
     if (conversation) { conversation.size = size; return; }
     switch (target) {
@@ -2425,38 +2475,25 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'notepad':    this.notepadWindowSize = size; break;
       case 'equalizer':  this.equalizerWindowSize = size; break;
       case 'snake':      this.snakeWindowSize = size; break;
+      case 'paint':      this.paintWindowSize = size; break;
       default:           this.youtubeWindowSize = size;
     }
   }
 
   beginWindowDrag(event: MouseEvent, target: DesktopWindowTarget): void {
     if (event.button > 0) return;
-    if (this.messengerConversations?.find(item => item.target === target)?.maximized) return;
     if (this.isFullscreen) return;
-    if (target === 'explorer' && this.explorerMaximized) return;
-    if (target === 'messenger' && this.messengerMaximized) return;
-    if (target === 'youtube' && this.youtubeDownloaderMaximized) return;
-    if (target === 'browser' && this.browserMaximized) return;
-    if (target === 'calculator' && this.calculatorMaximized) return;
-    if (target === 'notepad' && this.notepadMaximized) return;
-    if (target === 'equalizer' && this.equalizerMaximized) return;
     this.focusWindow(target);
     if (target === 'player' && this.isWinampSkin) this.fitPlayerWindowToSkin();
     const position = this.getWindowPosition(target);
+    this.windows?.beginDrag(target, event);
     this.dragState = { target, offsetX: event.clientX - position.x, offsetY: event.clientY - position.y };
     event.preventDefault();
   }
 
   beginWindowResize(event: MouseEvent, target: DesktopWindowTarget, edgeX: 'left' | 'right', edgeY: 'top' | 'bottom'): void {
-    if (this.messengerConversations?.find(item => item.target === target)?.maximized) return;
-    if (this.isFullscreen) return;
-    if (target === 'explorer' && this.explorerMaximized) return;
-    if (target === 'messenger' && this.messengerMaximized) return;
-    if (target === 'youtube' && this.youtubeDownloaderMaximized) return;
-    if (target === 'browser' && this.browserMaximized) return;
-    if (target === 'calculator' && this.calculatorMaximized) return;
-    if (target === 'notepad' && this.notepadMaximized) return;
-    if (target === 'equalizer' && this.equalizerMaximized) return;
+    if (this.isFullscreen || this.isWindowMaximized(target)) return;
+    this.windows?.undock(target);
     this.focusWindow(target);
     const position = this.getWindowPosition(target);
     const size = this.getWindowSize(target);
@@ -2781,6 +2818,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (target === 'notepad')    this.notepadMinimized = true;
     if (target === 'equalizer')  this.equalizerMinimized = true;
     if (target === 'snake')      this.snakeMinimized = true;
+    if (target === 'paint')      this.paintMinimized = true;
     this.focusNextVisibleWindow(target);
   }
 
@@ -2870,6 +2908,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.snakeMinimized = this.activeDesktopWindow === target && !this.snakeMinimized;
       if (!this.snakeMinimized) this.focusWindow('snake');
       else this.focusNextVisibleWindow('snake');
+      return;
+    }
+    if (target === 'paint') {
+      if (!this.paintOpen) { this.openPaint(); return; }
+      this.paintMinimized = this.activeDesktopWindow === target && !this.paintMinimized;
+      if (!this.paintMinimized) this.focusWindow('paint');
+      else this.focusNextVisibleWindow('paint');
       return;
     }
     if (!this.youtubeDownloaderOpen) {
@@ -3636,7 +3681,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.taskbarClock = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
-  private resetDesktopWindowPositions(): void {
+  resetDesktopWindowPositions(): void {
     if (typeof window === 'undefined') return;
     const player = this.getDefaultPlayerWindowSize();
     const explorer = this.getDefaultExplorerWindowSize();
@@ -3783,6 +3828,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (!this.browserMaximized) {
       this.browserWindowSize = this.clampWindowSize('browser', this.browserWindowSize.width, this.browserWindowSize.height);
     }
+    this.windows?.refit();
   }
 
   private applyExplorerMaximizedBounds(): void {
@@ -3825,7 +3871,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     };
   }
 
-  private clampWindowPosition(x: number, y: number, size: { width: number; height: number }): { x: number; y: number } {
+  clampWindowPosition(x: number, y: number, size: { width: number; height: number }): { x: number; y: number } {
     if (typeof window === 'undefined') return { x, y };
     const taskbarHeight = this.isFullscreen ? 0 : this.desktopTaskbarHeight;
     const maxX = Math.max(8, window.innerWidth - size.width - 8);
@@ -3836,7 +3882,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     };
   }
 
-  private clampPlayerWindowPosition(x: number, y: number, size: { width: number; height: number }): { x: number; y: number } {
+  clampPlayerWindowPosition(x: number, y: number, size: { width: number; height: number }): { x: number; y: number } {
     if (!this.isWinampSkin || typeof window === 'undefined' || this.isFullscreen) {
       return this.clampWindowPosition(x, y, size);
     }
@@ -3908,7 +3954,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     };
   }
 
-  private clampWindowSize(target: DesktopWindowTarget, width: number, height: number): { width: number; height: number } {
+  clampWindowSize(target: DesktopWindowTarget, width: number, height: number): { width: number; height: number } {
     if (typeof window === 'undefined') return { width, height };
     const taskbarHeight = this.isFullscreen ? 0 : this.desktopTaskbarHeight;
     const minWidth = target === 'player' ? (this.isWinampSkin ? 500 : 760) : target === 'manager' ? 560 : target === 'messenger' ? 300 : target === 'browser' ? 540 : target === 'youtube' ? 500
@@ -4332,145 +4378,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   // ── Snake ──────────────────────────────────────────────────────────────────
   openSnake(): void { this.snakeOpen = true; this.snakeMinimized = false; this.focusWindow('snake'); this.desktopStartOpen = false; }
-  closeSnake(): void { this.snakeOpen = false; if (this.snakeRaf) { cancelAnimationFrame(this.snakeRaf); this.snakeRaf = undefined; } this.focusNextVisibleWindow('snake'); }
-
-  startSnake(): void {
-    if (this.snakeScoreSaveState === 'saving' || this.snakeScoreSaveState === 'error') return;
-    this.snakeScoreSaveState = 'idle';
-    this.snakeShowLeaderboard = false;
-    this.snakeBody = [{ x: 10, y: 9 }, { x: 9, y: 9 }, { x: 8, y: 9 }];
-    this.snakeDir = 'right'; this.snakePendingDir = 'right';
-    this.snakeScore = 0; this.snakeStatus = 'playing';
-    this.snakeCanvas?.nativeElement.focus();
-    this.spawnSnakeFood();
-    if (this.snakeRaf) cancelAnimationFrame(this.snakeRaf);
-    this.snakeLastTime = 0;
-    this.snakeRaf = requestAnimationFrame(ts => this.snakeLoop(ts));
-  }
-
-  private snakeLoop(ts: number): void {
-    if (this.snakeStatus !== 'playing') return;
-    if (ts - this.snakeLastTime >= this.snakeSpeed) {
-      this.snakeLastTime = ts;
-      this.snakeStep();
-    }
-    this.snakeDraw();
-    this.snakeRaf = requestAnimationFrame(t => this.snakeLoop(t));
-  }
-
-  private snakeStep(): void {
-    this.snakeDir = this.snakePendingDir;
-    const head = { ...this.snakeBody[0] };
-    if (this.snakeDir === 'right') head.x++;
-    if (this.snakeDir === 'left')  head.x--;
-    if (this.snakeDir === 'up')    head.y--;
-    if (this.snakeDir === 'down')  head.y++;
-    head.x = (head.x + this.SNAKE_COLS) % this.SNAKE_COLS;
-    head.y = (head.y + this.SNAKE_ROWS) % this.SNAKE_ROWS;
-    if (this.snakeBody.some(s => s.x === head.x && s.y === head.y)) {
-      this.snakeStatus = 'dead';
-      this.cdr.detectChanges();
-      this.submitSnakeScore(this.snakeScore);
-      return;
-    }
-    this.snakeBody.unshift(head);
-    if (head.x === this.snakeFood.x && head.y === this.snakeFood.y) {
-      this.snakeScore += 10; this.spawnSnakeFood();
-    } else { this.snakeBody.pop(); }
-  }
-
-  private spawnSnakeFood(): void {
-    let pos: { x: number; y: number };
-    do { pos = { x: Math.floor(Math.random() * this.SNAKE_COLS), y: Math.floor(Math.random() * this.SNAKE_ROWS) }; }
-    while (this.snakeBody.some(s => s.x === pos.x && s.y === pos.y));
-    this.snakeFood = pos;
-  }
-
-  private snakeDraw(): void {
-    const canvas = this.snakeCanvas?.nativeElement;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const C = this.SNAKE_CELL;
-    ctx.fillStyle = '#0a0a0a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#ff4444';
-    ctx.fillRect(this.snakeFood.x * C + 1, this.snakeFood.y * C + 1, C - 2, C - 2);
-    this.snakeBody.forEach((seg, i) => {
-      ctx.fillStyle = i === 0 ? '#00ff88' : '#00cc66';
-      ctx.fillRect(seg.x * C + 1, seg.y * C + 1, C - 2, C - 2);
-    });
-    if (this.snakeStatus === 'dead') {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#ff4444';
-      ctx.font = 'bold 20px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 10);
-      ctx.fillStyle = '#aaa';
-      ctx.font = '13px monospace';
-      ctx.fillText(`Score: ${this.snakeScore}`, canvas.width / 2, canvas.height / 2 + 14);
-      ctx.fillText('Press Space to restart', canvas.width / 2, canvas.height / 2 + 34);
-    }
-  }
-
-  onSnakeKey(e: KeyboardEvent): void {
-    this.resetInactivityTimestamp();
-    const opp: Record<string, string> = { right: 'left', left: 'right', up: 'down', down: 'up' };
-    const map: Record<string, 'up'|'down'|'left'|'right'> = {
-      ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-      w: 'up', s: 'down', a: 'left', d: 'right'
-    };
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      if (this.snakeStatus !== 'playing') this.startSnake();
-      return;
-    }
-    const newDir = map[e.key];
-    if (newDir && newDir !== opp[this.snakeDir]) { e.preventDefault(); this.snakePendingDir = newDir; }
-  }
-
-  private submitSnakeScore(score: number): void {
-    this.snakeScoreSaveState = 'saving';
-    this.http.post(`${this.backendUrl}/snake/score`, { score }).subscribe({
-      next: () => {
-        this.snakeScoreSaveState = 'saved';
-        this.loadSnakeLeaderboard();
-      },
-      error: () => {
-        this.snakeScoreSaveState = 'error';
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  retrySnakeScore(): void {
-    if (this.snakeScoreSaveState === 'error') this.submitSnakeScore(this.snakeScore);
-  }
-
-  loadSnakeLeaderboard(): void {
-    this.snakeLeaderboardLoading = true;
-    this.snakeLeaderboardError = false;
-    this.http.get<{ rank: number; username: string; avatarUrl: string; score: number }[]>(
-      `${this.backendUrl}/snake/leaderboard`
-    ).subscribe({
-      next: data => {
-        this.snakeLeaderboard = data.map(entry => ({
-          ...entry, avatarUrl: this.apiBase.withBackend(entry.avatarUrl)
-        }));
-        this.snakeLeaderboardLoading = false;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.snakeLeaderboardError = true;
-        this.snakeLeaderboardLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  openSnakeLeaderboard(): void { this.snakeShowLeaderboard = true; this.loadSnakeLeaderboard(); }
-  closeSnakeLeaderboard(): void { this.snakeShowLeaderboard = false; }
+  closeSnake(): void { this.snakeOpen = this.snakePlaying = false; this.focusNextVisibleWindow('snake'); }
 
   // ── Screensaver ───────────────────────────────────────────────────────────
   private lastActivity = Date.now();
@@ -4480,7 +4388,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private checkInactivity(): void {
     if (!this.isOpen || this.bsodActive || this.screensaverActive) return;
     if (this.desktopSettings?.screensaver === false || this.settingsOpen) return;
-    if (this.snakeOpen && !this.snakeMinimized && this.snakeStatus === 'playing') {
+    if (this.snakePlaying) {
       this.resetInactivityTimestamp();
       return;
     }
@@ -4517,7 +4425,19 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   // ── BSOD ──────────────────────────────────────────────────────────────────
+  // Angular keeps one listener per event and class: a second decorator for the same event would replace the first.
   @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    this.onSwitcherKey(event);
+    this.onGlobalKeydown(event);
+    this.onWindowMenuShortcut(event);
+  }
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    this.closeWaPresetMenuOutside(event);
+    this.closeWindowMenuOutside(event);
+  }
+
   onGlobalKeydown(event: KeyboardEvent): void {
     if (!this.isOpen) return;
     if (this.settingsOpen) { this.resetInactivityTimestamp(); return; }
@@ -4526,17 +4446,127 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.resetInactivityTimestamp();
     this.bsodKeySeq = (this.bsodKeySeq + event.key.toLowerCase()).slice(-this.bsodCode.length);
     if (this.bsodKeySeq === this.bsodCode) { this.bsodActive = true; this.bsodKeySeq = ''; }
-    if (this.snakeOpen && !this.snakeMinimized && this.activeDesktopWindow === 'snake') this.onSnakeKey(event);
   }
 
-  // ── XP Notifications ──────────────────────────────────────────────────────
-  private showXpNotif(title: string, body: string): void {
-    const id = ++this.xpNotifCounter;
-    this.xpNotifs = [...this.xpNotifs, { id, title, body }];
-    setTimeout(() => this.dismissXpNotif(id), 5000);
+  // ── Balloons ──────────────────────────────────────────────────────────────
+  private get showsBalloons(): boolean { return this.isOpen && this.isDesktopWmp && this.desktopSettings?.balloons !== false; }
+  private notify(balloon: XpBalloon): void { if (this.showsBalloons) this.balloons?.push(balloon); }
+
+  onBalloon({ action, item }: { action: 'open' | 'next'; item: XpBalloon }): void {
+    if (action === 'next') { this.musicService.playNextMain(); return; }
+    if (item.kind === 'song') { this.windows.show('player'); return; }
+    const group = this.balloonGroups.find(entry => item.groupId ? entry.id === item.groupId : entry.type === 'PRIVATE' && entry.privatePartnerUsername === item.username);
+    if (group) { this.openMessengerConversation(group); return; }
+    if (item.username) this.chatService.startPrivateChat(item.username).subscribe({
+      next: created => { this.chatService.refreshGroups(); this.openMessengerConversation(created); }, error: () => this.openMessengerWindow()
+    });
+    else this.openMessengerWindow();
   }
 
-  dismissXpNotif(id: number): void { this.xpNotifs = this.xpNotifs.filter(n => n.id !== id); }
+  // ── Restored desktop ──────────────────────────────────────────────────────
+  /** What a window loads when opened by hand, for those that came back already open. */
+  private wakeRestoredWindows(): void {
+    if (!this.isOpen || !this.isDesktopWmp) return;
+    this.windows?.restore();
+    if (this.browserOpen && !this.browserFrameUrl) this.navigateBrowser(this.browserCurrentUrl, false);
+    if (this.musicManagerOpen) this.loadManagerTab(this.musicManagerTab);
+  }
+
+  @HostListener('window:pagehide')
+  @HostListener('window:blur')
+  onLeave(): void { this.windows?.cancelSwitch(); this.windows?.save(); }
+
+  onSwitcherKey(event: KeyboardEvent): void {
+    if (this.isOpen && this.isDesktopWmp && !this.isFullscreen && !this.settingsOpen) this.windows?.keydown(event);
+  }
+  @HostListener('document:keyup', ['$event'])
+  onSwitcherKeyup(event: KeyboardEvent): void { this.windows?.keyup(event); }
+
+  /** Icon class and name of a window, for the keyboard switcher. */
+  windowFace(target: string): { icon: string; name: string } {
+    const conversation = this.messengerConversations.find(item => item.target === target);
+    if (conversation) return { icon: 'messenger', name: this.conversationName(conversation.group) };
+    const names: Record<string, string> = {
+      player: this.currentSkinName, explorer: 'NAS Explorer', manager: 'WINDOWS.MANAGER_TITLE', messenger: 'Messenger', youtube: 'YouTube XP', browser: 'WINDOWS.BROWSER',
+      minesweeper: 'WINDOWS.MINESWEEPER', calculator: 'WINDOWS.CALCULATOR', notepad: 'WINDOWS.NOTEPAD', equalizer: 'WINDOWS.EQUALIZER', snake: 'Snake', paint: 'Paint'
+    };
+    return { icon: target === 'explorer' ? 'folder' : target, name: names[target] };
+  }
+
+  // ── Paint ─────────────────────────────────────────────────────────────────
+  openPaint(): void { this.paintOpen = true; this.paintMinimized = false; this.focusWindow('paint'); this.desktopStartOpen = false; }
+  closePaint(): void { this.paintOpen = false; this.paintMinimized = false; this.paintMaximized = false; this.focusNextVisibleWindow('paint'); }
+  togglePaintMaximize(): void {
+    this.focusWindow('paint');
+    if (this.paintMaximized) {
+      this.paintWindowSize = this.clampWindowSize('paint', this.paintRestoreWindow.size.width, this.paintRestoreWindow.size.height);
+      this.paintWindowPosition = this.clampWindowPosition(this.paintRestoreWindow.position.x, this.paintRestoreWindow.position.y, this.paintWindowSize);
+    } else {
+      this.paintRestoreWindow = { position: { ...this.paintWindowPosition }, size: { ...this.paintWindowSize } };
+      this.paintWindowPosition = { x: 0, y: 0 };
+      this.paintWindowSize = { width: window.innerWidth, height: window.innerHeight - this.desktopTaskbarHeight };
+    }
+    this.paintMaximized = !this.paintMaximized;
+  }
+
+  // ── Winamp skins ──────────────────────────────────────────────────────────
+  waSkin: WinampSkin | null = null;
+  waSkinsOpen = false;
+  waSkinFiles: FileList | null = null;
+  waSkinDrop = false;
+  private readonly waSkinKey = 'everload.windows.winampSkin';
+  readonly loadSkinView = () => import('./winamp-skin.component').then(file => file.WinampSkinComponent);
+  readonly loadSkinList = () => import('./winamp-skins.component').then(file => file.WinampSkinsComponent);
+  readonly skinViewOutputs = { skins: () => this.openWinampSkins() };
+  readonly skinListOutputs = {
+    closed: () => { this.waSkinsOpen = false; this.waSkinFiles = null; },
+    imported: (skin: WinampSkin) => this.useWinampSkin(skin),
+    chosen: (name: string | null) => { this.writeDesktopValue(this.waSkinKey, name || ''); void this.loadWinampSkin(true); }
+  };
+  get usesWaSkin(): boolean { return !!this.waSkin && this.playerSkin === 'winamp'; }
+
+  openWinampSkins(files: FileList | null = null): void { this.waSkinFiles = files; this.waSkinsOpen = true; this.closeCtxMenu(); this.desktopStartOpen = false; }
+  toggleWaWindow(part: 'eq' | 'playlist'): void {
+    if (part === 'eq') this.waEqVisible = !this.waEqVisible; else this.waPlVisible = !this.waPlVisible;
+  }
+  setWinampScale(scale: number): void { this.winampScale = scale; this.fitPlayerWindowToSkin(); this.saveDesktopSizing(); }
+
+  private useWinampSkin(skin: WinampSkin | null): void {
+    const previous = this.waSkin;
+    this.waSkin = skin;
+    if (previous) setTimeout(() => previous.dispose());
+    if (!skin) { this.fitPlayerWindowToSkin(); return; }
+    this.writeDesktopValue(this.waSkinKey, skin.name);
+    this.playerMinimized = false;
+    this.setSkin('winamp');
+    // Whole pixels look sharp; the corner handle still allows any size.
+    if (!previous) this.setWinampScale(this.effectiveWinampScale > 1.5 ? 2 : 1);
+  }
+  private async loadWinampSkin(show = false): Promise<void> {
+    const owner = this.settingsUser, name = this.readDesktopValue(this.waSkinKey);
+    let skin: WinampSkin | null = null;
+    if (name) try { skin = await (await import('./winamp-skin')).loadSkin(owner, name); } catch { /* The base skin always works. */ }
+    if (owner !== this.settingsUser) { skin?.dispose(); return; }
+    if (show) { this.useWinampSkin(skin); return; }
+    this.waSkin?.dispose(); this.waSkin = skin;
+  }
+
+  @HostListener('document:dragover', ['$event'])
+  onSkinDragOver(event: DragEvent): void {
+    const wanted = this.isOpen && this.isDesktopWmp && !!event.dataTransfer?.types.includes('Files')
+      && !(event.target instanceof Element && event.target.closest('app-chat, .np-explorer-window, .np-youtube-window, .np-music-manager-window'));
+    this.waSkinDrop = wanted;
+    if (wanted) event.preventDefault();
+  }
+  @HostListener('document:dragleave', ['$event'])
+  onSkinDragLeave(event: DragEvent): void { if (!event.relatedTarget) this.waSkinDrop = false; }
+  @HostListener('document:drop', ['$event'])
+  onSkinDrop(event: DragEvent): void {
+    if (!this.waSkinDrop) return;
+    this.waSkinDrop = false;
+    event.preventDefault();
+    if (event.dataTransfer?.files.length) this.openWinampSkins(event.dataTransfer.files);
+  }
 
   // ── Context menu ──────────────────────────────────────────────────────────
   openCtxMenu(e: MouseEvent): void {
@@ -4580,12 +4610,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'calculator': return this.calculatorMaximized;
       case 'notepad': return this.notepadMaximized;
       case 'equalizer': return this.equalizerMaximized;
+      case 'paint': return this.paintMaximized;
       default: return false;
     }
   }
 
   canMaximizeWindow(target: DesktopWindowTarget): boolean {
-    return ['explorer', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer'].includes(target)
+    return ['explorer', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer', 'paint'].includes(target)
       || this.messengerConversations.some(item => item.target === target);
   }
 
@@ -4608,10 +4639,17 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         case 'equalizer': this.closeEqualizer(); break;
         case 'minesweeper': this.closeMinesweeper(); break;
         case 'snake': this.closeSnake(); break;
+        case 'paint': this.closePaint(); break;
       }
       return;
     }
     if (!this.canMaximizeWindow(target) || (action === 'restore') !== this.isWindowMaximized(target)) return;
+    this.toggleWindowMaximize(target);
+    if (this.windowMenuPreviousFocus?.isConnected) this.windowMenuPreviousFocus.focus({ preventScroll: true });
+  }
+
+  toggleWindowMaximize(target: DesktopWindowTarget): void {
+    const conversation = this.messengerConversations.find(item => item.target === target);
     if (conversation) this.toggleConversationMaximize(conversation);
     else switch (target) {
       case 'explorer': this.toggleExplorerMaximize(); break;
@@ -4621,11 +4659,10 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'calculator': this.toggleCalculatorMaximize(); break;
       case 'notepad': this.toggleNotepadMaximize(); break;
       case 'equalizer': this.toggleEqualizerMaximize(); break;
+      case 'paint': this.togglePaintMaximize(); break;
     }
-    if (this.windowMenuPreviousFocus?.isConnected) this.windowMenuPreviousFocus.focus({ preventScroll: true });
   }
 
-  @HostListener('document:keydown', ['$event'])
   onWindowMenuShortcut(event: KeyboardEvent): void {
     if (!this.isOpen || !this.isDesktopWmp || this.isFullscreen || this.activeDesktopWindow === 'player') return;
     if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -4635,7 +4672,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.openWindowMenu(this.activeDesktopWindow, position.x + 8, position.y + 30);
   }
 
-  @HostListener('document:click', ['$event'])
   closeWindowMenuOutside(event: Event): void {
     if (event.target instanceof Element && event.target.closest('.np-window-system-menu')) return;
     this.windowMenu = null;
