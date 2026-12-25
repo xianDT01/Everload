@@ -526,3 +526,6 @@
 }
 .mpl-track-unavailable-row { opacity: .62; }
 .mpl-track-unavailable { color: #d66a6a; font-size: .75rem; }
+
+.mpl-auto-hint { max-width: 620px; margin: 0 0 18px; color: var(--ml-muted); font-size: 13px; line-height: 1.5; }
+.mpl-card:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
