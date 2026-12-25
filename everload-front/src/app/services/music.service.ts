@@ -35,6 +35,21 @@ export interface MusicMetadataDto {
 /** Favourites and queues keep YouTube Music songs under this id instead of a NAS folder. */
 export const YTMUSIC_PATH_ID = -20;
 
+export interface PlaylistTrackDto {
+  trackPath: string; title: string; artist?: string | null; album?: string | null; source: string; nasPathId: number; durationSeconds?: number | null;
+}
+export interface AutoPlaylistDto { id: string; detail?: string | null; tracks: PlaylistTrackDto[]; }
+export interface RecapSong { trackPath: string; title: string; artist: string; album: string; nasPathId: number | null; plays: number; }
+export interface RecapNamed { name: string; by?: string | null; plays: number; song: RecapSong; }
+export interface RecapDto {
+  year: number; years: number[]; plays: number; minutes: number; songs: number; artists: number; newArtists: number;
+  topSongs: RecapSong[]; topArtists: RecapNamed[]; topAlbums: RecapNamed[]; months: number[]; hours: number[]; weekdays: number[];
+  busiestDay: { date: string; plays: number } | null; streak: number; activeDays: number; first: RecapSong | null;
+}
+export interface CareSong { path: string; title?: string; artist?: string; album?: string; duration: number; format: string; size: number; }
+export interface LibraryCareDto {
+  songs: number; duplicates: CareSong[][]; reclaimable: number; untagged: CareSong[]; withoutCover: CareSong[]; totalUntagged: number; totalWithoutCover: number;
+}
 export interface FavoriteChange { trackPath: string; nasPathId: number; isFavorite: boolean; }
 
 export interface YtMusicTrackDto {
@@ -2142,6 +2157,28 @@ export class MusicService {
     return this.http.post<any>(this.playlistApi, { name });
   }
 
+  /** Playlists that write themselves from what this person listens to. */
+  getAutoPlaylists(): Observable<AutoPlaylistDto[]> { return this.http.get<AutoPlaylistDto[]>(`${this.playlistApi}/auto`); }
+
+  /** Stores a whole playlist at once. */
+  savePlaylist(name: string, tracks: PlaylistTrackDto[]): Observable<any> {
+    return this.http.post<any>(`${this.playlistApi}/save`, { name, tracks });
+  }
+
+  /** The person's year, or their latest one with music. */
+  getRecap(year?: number): Observable<RecapDto> {
+    return this.http.get<RecapDto>(`${this.api.replace('/music', '/library')}/recap${year ? `?year=${year}` : ''}`);
+  }
+
+  inspectLibrary(pathId: number): Observable<LibraryCareDto> {
+    return this.http.get<LibraryCareDto>(`${this.api.replace('/music', '/library')}/care/${pathId}`);
+  }
+
+  /** Sends the other copies to the bin; likes, plays and playlists move to the one that stays. */
+  keepCopy(pathId: number, keep: string, remove: string[]): Observable<{ trashed: number }> {
+    return this.http.post<{ trashed: number }>(`${this.api.replace('/music', '/library')}/care/${pathId}/duplicates`, { keep, remove });
+  }
+
   renamePlaylist(id: number, name: string): Observable<any> {
     return this.http.put<any>(`${this.playlistApi}/${id}`, { name });
   }
@@ -2255,9 +2292,8 @@ export class MusicService {
     if (!track) return;
     if (track.source === 'ytmusic') {
       this.addYtMusicHistory(track);
-      return;
-    }
-    if (!track || pathId == null || pathId < 0) return;
+      pathId = YTMUSIC_PATH_ID; // Counts for the person's year, but not as a library song.
+    } else if (pathId == null || pathId < 0) return;
     this.http.post(`${this.api.replace('/music', '/library')}/history`, {
       trackPath: track.path,
       title: track.title || track.name,
