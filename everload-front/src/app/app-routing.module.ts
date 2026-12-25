@@ -18,6 +18,9 @@ const routes: Routes = [
   { path: 'register',         component: RegisterComponent, canActivate: [FirstRunGuard] },
   { path: 'pending-approval', component: PendingApprovalComponent },
 
+  // ── Phones at a party, without an account ─────────────────────────────────
+  { path: 'party/:code', loadComponent: () => import('./components/party/party.component').then(m => m.PartyComponent) },
+
   // ── Home (always-loaded, shown first after login) ─────────────────────────
   { path: '', component: HomeComponent, canActivate: [FirstRunGuard, AuthGuard] },
   { path: 'android-app', component: AndroidAppComponent, canActivate: [AuthGuard] },

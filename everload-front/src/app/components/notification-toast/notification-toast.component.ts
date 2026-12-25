@@ -39,6 +39,11 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
     }
   }
 
+  enterRoom(room: string, toastId: string): void {
+    this.notificationService.dismissToast(toastId);
+    this.router.navigate(['/modern/rooms'], { queryParams: { room } });
+  }
+
   replyToChat(groupId: number, toastId: string): void {
     this.notificationService.dismissToast(toastId);
     this.router.navigate(['/chat'], { queryParams: { group: groupId } });

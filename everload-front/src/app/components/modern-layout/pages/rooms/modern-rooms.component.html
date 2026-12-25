@@ -1,4 +1,6 @@
 <div class="rm" [class.inside]="rooms.view$ | async" [attr.data-tab]="tab">
+  <app-room-ambience *ngIf="rooms.view$ | async"></app-room-ambience>
+
   <!-- Rooms, with the people of each one, like the channels of Discord -->
   <aside class="rm-rooms">
     <header><h1>{{ 'ROOMS.TITLE' | translate }}</h1>
@@ -22,11 +24,13 @@
     <main class="rm-center">
       <header class="rm-head">
         <span class="rm-emoji">{{ room.emoji }}</span>
-        <h2>{{ room.name }}</h2>
+        <h2>{{ room.name }}<small *ngIf="room.startsAt"><mat-icon>event</mat-icon>{{ date(room) }}</small></h2>
         <mat-icon *ngIf="!room.open" class="rm-lock" [title]="'ROOMS.PRIVATE' | translate">lock</mat-icon>
         <span class="rm-offline" *ngIf="rooms.offline$ | async">{{ 'ROOMS.RECONNECTING' | translate }}</span>
         <button type="button" class="rm-people" (click)="open('people')" [title]="'ROOMS.PEOPLE' | translate" [attr.aria-label]="'ROOMS.PEOPLE' | translate">
           <app-room-avatar *ngFor="let member of room.members | slice:0:5" [name]="member.username" [url]="member.avatarUrl"></app-room-avatar><b>{{ room.members.length }}</b></button>
+        <button type="button" class="rm-icon wide" (click)="rooms.showSummary()" [title]="'ROOMS.SUMMARY' | translate" [attr.aria-label]="'ROOMS.SUMMARY' | translate"><mat-icon>insights</mat-icon></button>
+        <button type="button" class="rm-icon wide" (click)="tv = true" [title]="'ROOMS.TV' | translate" [attr.aria-label]="'ROOMS.TV' | translate"><mat-icon>tv</mat-icon></button>
         <button type="button" class="rm-icon" *ngIf="room.open || rooms.isOwner" (click)="open('invite')" [title]="'ROOMS.INVITE' | translate" [attr.aria-label]="'ROOMS.INVITE' | translate"><mat-icon>person_add</mat-icon></button>
         <button type="button" class="rm-icon" *ngIf="rooms.isOwner" (click)="open('settings')" [title]="'ROOMS.SETTINGS' | translate" [attr.aria-label]="'ROOMS.SETTINGS' | translate"><mat-icon>settings</mat-icon></button>
         <button type="button" class="rm-icon leave" (click)="rooms.leave()" [title]="'ROOMS.LEAVE' | translate" [attr.aria-label]="'ROOMS.LEAVE' | translate"><mat-icon>logout</mat-icon></button>
@@ -39,6 +43,7 @@
       <app-room-chat class="rm-chat"></app-room-chat>
     </main>
     <app-room-queue class="rm-queue" [items]="room.queue"></app-room-queue>
+    <app-room-party *ngIf="tv" (closed)="tv = false"></app-room-party>
   </ng-container>
 
   <!-- Choosing one -->
@@ -50,7 +55,8 @@
         <button type="button" class="rm-primary" (click)="open('create')"><mat-icon>add</mat-icon>{{ 'ROOMS.CREATE' | translate }}</button>
       </section>
       <div class="rm-cards">
-        <button type="button" class="rm-card" *ngFor="let card of cards; trackBy: byId" (click)="enter(card)" [disabled]="!!rooms.joining">
+       <div class="rm-card-box" *ngFor="let card of cards; trackBy: byId">
+        <button type="button" class="rm-card" (click)="enter(card)" [disabled]="!!rooms.joining">
           <span class="rm-card-cover"><i>{{ card.emoji }}</i><img *ngIf="cover(card) as src" [src]="src" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
             <span class="rm-bars" *ngIf="card.playing" aria-hidden="true"><i></i><i></i><i></i></span></span>
           <strong><mat-icon *ngIf="!card.open">lock</mat-icon>{{ card.emoji }} {{ card.name }}</strong>
@@ -58,10 +64,15 @@
           <span class="rm-card-people">
             <app-room-avatar *ngFor="let member of card.members | slice:0:6" [name]="member.username" [url]="member.avatarUrl" [title]="member.username"></app-room-avatar>
             <em>{{ (card.members.length ? 'ROOMS.INSIDE' : 'ROOMS.NOBODY') | translate: { count: card.members.length } }}</em></span>
+          <span class="rm-date" *ngIf="card.startsAt"><mat-icon>{{ card.weekly ? 'event_repeat' : 'event' }}</mat-icon>{{ date(card) }}</span>
         </button>
+        <button type="button" class="rm-bell" *ngIf="card.startsAt" [class.on]="card.reminded" [attr.aria-pressed]="!!card.reminded" (click)="remind(card)" [title]="'ROOMS.REMIND' | translate" [attr.aria-label]="'ROOMS.REMIND' | translate"><mat-icon>{{ card.reminded ? 'notifications_active' : 'notifications_none' }}</mat-icon></button>
+       </div>
       </div>
     </main>
   </ng-template>
+
+  <app-room-summary *ngIf="rooms.summary$ | async as summary" [summary]="summary"></app-room-summary>
 
   <!-- Windows -->
   <div class="rm-veil" *ngIf="dialog" (click)="dialog = null" (keydown.escape)="dialog = null">
@@ -80,6 +91,7 @@
         <h3>{{ 'ROOMS.PEOPLE' | translate }}</h3>
         <div class="rm-list">
           <div *ngFor="let member of rooms.view?.members"><app-room-avatar [name]="member.username" [url]="member.avatarUrl"></app-room-avatar><span>{{ member.username }}</span>
+            <em *ngIf="points(member.username) as points">{{ 'ROOMS.POINTS' | translate: { count: points } }}</em>
             <em *ngIf="member.username === rooms.view?.owner">{{ 'ROOMS.OWNER' | translate }}</em>
             <button type="button" class="danger" *ngIf="rooms.isOwner && member.username !== rooms.me" (click)="rooms.kick(member.username)">{{ 'ROOMS.KICK' | translate }}</button></div>
         </div>
@@ -98,6 +110,14 @@
         <div class="rm-emojis"><button type="button" *ngFor="let emoji of emojis" [class.active]="form.emoji === emoji" [attr.aria-pressed]="form.emoji === emoji" (click)="form.emoji = emoji">{{ emoji }}</button></div>
         <label><input type="checkbox" name="private" [ngModel]="!form.open" (ngModelChange)="form.open = !$event" /><span><b>{{ 'ROOMS.PRIVATE' | translate }}</b><small>{{ 'ROOMS.PRIVATE_HINT' | translate }}</small></span></label>
         <label><input type="checkbox" name="permanent" [(ngModel)]="form.permanent" /><span><b>{{ 'ROOMS.PERMANENT' | translate }}</b><small>{{ 'ROOMS.PERMANENT_HINT' | translate }}</small></span></label>
+        <h4>{{ 'ROOMS.EXTRAS' | translate }}</h4>
+        <label><input type="checkbox" name="turns" [(ngModel)]="form.turns" /><span><b>{{ 'ROOMS.TURNS' | translate }}</b><small>{{ 'ROOMS.TURNS_HINT' | translate }}</small></span></label>
+        <label><input type="checkbox" name="guess" [(ngModel)]="form.guess" /><span><b>{{ 'ROOMS.GUESS' | translate }}</b><small>{{ 'ROOMS.GUESS_HINT' | translate }}</small></span></label>
+        <label><input type="checkbox" name="radio" [(ngModel)]="form.radio" /><span><b>{{ 'ROOMS.RADIO' | translate }}</b><small>{{ 'ROOMS.RADIO_HINT' | translate }}</small></span></label>
+        <h4>{{ 'ROOMS.APPOINTMENT' | translate }}</h4>
+        <div class="rm-when"><input type="datetime-local" name="when" [(ngModel)]="when" [attr.aria-label]="'ROOMS.APPOINTMENT' | translate" /><button type="button" *ngIf="when" (click)="when = ''" [attr.aria-label]="'ROOMS.REMOVE_DATE' | translate" [title]="'ROOMS.REMOVE_DATE' | translate"><mat-icon>close</mat-icon></button></div>
+        <p class="rm-hint">{{ 'ROOMS.APPOINTMENT_HINT' | translate }}</p>
+        <label *ngIf="when"><input type="checkbox" name="weekly" [(ngModel)]="form.weekly" /><span><b>{{ 'ROOMS.WEEKLY' | translate }}</b></span></label>
         <footer>
           <button type="button" class="danger" *ngIf="dialog === 'settings'" (click)="dialog = 'delete'">{{ 'ROOMS.DELETE' | translate }}</button>
           <button type="button" (click)="dialog = null">{{ 'ROOMS.CANCEL' | translate }}</button>

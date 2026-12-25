@@ -6,7 +6,7 @@
 .rq-search input::-webkit-search-cancel-button { display: none; }
 .rq-search button { display: grid; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .rq-search mat-icon { width: 18px; height: 18px; font-size: 18px; }
-h4 { margin: 6px 8px; color: var(--ml-muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; } h4 span { color: var(--ml-accent); }
+h4 { margin: 6px 8px; color: var(--ml-muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; } h4 span { color: var(--ml-accent); } h4 em { float: right; padding: 2px 7px; border-radius: 8px; background: color-mix(in srgb, var(--ml-accent) 18%, transparent); color: var(--ml-accent); font-size: 10px; font-style: normal; letter-spacing: 0; text-transform: none; }
 .rq-list { flex: 1; min-height: 0; overflow-y: auto; }
 .rq-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 6px 8px; border: 0; border-radius: 10px; background: none; color: var(--ml-text); font: inherit; text-align: left; }
 .rq-row:hover { background: var(--ml-card); } .rq-row.found { cursor: pointer; } .rq-row.found:disabled { opacity: .55; cursor: default; }

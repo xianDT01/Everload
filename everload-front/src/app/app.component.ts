@@ -9,6 +9,7 @@ import { NotificationService } from './services/notification.service';
 import { MaintenanceService, MaintenanceState } from './services/maintenance.service';
 import { PwaUpdateService } from './services/pwa-update.service';
 import { ApiBaseService } from './services/api-base.service';
+import { RoomCallsService } from './services/room-calls.service';
 import { PlayerPreferencesService, floatingPlayerMode, FloatingPlayerMode } from './services/player-preferences.service';
 
 interface InstallPromptEvent extends Event {
@@ -26,14 +27,15 @@ export class AppComponent implements OnInit, OnDestroy {
   get playerMode(): FloatingPlayerMode { return floatingPlayerMode(this.currentUrl, this.playerPreferences.style$.value); }
   get hasPlayerHeader(): boolean { return /^\/(chat|profile)(?:[?#/]|$)/.test(this.currentUrl); }
   maintenanceState: MaintenanceState = { active: false, message: '' };
-  currentUrl = '/';
+  currentUrl = window.location.pathname;
   installAvailable = false;
 
   get isModernRoute(): boolean {
     return this.currentUrl.startsWith('/modern');
   }
 
-  get isSetupRoute(): boolean { return this.currentUrl.startsWith('/setup'); }
+  /** Pages of their own, without the player nor the desktop. */
+  get isSetupRoute(): boolean { return this.currentUrl.startsWith('/setup') || this.currentUrl.startsWith('/party/'); }
 
   private authSub?: Subscription;
   private alertSub?: Subscription;
@@ -52,7 +54,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private apiBase: ApiBaseService,
     private http: HttpClient,
     private router: Router,
-    public playerPreferences: PlayerPreferencesService
+    public playerPreferences: PlayerPreferencesService,
+    private roomCalls: RoomCallsService
   ) {
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
@@ -94,6 +97,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
         this.chatService.startGlobalPolling();
         this.startHeartbeat();
+        this.roomCalls.start();
 
         // Subscribe to new message alerts for toast notifications (global)
         this.alertSub?.unsubscribe();
@@ -121,6 +125,7 @@ export class AppComponent implements OnInit, OnDestroy {
         // User logged out: stop global polling and clear notifications
         this.chatService.stopGlobalPolling();
         this.stopHeartbeat();
+        this.roomCalls.stop();
         this.alertSub?.unsubscribe();
       }
     });

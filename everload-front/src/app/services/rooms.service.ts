@@ -6,7 +6,7 @@ import { AuthService } from './auth.service';
 import { MusicMetadataDto, MusicService, PlaybackRemote } from './music.service';
 import { NotificationService } from './notification.service';
 import { RoomSync } from './room-sync';
-import { EventStreamParser, fromRoomTrack, RoomCard, RoomMessage, RoomReaction, RoomSettings, RoomTrack, RoomView, ServerEvent, toRoomTrack } from './rooms.model';
+import { EventStreamParser, fromRoomTrack, RoomCard, RoomEcho, RoomMessage, RoomReaction, RoomReveal, RoomSettings, RoomSummary, RoomTrack, RoomView, ServerEvent, toRoomTrack } from './rooms.model';
 
 const SESSION_KEY = 'ev_room';
 const MAX_MESSAGES = 150;
@@ -20,6 +20,11 @@ export class RoomsService implements PlaybackRemote {
   readonly view$ = new BehaviorSubject<RoomView | null>(null);
   readonly messages$ = new BehaviorSubject<RoomMessage[]>([]);
   readonly reactions$ = new Subject<RoomReaction>();
+  readonly reveals$ = new Subject<RoomReveal>();
+  /** The evening that just ended, until the person closes it. */
+  readonly summary$ = new BehaviorSubject<RoomSummary | null>(null);
+  /** Reactions of other times to the current song. */
+  echoes: { itemId: string | null; list: RoomEcho[] } = { itemId: null, list: [] };
   /** Live connection lost; it reconnects by itself. */
   readonly offline$ = new BehaviorSubject<boolean>(false);
   readonly sync: RoomSync;
@@ -90,11 +95,19 @@ export class RoomsService implements PlaybackRemote {
   leave(): void {
     const view = this.view;
     if (!view) return;
-    this.post('/leave', {}).subscribe();
+    this.http.post<RoomSummary | null>(`${this.api}/${view.id}/leave`, {}).subscribe({ next: summary => this.remember(summary), error: () => undefined });
     this.close();
   }
 
+  /** One song is not an evening. */
+  private remember(summary: RoomSummary | null): void { if (summary && summary.songs.length > 1) this.summary$.next(summary); }
+
+  showSummary(): void {
+    this.http.get<RoomSummary>(`${this.api}/${this.view?.id}/summary`).subscribe({ next: summary => this.summary$.next(summary), error: () => this.refused() });
+  }
+
   private enter(view: RoomView): void {
+    this.summary$.next(null);
     this.connection?.abort();
     const player = this.music.mainPlayer;
     if (!this.own) {
@@ -195,6 +208,9 @@ export class RoomsService implements PlaybackRemote {
       case 'messages': this.messages$.next(data); break;
       case 'message': this.messages$.next([...this.messages$.value, data].slice(-MAX_MESSAGES)); break;
       case 'reaction': this.reactions$.next(data); break;
+      case 'echoes': this.echoes = data; break;
+      case 'reveal': this.reveals$.next(data); break;
+      case 'summary': this.remember(data); break;
       case 'bye':
         this.close();
         if (data !== 'left') this.notify.showToast('info', this.text('ROOMS.TITLE'), this.text(data === 'kicked' ? 'ROOMS.KICKED' : 'ROOMS.CLOSED'));
@@ -289,6 +305,17 @@ export class RoomsService implements PlaybackRemote {
   say(type: RoomMessage['type'], content: string): Observable<boolean> { return this.post('/messages', { type, content }); }
   react(type: RoomReaction['type'], content: string): void { this.post('/reactions', { type, content }).subscribe(); }
   invite(username: string): Observable<boolean> { return this.post(`/invite/${encodeURIComponent(username)}`, {}); }
+  guess(username: string): void {
+    const itemId = this.view?.current?.id;
+    if (itemId) this.post('/guess', { itemId, username }).subscribe();
+  }
+  /** Asks to be called when a room's appointment comes, or stops asking. */
+  remind(id: string): Observable<{ reminded: boolean }> { return this.http.post<{ reminded: boolean }>(`${this.api}/${id}/remind`, {}); }
+  /** Lets phones without an account add songs, or locks them out. */
+  setParty(open: boolean): void {
+    const url = `${this.api}/${this.view?.id}/party`;
+    (open ? this.http.post(url, {}) : this.http.delete(url)).subscribe({ error: () => this.refused() });
+  }
   kick(username: string): void { this.post(`/kick/${encodeURIComponent(username)}`, {}).subscribe(); }
 
   /** Media of the server: avatars and stickers. */

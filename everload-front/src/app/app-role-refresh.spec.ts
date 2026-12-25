@@ -10,7 +10,8 @@ describe('AppComponent account role heartbeat', () => {
     http = jasmine.createSpyObj('HttpClient', ['post']);
     auth = jasmine.createSpyObj('AuthService', ['synchronizeAccountRole']);
     app = new AppComponent(auth, { BASE: '' } as any, {} as any, {} as any,
-      {} as any, {} as any, {} as any, http, { events: of() } as any, {} as any);
+      {} as any, {} as any, {} as any, http, { events: of() } as any, {} as any,
+      { start: () => undefined, stop: () => undefined } as any);
   });
 
   it('uses the existing heartbeat to refresh account permissions', () => {

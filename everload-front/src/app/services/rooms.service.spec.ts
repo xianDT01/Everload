@@ -128,6 +128,30 @@ describe('RoomsService', () => {
     expect(notify.showToast).toHaveBeenCalledWith('info', 'ROOMS.TITLE', 'ROOMS.KICKED');
   });
 
+  it('keeps the summary of an evening, but not of a single song', async () => {
+    const played = (title: string) => ({ track: item(title).track, addedBy: 'ana', votes: 0, reactions: 0, skipped: false, at: 0 });
+    await enter();
+    rooms.leave();
+    http.expectOne('/api/rooms/r1/leave').flush({ songs: [played('a')] });
+    expect(rooms.summary$.value).toBeNull();
+    await enter();
+    rooms.leave();
+    http.expectOne('/api/rooms/r1/leave').flush({ songs: [played('a'), played('b')] });
+    expect(rooms.summary$.value!.songs.length).toBe(2);
+    await enter();
+    expect(rooms.summary$.value).toBeNull();
+  });
+
+  it('receives the answer of the game and the reactions of other times', async () => {
+    await enter({ guess: true });
+    const names: string[] = [];
+    rooms.reveals$.subscribe(reveal => names.push(reveal.addedBy));
+    rooms.receive({ name: 'reveal', data: '{"itemId":"one","title":"one","addedBy":"ana","answers":{},"winners":["bea"]}' });
+    rooms.receive({ name: 'echoes', data: '{"itemId":"two","list":[{"second":4,"content":"🔥","type":"TEXT","sender":"ana"}]}' });
+    expect(names).toEqual(['ana']);
+    expect(rooms.echoes.list[0].second).toBe(4);
+  });
+
   it('explains why a room cannot be entered and leaves the music alone', async () => {
     const joined = rooms.join('r1');
     http.expectOne('/api/rooms/r1/join').flush({}, { status: 403, statusText: 'Forbidden' });

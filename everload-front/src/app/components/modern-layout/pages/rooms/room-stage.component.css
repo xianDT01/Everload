@@ -1,7 +1,5 @@
 :host { display: block; min-height: 0; }
 .rs { position: relative; display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box; padding: 22px 24px 14px; overflow: hidden; isolation: isolate; container-type: size; }
-.rs-backdrop { position: absolute; inset: -40px; z-index: -1; background-position: center; background-size: cover; filter: blur(38px) saturate(1.3); opacity: .34; }
-.rs::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent, var(--ml-main)); }
 .rs-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; color: var(--ml-muted); }
 .rs-empty mat-icon { width: 46px; height: 46px; font-size: 46px; color: var(--ml-accent); }
 .rs-empty strong { color: var(--ml-text); font-size: 18px; } .rs-empty p { max-width: 380px; margin: 0; font-size: 13px; }
@@ -44,6 +42,18 @@
 .rs-sky span { position: absolute; bottom: 50px; display: grid; justify-items: center; font-size: 40px; line-height: 1; animation: rs-fly 3.5s cubic-bezier(.2, .6, .4, 1) both; }
 .rs-sky img { width: 92px; height: 92px; object-fit: contain; }
 .rs-sky small { margin-top: 2px; padding: 2px 7px; border-radius: 9px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 10px; font-weight: 700; }
+/* From another time: fainter, like a memory */
+.rs-sky .echo { filter: grayscale(.5); font-size: 28px; } .rs-sky .echo img { width: 60px; height: 60px; } .rs-sky .echo > * , .rs-sky .echo small { opacity: .6; }
+
+.rs-guess { display: flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 6px; margin-top: 8px; } .rs-main:not(.with-lyrics) .rs-guess, .rs-guess { justify-content: center; }
+.rs-guess b { width: 100%; color: var(--ml-accent); font-size: 12px; } .rs-guess em { color: var(--ml-muted); font-size: 11px; font-style: normal; }
+.rs-guess button { max-width: 130px; padding: 5px 11px; overflow: hidden; border: 1px solid var(--ml-border); border-radius: 14px; background: var(--ml-card); color: var(--ml-text); font: inherit; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; } .rs-guess button:hover { background: var(--ml-card-hover); } .rs-guess button.on { border-color: var(--ml-accent); background: var(--ml-accent); color: var(--ml-bg); font-weight: 700; }
+.rs-reveal { position: absolute; top: 14px; left: 50%; z-index: 7; box-sizing: border-box; max-width: calc(100% - 24px); padding: 12px 22px; transform: translateX(-50%); border: 1px solid var(--ml-accent); border-radius: 18px; background: var(--ml-dialog); box-shadow: 0 18px 50px rgba(0, 0, 0, .45); text-align: center; animation: rs-reveal .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.rs-reveal :is(span, strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; } .rs-reveal :is(span, small) { color: var(--ml-muted); font-size: 12px; } .rs-reveal strong { font-size: 18px; }
+@keyframes rs-reveal { from { opacity: 0; transform: translateX(-50%) scale(.8); } }
+
+.tv { padding: 3vh 2.4vw; } .tv .rs-cover { max-height: 58vh; } .tv .rs-song h2 { font-size: clamp(24px, 3vw, 60px); } .tv .rs-song p { font-size: clamp(16px, 1.8vw, 36px); } .tv .rs-song small, .tv .rs-guess b { font-size: clamp(13px, 1.1vw, 22px); }
+.tv .rs-lyrics p { padding: 1vh 0; font-size: clamp(22px, 2.6vw, 56px); } .tv .rs-progress { font-size: clamp(12px, 1vw, 20px); } .tv .rs-sky span { font-size: clamp(48px, 5vw, 96px); } .tv .rs-sky img { width: 9vw; height: 9vw; } .tv .rs-reveal strong { font-size: clamp(22px, 2.4vw, 48px); } .tv .rs-reveal :is(span, small) { font-size: clamp(14px, 1.2vw, 24px); }
 @keyframes rs-fly {
   0% { opacity: 0; transform: translate(0, 20px) scale(.3); }
   12% { opacity: 1; transform: translate(0, -10px) scale(1.2); }

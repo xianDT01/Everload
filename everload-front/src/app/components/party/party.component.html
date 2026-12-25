@@ -1,0 +1,37 @@
+<main class="pt">
+  <section class="pt-center" *ngIf="over"><span>👋</span><h1>{{ 'PARTY.OVER' | translate }}</h1><p>{{ 'PARTY.OVER_HINT' | translate }}</p></section>
+
+  <form class="pt-center" *ngIf="!over && !view" (ngSubmit)="enter()">
+    <span>🎉</span><h1>{{ 'PARTY.WELCOME' | translate }}</h1><p>{{ 'PARTY.WELCOME_HINT' | translate }}</p>
+    <input name="name" [(ngModel)]="name" maxlength="20" autocomplete="given-name" [placeholder]="'PARTY.NAME' | translate" [attr.aria-label]="'PARTY.NAME' | translate" />
+    <button type="submit" [disabled]="!name.trim() || busy">{{ 'ROOMS.JOIN' | translate }}</button>
+  </form>
+
+  <ng-container *ngIf="!over && view as party">
+    <header><h1>{{ party.emoji }} {{ party.room }}</h1><small>{{ party.name }}</small></header>
+    <div class="pt-now" *ngIf="party.current as song">
+      <span class="pt-cover">♪<img *ngIf="song.coverUrl" [src]="song.coverUrl" alt="" referrerpolicy="no-referrer" (error)="$any($event.target).hidden = true" /></span>
+      <p><small>{{ 'PARTY.NOW' | translate }}</small><strong>{{ song.title }}</strong><em>{{ song.artist || '—' }}</em></p>
+    </div>
+    <input class="pt-search" type="search" [(ngModel)]="query" (ngModelChange)="typed($event)" maxlength="80" [placeholder]="'ROOMS.SEARCH' | translate" [attr.aria-label]="'ROOMS.SEARCH' | translate" />
+    <p class="pt-left" aria-live="polite">{{ (party.left ? 'PARTY.LEFT' : 'PARTY.WAIT') | translate: { count: party.left } }}</p>
+    <p class="pt-error" role="alert" *ngIf="error && error !== 'PARTY.WAIT'">{{ error | translate }}</p>
+
+    <ul *ngIf="query.trim().length > 1; else queue">
+      <li *ngFor="let song of results; trackBy: byId"><span class="pt-cover">♪<img *ngIf="song.coverUrl" [src]="song.coverUrl" alt="" referrerpolicy="no-referrer" (error)="$any($event.target).hidden = true" /></span>
+        <p><strong>{{ song.title }}</strong><em>{{ song.artist || '—' }}</em></p>
+        <button type="button" [class.on]="song.added" [disabled]="song.added || !party.left" (click)="add(song)" [attr.aria-label]="('PARTY.ADD' | translate) + ' ' + song.title">{{ song.added ? '✓' : '+' }}</button></li>
+      <li class="pt-hint" *ngIf="searching">{{ 'LOADING' | translate }}</li>
+      <li class="pt-hint" *ngIf="!searching && !results.length">{{ 'ROOMS.NOTHING_FOUND' | translate }}</li>
+    </ul>
+    <ng-template #queue>
+      <h2>{{ 'ROOMS.UP_NEXT' | translate }}</h2>
+      <ul>
+        <li *ngFor="let song of party.queue; trackBy: byId" [class.mine]="song.mine"><span class="pt-cover">♪<img *ngIf="song.coverUrl" [src]="song.coverUrl" alt="" referrerpolicy="no-referrer" (error)="$any($event.target).hidden = true" /></span>
+          <p><strong>{{ song.title }}</strong><em>{{ song.mine ? ('PARTY.MINE' | translate) : song.artist || '—' }}</em></p>
+          <button type="button" class="vote" [class.on]="song.voted" [attr.aria-pressed]="song.voted" (click)="vote(song)" [attr.aria-label]="'ROOMS.VOTE' | translate">▲<b>{{ song.votes }}</b></button></li>
+        <li class="pt-hint" *ngIf="!party.queue.length">{{ 'PARTY.EMPTY' | translate }}</li>
+      </ul>
+    </ng-template>
+  </ng-container>
+</main>

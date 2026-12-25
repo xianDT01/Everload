@@ -19,7 +19,8 @@ export class AuthInterceptor implements HttpInterceptor {
     // El token solo viaja al backend propio. Sin este filtro, las llamadas a APIs
     // externas (iTunes, radio-browser…) se llevaban el JWT del usuario, y un 401
     // de cualquiera de ellas cerraba la sesión.
-    if (!this.isBackendRequest(req.url)) {
+    // A party guest has no account: nothing of theirs may end in the sign-in page.
+    if (!this.isBackendRequest(req.url) || req.url.includes('/api/party/')) {
       return next.handle(req);
     }
 

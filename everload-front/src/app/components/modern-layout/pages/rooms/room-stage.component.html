@@ -1,6 +1,4 @@
-<section class="rs" *ngIf="rooms.view$ | async as room">
-  <div class="rs-backdrop" *ngIf="cover" [style.background-image]="'url(&quot;' + cover + '&quot;)'" aria-hidden="true"></div>
-
+<section class="rs" [class.tv]="tv" *ngIf="rooms.view$ | async as room">
   <div class="rs-empty" *ngIf="!room.current">
     <mat-icon aria-hidden="true">queue_music</mat-icon>
     <strong>{{ 'ROOMS.SILENT' | translate }}</strong>
@@ -12,11 +10,22 @@
     <div class="rs-song">
       <h2>{{ item.track.title }}</h2>
       <p>{{ item.track.artist || '—' }}</p>
-      <small>{{ 'ROOMS.ADDED_BY' | translate: { name: item.addedBy } }}</small>
+      <small *ngIf="item.addedBy">{{ 'ROOMS.ADDED_BY' | translate: { name: item.addedBy } }}</small>
+      <small *ngIf="item.addedBy === ''">{{ 'ROOMS.CHOSEN_BY_ROOM' | translate }}</small>
+      <div class="rs-guess" *ngIf="canGuess && suspects.length">
+        <b>{{ 'ROOMS.WHO' | translate }}</b>
+        <ng-container *ngIf="!tv"><button type="button" *ngFor="let name of suspects" [class.on]="room.game!.mine === name" [attr.aria-pressed]="room.game!.mine === name" (click)="rooms.guess(name)">{{ name }}</button></ng-container>
+        <em *ngIf="room.game!.answers">{{ 'ROOMS.ANSWERS' | translate: { count: room.game!.answers } }}</em>
+      </div>
     </div>
     <div class="rs-lyrics" *ngIf="lines.length" #lyrics>
       <p *ngFor="let line of lines; let i = index" [class.active]="i === activeLine" [class.sung]="i < activeLine">{{ line.text }}</p>
     </div>
+  </div>
+
+  <div class="rs-reveal" *ngIf="reveal as shown" role="status">
+    <span>«{{ shown.title }}»</span><strong>{{ 'ROOMS.ADDED_BY' | translate: { name: shown.addedBy } }}</strong>
+    <small>{{ (shown.winners[0] === shown.addedBy ? 'ROOMS.NOBODY_GUESSED' : 'ROOMS.GUESSED') | translate: { names: shown.winners.join(', ') } }}</small>
   </div>
 
   <div class="rs-controls" *ngIf="room.current">
@@ -26,7 +35,7 @@
              [style.--done]="percent + '%'" [attr.aria-label]="'ROOMS.POSITION' | translate" />
       <span>{{ duration ? time(duration) : '–:––' }}</span>
     </div>
-    <div class="rs-buttons">
+    <div class="rs-buttons" *ngIf="!tv">
       <button type="button" class="rs-play" (click)="toggle()"
               [title]="(room.paused || silent ? 'ROOMS.PLAY' : rooms.canControl ? 'ROOMS.PAUSE' : 'ROOMS.PAUSE_HERE') | translate"
               [attr.aria-label]="(room.paused || silent ? 'ROOMS.PLAY' : rooms.canControl ? 'ROOMS.PAUSE' : 'ROOMS.PAUSE_HERE') | translate"
@@ -42,7 +51,7 @@
     </div>
   </div>
 
-  <div class="rs-reactions">
+  <div class="rs-reactions" *ngIf="!tv">
     <button type="button" *ngFor="let emoji of quick" (click)="react(emoji)" [attr.aria-label]="('ROOMS.REACT' | translate) + ' ' + emoji">{{ emoji }}</button>
     <button type="button" class="icon" [class.on]="picking" (click)="picking = !picking" [title]="'ROOMS.REACT_STICKER' | translate" [attr.aria-label]="'ROOMS.REACT_STICKER' | translate" [attr.aria-expanded]="picking"><mat-icon>add_reaction</mat-icon></button>
     <button type="button" class="icon" (click)="toggleMute()" [attr.aria-pressed]="muted" [title]="(muted ? 'ROOMS.REACTIONS_UNMUTE' : 'ROOMS.REACTIONS_MUTE') | translate"
@@ -51,7 +60,7 @@
   <app-expression-picker-host *ngIf="picking" class="rs-picker" [username]="rooms.me" (emojiSelected)="react($event)" (stickerSelected)="reactSticker($event)" (closed)="picking = false"></app-expression-picker-host>
 
   <div class="rs-sky" aria-hidden="true">
-    <span *ngFor="let item of floating; trackBy: byKey" [style.left.%]="item.left" [style.--sway]="item.sway + 'px'">
+    <span *ngFor="let item of floating; trackBy: byKey" [class.echo]="item.echo" [style.left.%]="item.left" [style.--sway]="item.sway + 'px'">
       <img *ngIf="item.image" [src]="item.image" alt="" />{{ item.emoji }}<small>{{ item.sender }}</small>
     </span>
   </div>
