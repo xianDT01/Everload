@@ -22,10 +22,28 @@ Apartado **Salas** del reproductor Modern (`/modern/rooms`). Quien entra en una 
 | Invitar | Cualquiera en una sala abierta; solo el creador en una privada |
 
 - Más votos, antes suena. A igualdad, por orden de llegada.
+- Con **turnos**, la cola coge una canción de cada persona antes de repetir; los votos ordenan las de cada una.
 - Una canción que falla cuenta como voto para saltar, también la del creador.
 - Una sala temporal se borra un minuto después de quedarse vacía. Una permanente se guarda en `music_rooms` cada 30 s y al apagar; si se vacía, la música espera donde estaba.
 - Recargar la página no saca de la sala (20 s de margen).
 - Solo se está en una sala a la vez. Máximo cinco salas por persona.
+
+## Extras
+
+- **¿Quién la puso?** Mientras suena, cada uno solo sabe de sus propias canciones y elige quién añadió la actual. Al terminar se descubre. Punto para quien acierta; si nadie lo hace, para quien la puso.
+- **Que no pare la música** (`RoomRadio`): al vaciarse la cola suenan canciones que gustan a los presentes.
+- **Reacciones con segundo**: se recuerdan y vuelven a salir, más suaves, cuando esa canción suena otra vez en la sala.
+- **Quedar a una hora**, una vez o cada semana. Diez minutos antes se avisa a los invitados y a quien pulsó la campana. El aviso sale en cualquier página, con la aplicación abierta.
+- **Resumen** al salir (si sonaron dos canciones o más) o con el botón de la cabecera; se puede guardar como playlist.
+- **Pantalla para la tele**: carátula y letra grandes, lo siguiente y, si el creador abre la sala a los móviles, un código QR.
+
+## Fiesta: entrar con el móvil sin cuenta
+
+El QR lleva a `/party/{código}`. Un invitado solo puede ver el nombre de la sala, la canción y la cola, buscar, añadir hasta tres canciones pendientes y votar.
+
+- El código es aleatorio y deja de servir al cerrarlo o al acabar la sala. Cada móvil recibe un pase propio, válido solo para esa fiesta.
+- `/api/party/**` es público, con límite de peticiones propio. Nunca devuelve rutas de archivos, usuarios ni audio: solo se puede añadir lo que el servidor acaba de ofrecer en una búsqueda de ese móvil.
+- El QR usa la dirección con la que está abierta la página. Con `localhost` los móviles no llegan.
 
 ## En el reproductor
 
