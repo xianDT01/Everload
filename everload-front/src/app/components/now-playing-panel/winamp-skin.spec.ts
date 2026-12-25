@@ -47,6 +47,14 @@ describe('Winamp skins', () => {
     await removeSkin('spec-a', 'Red One');
     expect(await listSkins('spec-a')).toEqual([]);
   });
+  it('keeps two different skins with the same name, and the same one only once', async () => {
+    const other = zip({'main.bmp': bmp(275, 116, [0, 0, 9])});
+    const names: string[] = [];
+    for (const data of [file(), other, other, file()]) { const skin = await importSkin('spec-c', new File([data], 'Same.wsz'), true); names.push(skin.name); skin.dispose(); }
+    expect(names).toEqual(['Same', 'Same (2)', 'Same (2)', 'Same']);
+    expect(await listSkins('spec-c')).toEqual(['Same', 'Same (2)']);
+    for (const name of ['Same', 'Same (2)']) await removeSkin('spec-c', name);
+  });
   it('reads colours, fonts and shapes without trusting their text', () => {
     expect(readVisualizerColors('')[0]).toBe('rgb(0,0,0)');
     const style = readPlaylistStyle('[Text]\r\nNormal=#FF0000\r\nCurrent=00FF00\r\nNormalBG=url(x)\r\nFont=Comic Sans; color:red');

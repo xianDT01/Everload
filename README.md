@@ -126,7 +126,7 @@ La disponibilidad de las emisoras depende de sus proveedores. EverLoad no evita 
 
 El modo Windows recrea una experiencia de escritorio inspirada en XP: menú Inicio con usuario y avatar, iconos organizados, ventanas con foco y tamaño ajustables, Winamp, explorador NAS, salas, papelera y utilidades ([detalles](docs/windows-escritorio.md)). La bandeja incluye volumen y calendario; la información de red es una recreación visual, no un administrador de la conexión del equipo.
 
-Las ventanas se activan al pulsarlas y Winamp puede desplazarse dejando accesible su barra de título. Los permisos del explorador se comprueban también en el backend: `BASIC_USER` puede explorar, escuchar y descargar a su dispositivo, pero no subir ni modificar archivos del NAS; `NAS_USER` y `ADMIN` pueden gestionarlos. Solo `ADMIN` configura las rutas NAS.
+Las ventanas se activan al pulsarlas y Winamp puede desplazarse dejando accesible su barra de título. **Inicio → Skins de Winamp** abre un catálogo con más de 100.000 skins clásicas, con buscador ([detalles](docs/windows-winamp.md)). Los permisos del explorador se comprueban también en el backend: `BASIC_USER` puede explorar, escuchar y descargar a su dispositivo, pero no subir ni modificar archivos del NAS; `NAS_USER` y `ADMIN` pueden gestionarlos. Solo `ADMIN` configura las rutas NAS.
 
 El panel de administración incorpora:
 

@@ -15,6 +15,14 @@ EQF compatibility uses Jordan Eldredge's `winamp-eqf` package (ISC), part of the
 for compatibility with the project's Node toolchain; it has no runtime
 dependencies. The rest of Webamp and its skins are not bundled.
 
+The skins window lists the public catalogue of [Winamp Skin Museum](https://skins.webamp.org/),
+with about 106,000 classic skins, search, previews and a random pick. Nothing is
+bundled or proxied: the browser asks `api.webamp.org` and downloads the chosen
+skin from `r2.webampskins.org`, without cookies, session token or referrer.
+Skins marked as adult content are left out. Those tried are kept per account in
+this browser (IndexedDB) under "My skins", next to imported `.wsz` files. Without
+internet access the saved ones still work.
+
 The optional Visuals window lazy-loads Butterchurn 2.6.7 and the minimal preset
 collection from butterchurn-presets 2.4.7 (MIT). Preset author names remain in
 the selector. It analyzes the existing audio graph without a second audio output.

@@ -147,11 +147,19 @@ export async function loadSkin(owner: string, name: string): Promise<WinampSkin 
   const saved: StoredSkin | undefined = await store('readonly', skins => skins.get(id(owner, name)));
   return saved ? readWinampSkin(saved.data, name) : null;
 }
-/** Only a file that opens as a skin is kept. */
-export async function importSkin(owner: string, file: File): Promise<WinampSkin> {
+const same = (a: ArrayBuffer, b: ArrayBuffer) => {
+  const one = new Uint8Array(a), two = new Uint8Array(b);
+  return one.length === two.length && one.every((value, i) => value === two[i]);
+};
+/** Only a file that opens as a skin is kept. With `keepBoth`, a different skin with the same name gets a number. */
+export async function importSkin(owner: string, file: File, keepBoth = false): Promise<WinampSkin> {
   if (file.size > MAX_FILE) throw new Error('SKIN_SIZE');
   const data = await file.arrayBuffer();
-  const name = file.name.replace(/\.[^.]+$/, '').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').replace(/_/g, ' ').trim().slice(0, 60) || 'Winamp';
+  let name = file.name.replace(/\.[^.]+$/, '').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').replace(/_/g, ' ').trim().slice(0, 60) || 'Winamp';
+  if (keepBoth) try {
+    const base = name;
+    for (let number = 2, saved: StoredSkin | undefined; (saved = await store('readonly', skins => skins.get(id(owner, name)))) && !same(saved.data, data); number++) name = `${base} (${number})`;
+  } catch { throw new Error('SKIN_STORAGE'); }
   const skin = await readWinampSkin(data, name);
   try { await store('readwrite', skins => skins.put({id: id(owner, name), owner, name, data} satisfies StoredSkin)); }
   catch { skin.dispose(); throw new Error('SKIN_STORAGE'); }
