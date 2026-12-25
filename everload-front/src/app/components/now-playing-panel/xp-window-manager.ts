@@ -20,7 +20,8 @@ export const WINDOW_FIELDS: Record<string, WindowFields> = {
   equalizer: {open: 'equalizerOpen', minimized: 'equalizerMinimized', maximized: 'equalizerMaximized', restore: 'equalizerRestoreWindow'},
   snake: {open: 'snakeOpen', minimized: 'snakeMinimized', fixedSize: true},
   paint: {open: 'paintOpen', minimized: 'paintMinimized', maximized: 'paintMaximized', restore: 'paintRestoreWindow'},
-  recycle: {open: 'recycleOpen', minimized: 'recycleMinimized', maximized: 'recycleMaximized', restore: 'recycleRestoreWindow'}
+  recycle: {open: 'recycleOpen', minimized: 'recycleMinimized', maximized: 'recycleMaximized', restore: 'recycleRestoreWindow'},
+  rooms: {open: 'roomsOpen', minimized: 'roomsMinimized', maximized: 'roomsMaximized', restore: 'roomsRestoreWindow'}
 };
 
 export interface SavedWindow {
