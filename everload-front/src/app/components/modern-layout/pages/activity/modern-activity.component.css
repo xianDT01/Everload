@@ -38,3 +38,7 @@
 .mact-artist { font-size: 12px; color: var(--color-slate-500); }
 .mact-count { font-size: 13px; color: var(--color-indigo-400); text-align: right; font-weight: 700; }
 .mact-empty { color: var(--color-slate-500); text-align: center; padding: 48px; font-size: 14px; }
+
+.mact-year { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; padding: 14px 20px; border-radius: 16px; background: linear-gradient(120deg, color-mix(in srgb, var(--ml-accent) 40%, transparent), color-mix(in srgb, var(--ml-accent) 12%, transparent)); color: var(--ml-text); font-size: 15px; font-weight: 700; text-decoration: none; }
+.mact-year:hover { filter: brightness(1.12); }
+.mact-year:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }

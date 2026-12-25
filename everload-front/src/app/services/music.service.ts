@@ -1619,7 +1619,7 @@ export class MusicService {
       return `https://img.youtube.com/vi/${trackPath}/hqdefault.jpg`;
     }
     if (source === 'ytmusic') {
-      return this.coverOverrideMap.get(trackPath) || '';
+      return this.coverOverrideMap.get(trackPath) || `https://img.youtube.com/vi/${trackPath}/hqdefault.jpg`;
     }
     const bust = this.trackCoverBust.get(`${pathId}:${trackPath}`);
     const bustParam = bust ? `&v=${bust}` : '';

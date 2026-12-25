@@ -1,5 +1,6 @@
 ﻿<div class="mact-page">
   <h1 class="mact-title">📊 {{ 'MUSIC.MODERN_SIDEBAR_ACTIVITY' | translate }}</h1>
+  <a class="mact-year" routerLink="/modern/recap"><span aria-hidden="true">✨</span>{{ 'RECAP.OPEN' | translate }}</a>
   <div class="mact-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
   <ng-container *ngIf="!loading && stats">
     <div class="mact-summary">

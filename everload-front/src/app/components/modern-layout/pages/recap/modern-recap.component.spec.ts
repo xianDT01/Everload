@@ -1,0 +1,32 @@
+import { TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
+import { TranslateModule } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { MusicService } from '../../../../services/music.service';
+import { NotificationService } from '../../../../services/notification.service';
+import { ModernRecapComponent } from './modern-recap.component';
+
+describe('ModernRecapComponent', () => {
+  it('tells the year and keeps its songs as a playlist, wherever they come from', () => {
+    const song = (trackPath: string, nasPathId: number) => ({ trackPath, title: trackPath, artist: '', album: '', nasPathId, plays: 2 });
+    const hours = Array(24).fill(0), months = Array(12).fill(0), weekdays = Array(7).fill(0);
+    hours[23] = 4; months[2] = 4; months[3] = 1; weekdays[4] = 3;
+    const music = jasmine.createSpyObj('music', { getRecap: of({ year: 2026, years: [2026, 2025], plays: 4, minutes: 9, songs: 2, artists: 0, newArtists: 0, topSongs: [song('a.mp3', 3), song('vid', -20)],
+      topArtists: [], topAlbums: [], months, hours, weekdays, busiestDay: { date: '2026-03-06', plays: 3 }, streak: 1, activeDays: 1, first: song('a.mp3', 3) }),
+      getCoverUrl: 'https://x/y.jpg', getPlaybackCoverUrl: '', savePlaylist: of({}), setQueue: undefined });
+    TestBed.configureTestingModule({ imports: [ModernRecapComponent, RouterTestingModule, TranslateModule.forRoot()],
+      providers: [{ provide: MusicService, useValue: music }, { provide: NotificationService, useValue: {} }] });
+    const fixture = TestBed.createComponent(ModernRecapComponent), recap = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(recap.moment).toBe('RECAP.EVENING');
+    expect(recap.weekday).toMatch(/fri|vier|venr/i);
+    expect(recap.months[2]).toEqual(jasmine.objectContaining({ height: 100, best: true }));
+    expect(recap.months[3].height).toBe(25);
+    expect(fixture.nativeElement.querySelectorAll('.rc-chart li').length).toBe(36);
+    recap.save(); recap.save();
+    expect(music.savePlaylist).toHaveBeenCalledTimes(1);
+    expect(music.savePlaylist.calls.mostRecent().args[1].map((track: any) => [track.source, track.nasPathId])).toEqual([['nas', 3], ['ytmusic', -20]]);
+    recap.play(1);
+    expect(music.setQueue).toHaveBeenCalledWith(-20, jasmine.any(Array), 1);
+  });
+});
