@@ -1,0 +1,17 @@
+:host { display: block; min-height: 0; }
+.rc { position: relative; display: flex; flex-direction: column; height: 100%; }
+.rc-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 18px 6px; }
+.rc-empty { margin: 18px 0; color: var(--ml-muted); font-size: 13px; text-align: center; }
+.rc-line { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 1px 6px; border-radius: 8px; } .rc-line.first { margin-top: 10px; } .rc-line:hover { background: var(--ml-card); }
+.rc-line app-room-avatar { --avatar: 34px; } .rc-body { grid-column: 2; min-width: 0; }
+.rc-body header { display: flex; align-items: baseline; gap: 8px; } .rc-body strong { font-size: 13px; } .rc-line.mine strong { color: var(--ml-accent); } .rc-body time { color: var(--ml-faint); font-size: 10px; }
+.rc-body p { margin: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
+.rc-still, .rc-sticker img { display: block; width: 116px; height: 116px; object-fit: contain; }
+.rc-sticker { position: relative; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ml-text); cursor: pointer; }
+.rc-sticker mat-icon { position: absolute; right: 2px; bottom: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--ml-dialog); font-size: 16px; line-height: 24px; } .rc-sticker.playing mat-icon { color: var(--ml-accent); }
+.rc-unread { position: absolute; bottom: 62px; left: 50%; z-index: 2; padding: 6px 14px; transform: translateX(-50%); border: 0; border-radius: 16px; background: var(--ml-accent); color: var(--ml-bg); font: 700 12px/1 inherit; font-family: inherit; cursor: pointer; }
+.rc-write { display: flex; align-items: center; gap: 4px; margin: 4px 14px 12px; padding: 4px; border: 1px solid var(--ml-border); border-radius: 14px; background: var(--ml-card); } .rc-write:focus-within { border-color: var(--ml-accent); }
+.rc-write input { flex: 1; min-width: 0; height: 34px; border: 0; outline: 0; background: none; color: var(--ml-text); font: inherit; font-size: 14px; }
+.rc-write button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ml-muted); cursor: pointer; } .rc-write button:hover:enabled { background: var(--ml-card-hover); color: var(--ml-text); }
+.rc-write button:disabled { opacity: .4; cursor: default; } .rc-write button.on { color: var(--ml-accent); } .rc-write mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.rc-picker { position: absolute; bottom: 60px; left: 14px; z-index: 7; width: min(380px, calc(100% - 28px)); max-height: min(420px, 70vh); overflow: auto; border: 1px solid var(--ml-border); border-radius: 14px; background: var(--ml-dialog); box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }

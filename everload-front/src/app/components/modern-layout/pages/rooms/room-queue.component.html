@@ -1,0 +1,36 @@
+<div class="rq">
+  <label class="rq-search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input type="search" [(ngModel)]="query" (ngModelChange)="typed($event)" [placeholder]="'ROOMS.SEARCH' | translate" [attr.aria-label]="'ROOMS.SEARCH' | translate" (keydown.escape)="clear()" />
+    <button type="button" *ngIf="query" (click)="clear()" [attr.aria-label]="'ROOMS.CLOSE' | translate"><mat-icon>close</mat-icon></button>
+  </label>
+
+  <div class="rq-list" *ngIf="query.trim().length > 1; else queue">
+    <ng-container *ngFor="let group of [{ key: 'ROOMS.FROM_LIBRARY', songs: library }, { key: 'ROOMS.FROM_YTMUSIC', songs: online }]">
+      <h4 *ngIf="group.songs.length">{{ group.key | translate }}</h4>
+        <button type="button" class="rq-row found" *ngFor="let found of group.songs" [disabled]="found.added" (click)="add(found)">
+          <span class="rq-cover">♪<img [src]="cover(found.track)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" /></span>
+          <span class="rq-text"><strong>{{ found.track.title }}</strong><small>{{ found.track.artist || '—' }}</small></span>
+          <mat-icon class="rq-add">{{ found.added ? 'check' : 'add' }}</mat-icon>
+        </button>
+    </ng-container>
+    <p class="rq-hint" *ngIf="searching">{{ 'LOADING' | translate }}</p>
+    <p class="rq-hint" *ngIf="!searching && !library.length && !online.length">{{ 'ROOMS.NOTHING_FOUND' | translate }}</p>
+  </div>
+
+  <ng-template #queue>
+    <h4>{{ 'ROOMS.UP_NEXT' | translate }} <span *ngIf="items.length">{{ items.length }}</span></h4>
+    <div class="rq-list">
+      <div class="rq-row" *ngFor="let item of items; trackBy: byId">
+        <span class="rq-cover">♪<img [src]="cover(item.track)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" /></span>
+        <span class="rq-text"><strong [title]="item.track.title">{{ item.track.title }}</strong><small>{{ item.track.artist || '—' }}</small><small class="by">{{ 'ROOMS.ADDED_BY' | translate: { name: item.addedBy } }}</small></span>
+        <button type="button" class="rq-remove" *ngIf="rooms.isOwner || item.addedBy === rooms.me" (click)="rooms.removeItem(item.id)"
+                [title]="'ROOMS.REMOVE_SONG' | translate" [attr.aria-label]="'ROOMS.REMOVE_SONG' | translate"><mat-icon>close</mat-icon></button>
+        <button type="button" class="rq-vote" [class.on]="voted(item)" (click)="rooms.vote(item.id)" [attr.aria-pressed]="voted(item)"
+                [title]="item.votes.length ? item.votes.join(', ') : ('ROOMS.VOTE' | translate)" [attr.aria-label]="'ROOMS.VOTE' | translate">
+          <mat-icon>arrow_drop_up</mat-icon><b>{{ item.votes.length }}</b></button>
+      </div>
+      <p class="rq-hint" *ngIf="!items.length">{{ 'ROOMS.QUEUE_EMPTY' | translate }}</p>
+    </div>
+  </ng-template>
+</div>

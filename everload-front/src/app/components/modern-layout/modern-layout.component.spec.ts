@@ -5,7 +5,7 @@ import { DEFAULT_APPEARANCE } from './modern-appearance.service';
 
 describe('ModernLayoutComponent notification click', () => {
   it('matches native controls to every theme without changing the document scheme', () => {
-    const component = new ModernLayoutComponent({} as any, {} as any, { themes: THEMES } as any);
+    const component = new ModernLayoutComponent({} as any, {} as any, { themes: THEMES } as any, {} as any);
     for (const theme of THEMES) {
       component.currentTheme = theme.id;
       expect(component.colorScheme).withContext(theme.id).toBe(theme.dark ? 'dark' : 'light');
@@ -18,7 +18,7 @@ describe('ModernLayoutComponent notification click', () => {
     const preferences = new BehaviorSubject({ ...DEFAULT_APPEARANCE });
     const state: any = { showQueue$: of(false), showNowPlaying$: of(false), showFullscreen$: of(false), showQueue: false, toggleQueue: jasmine.createSpy() };
     const appearance: any = { changes$: preferences, theme$: of('ambient-amber') };
-    const component = new ModernLayoutComponent({ playerOpenRequested$: of() } as any, state, appearance);
+    const component = new ModernLayoutComponent({ playerOpenRequested$: of() } as any, state, appearance, { resume: () => {} } as any);
     component.ngOnInit();
     preferences.next({ ...DEFAULT_APPEARANCE, skin: 'ambient' });
     preferences.next({ ...DEFAULT_APPEARANCE, skin: 'ambient', backgroundIntensity: 80 });
@@ -34,7 +34,7 @@ describe('ModernLayoutComponent notification click', () => {
     const state: any = { showQueue$: of(false), showNowPlaying$: of(false), showFullscreen$: fullscreen,
       get showFullscreen() { return fullscreen.value; },
       toggleFullscreen: jasmine.createSpy().and.callFake(() => fullscreen.next(!fullscreen.value)) };
-    const component = new ModernLayoutComponent({ playerOpenRequested$: requested } as any, state, new ModernAppearanceService());
+    const component = new ModernLayoutComponent({ playerOpenRequested$: requested } as any, state, new ModernAppearanceService(), { resume: () => {} } as any);
     component.ngOnInit();
     requested.next();
     requested.next();

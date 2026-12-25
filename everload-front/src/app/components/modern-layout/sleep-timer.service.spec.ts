@@ -5,7 +5,7 @@ describe('SleepTimerService', () => {
   let music: any;
   let timer: SleepTimerService;
   beforeEach(() => {
-    music = { interceptTrackEnd: null, mainPlayer: jasmine.createSpyObj('player', ['pause', 'scheduleFadeOut', 'resetMasterGain']) };
+    music = { interceptTrackEnd: null, mainPlayer: jasmine.createSpyObj('player', ['pause', 'scheduleFadeOut', 'resetMasterGain']), pauseHere: () => music.mainPlayer.pause() };
     timer = new SleepTimerService(music);
   });
 

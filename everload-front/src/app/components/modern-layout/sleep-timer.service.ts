@@ -45,7 +45,7 @@ export class SleepTimerService {
     const left = (state.endsAt - Date.now()) / 1000;
     this.remaining$.next(Math.max(0, Math.ceil(left)));
     if (left <= 0) {
-      this.music.mainPlayer.pause();
+      this.music.pauseHere();
       this.cancel();
     } else if (left <= FADE_SECONDS && !this.fading) {
       this.fading = true;

@@ -11,6 +11,7 @@ interface NavItem { labelKey: string; icon: string; route: string; exact?: boole
 
 const ALL_NAV: NavItem[] = [
   { labelKey: 'MUSIC.MODERN_SIDEBAR_DISCOVER', icon:'wave', route:'/modern/discover' },
+  { labelKey: 'ROOMS.TITLE', icon: 'rooms', route: '/modern/rooms' },
   { labelKey: 'MUSIC.MODERN_SIDEBAR_HOME',      icon: 'home',     route: '/modern',              exact: true },
   { labelKey: 'MUSIC.MODERN_SIDEBAR_SEARCH',    icon: 'search',   route: '/modern/search' },
   { labelKey: 'MUSIC.MODERN_SIDEBAR_LIBRARY',  icon: 'library',  route: '/modern/library' },
@@ -25,7 +26,7 @@ const ALL_NAV: NavItem[] = [
 ];
 
 const KEY_MAP: Record<string, string> = {
-  discover: '/modern/discover',
+  discover: '/modern/discover', rooms: '/modern/rooms',
   home: '/modern', search: '/modern/search', library: '/modern/library',
   albums: '/modern/albums', artists: '/modern/artists', playlists: '/modern/playlists',
   favorites: '/modern/favorites', activity: '/modern/activity',
@@ -79,6 +80,10 @@ export class ModernSidebarComponent implements OnInit, OnDestroy {
     if (!keys.includes('discover')) {
       merged.splice(merged.indexOf('discover'),1);
       merged.splice(Math.max(0,merged.indexOf('home') + 1),0,'discover');
+    }
+    if (!keys.includes('rooms')) {
+      merged.splice(merged.indexOf('rooms'), 1);
+      merged.splice(merged.indexOf('discover') + 1, 0, 'rooms');
     }
     return merged
       .map(k => ALL_NAV.find(n => n.route === KEY_MAP[k]))

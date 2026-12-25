@@ -1,4 +1,4 @@
-<div class="ml-shell" [ngClass]="['theme-' + currentTheme, showQueue || showNowPlaying ? 'ml-queue-open' : '']"
+<div class="ml-shell" [ngClass]="['theme-' + currentTheme, showSide ? 'ml-queue-open' : '']"
      [style.color-scheme]="colorScheme"
      [attr.data-bar]="appearance.value.bar" [attr.data-skin]="appearance.value.skin"
      [attr.data-queue-side]="appearance.value.queueSide" [attr.data-covers]="appearance.value.covers"
@@ -15,7 +15,7 @@
   <main class="ml-main">
     <router-outlet></router-outlet>
   </main>
-  <aside *ngIf="showQueue || showNowPlaying" class="ml-queue" [class.ml-queue-empty]="!showQueue">
+  <aside *ngIf="showSide" class="ml-queue" [class.ml-queue-empty]="!showQueue">
     <app-modern-now-playing *ngIf="showNowPlaying" class="ml-now-playing"></app-modern-now-playing>
     <app-modern-now-playing-extras *ngIf="showNowPlaying && !showQueue" class="ml-now-playing"></app-modern-now-playing-extras>
     <app-modern-queue *ngIf="showQueue" class="ml-queue-list"></app-modern-queue>

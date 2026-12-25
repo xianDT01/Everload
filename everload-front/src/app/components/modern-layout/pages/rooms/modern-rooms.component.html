@@ -1,0 +1,109 @@
+<div class="rm" [class.inside]="rooms.view$ | async" [attr.data-tab]="tab">
+  <!-- Rooms, with the people of each one, like the channels of Discord -->
+  <aside class="rm-rooms">
+    <header><h1>{{ 'ROOMS.TITLE' | translate }}</h1>
+      <button type="button" (click)="open('create')" [title]="'ROOMS.CREATE' | translate" [attr.aria-label]="'ROOMS.CREATE' | translate"><mat-icon>add</mat-icon></button></header>
+    <div class="rm-channels">
+      <div class="rm-channel" *ngFor="let card of cards; trackBy: byId" [class.active]="card.id === rooms.view?.id">
+        <button type="button" (click)="enter(card)" [title]="card.name" [disabled]="!!rooms.joining">
+          <span class="rm-emoji">{{ card.emoji }}</span>
+          <span class="rm-name"><strong>{{ card.name }}</strong><small *ngIf="card.current">{{ card.current.title }}</small></span>
+          <mat-icon *ngIf="!card.open" [title]="'ROOMS.PRIVATE' | translate">lock</mat-icon>
+          <span class="rm-bars" *ngIf="card.playing" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <ul *ngIf="card.members.length"><li *ngFor="let member of card.members" [title]="member.username"><app-room-avatar [name]="member.username" [url]="member.avatarUrl"></app-room-avatar><span>{{ member.username }}</span></li></ul>
+      </div>
+      <p *ngIf="loaded && !cards.length">{{ (failed ? 'ROOMS.LIST_FAILED' : 'ROOMS.NONE') | translate }}</p>
+    </div>
+  </aside>
+
+  <!-- Inside a room -->
+  <ng-container *ngIf="rooms.view$ | async as room; else lobby">
+    <main class="rm-center">
+      <header class="rm-head">
+        <span class="rm-emoji">{{ room.emoji }}</span>
+        <h2>{{ room.name }}</h2>
+        <mat-icon *ngIf="!room.open" class="rm-lock" [title]="'ROOMS.PRIVATE' | translate">lock</mat-icon>
+        <span class="rm-offline" *ngIf="rooms.offline$ | async">{{ 'ROOMS.RECONNECTING' | translate }}</span>
+        <button type="button" class="rm-people" (click)="open('people')" [title]="'ROOMS.PEOPLE' | translate" [attr.aria-label]="'ROOMS.PEOPLE' | translate">
+          <app-room-avatar *ngFor="let member of room.members | slice:0:5" [name]="member.username" [url]="member.avatarUrl"></app-room-avatar><b>{{ room.members.length }}</b></button>
+        <button type="button" class="rm-icon" *ngIf="room.open || rooms.isOwner" (click)="open('invite')" [title]="'ROOMS.INVITE' | translate" [attr.aria-label]="'ROOMS.INVITE' | translate"><mat-icon>person_add</mat-icon></button>
+        <button type="button" class="rm-icon" *ngIf="rooms.isOwner" (click)="open('settings')" [title]="'ROOMS.SETTINGS' | translate" [attr.aria-label]="'ROOMS.SETTINGS' | translate"><mat-icon>settings</mat-icon></button>
+        <button type="button" class="rm-icon leave" (click)="rooms.leave()" [title]="'ROOMS.LEAVE' | translate" [attr.aria-label]="'ROOMS.LEAVE' | translate"><mat-icon>logout</mat-icon></button>
+      </header>
+      <nav class="rm-tabs" role="tablist">
+        <button type="button" role="tab" *ngFor="let name of $any(['music', 'queue', 'chat'])" [attr.aria-selected]="tab === name" [class.active]="tab === name" (click)="tab = name">{{ 'ROOMS.TAB_' + name | translate }}</button>
+      </nav>
+      <button type="button" class="rm-touch" *ngIf="rooms.sync.waitingForTouch && room.current" (click)="rooms.play()"><mat-icon>play_circle</mat-icon>{{ 'ROOMS.TOUCH' | translate }}</button>
+      <app-room-stage class="rm-stage"></app-room-stage>
+      <app-room-chat class="rm-chat"></app-room-chat>
+    </main>
+    <app-room-queue class="rm-queue" [items]="room.queue"></app-room-queue>
+  </ng-container>
+
+  <!-- Choosing one -->
+  <ng-template #lobby>
+    <main class="rm-lobby">
+      <section class="rm-hero">
+        <h2>{{ 'ROOMS.HERO' | translate }}</h2>
+        <p>{{ 'ROOMS.HERO_HINT' | translate }}</p>
+        <button type="button" class="rm-primary" (click)="open('create')"><mat-icon>add</mat-icon>{{ 'ROOMS.CREATE' | translate }}</button>
+      </section>
+      <div class="rm-cards">
+        <button type="button" class="rm-card" *ngFor="let card of cards; trackBy: byId" (click)="enter(card)" [disabled]="!!rooms.joining">
+          <span class="rm-card-cover"><i>{{ card.emoji }}</i><img *ngIf="cover(card) as src" [src]="src" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
+            <span class="rm-bars" *ngIf="card.playing" aria-hidden="true"><i></i><i></i><i></i></span></span>
+          <strong><mat-icon *ngIf="!card.open">lock</mat-icon>{{ card.emoji }} {{ card.name }}</strong>
+          <small>{{ card.current ? card.current.title + (card.current.artist ? ' · ' + card.current.artist : '') : ('ROOMS.SILENT' | translate) }}</small>
+          <span class="rm-card-people">
+            <app-room-avatar *ngFor="let member of card.members | slice:0:6" [name]="member.username" [url]="member.avatarUrl" [title]="member.username"></app-room-avatar>
+            <em>{{ (card.members.length ? 'ROOMS.INSIDE' : 'ROOMS.NOBODY') | translate: { count: card.members.length } }}</em></span>
+        </button>
+      </div>
+    </main>
+  </ng-template>
+
+  <!-- Windows -->
+  <div class="rm-veil" *ngIf="dialog" (click)="dialog = null" (keydown.escape)="dialog = null">
+    <div class="rm-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" [ngSwitch]="dialog">
+      <ng-container *ngSwitchCase="'invite'">
+        <h3>{{ 'ROOMS.INVITE' | translate }}</h3>
+        <p>{{ 'ROOMS.INVITE_HINT' | translate }}</p>
+        <input type="search" [(ngModel)]="guest" (ngModelChange)="guest$.next($event)" [placeholder]="'ROOMS.INVITE_SEARCH' | translate" [attr.aria-label]="'ROOMS.INVITE_SEARCH' | translate" />
+        <div class="rm-list">
+          <button type="button" *ngFor="let name of guests" (click)="invite(name)" [disabled]="invited.has(name)"><app-room-avatar [name]="name"></app-room-avatar><span>{{ name }}</span><em>{{ (invited.has(name) ? 'ROOMS.INVITED' : 'ROOMS.INVITE') | translate }}</em></button>
+        </div>
+        <footer><button type="button" (click)="dialog = null">{{ 'ROOMS.CLOSE' | translate }}</button></footer>
+      </ng-container>
+
+      <ng-container *ngSwitchCase="'people'">
+        <h3>{{ 'ROOMS.PEOPLE' | translate }}</h3>
+        <div class="rm-list">
+          <div *ngFor="let member of rooms.view?.members"><app-room-avatar [name]="member.username" [url]="member.avatarUrl"></app-room-avatar><span>{{ member.username }}</span>
+            <em *ngIf="member.username === rooms.view?.owner">{{ 'ROOMS.OWNER' | translate }}</em>
+            <button type="button" class="danger" *ngIf="rooms.isOwner && member.username !== rooms.me" (click)="rooms.kick(member.username)">{{ 'ROOMS.KICK' | translate }}</button></div>
+        </div>
+        <footer><button type="button" (click)="dialog = null">{{ 'ROOMS.CLOSE' | translate }}</button></footer>
+      </ng-container>
+
+      <ng-container *ngSwitchCase="'delete'">
+        <h3>{{ 'ROOMS.DELETE_ASK' | translate: { name: rooms.view?.name } }}</h3>
+        <p>{{ 'ROOMS.DELETE_HINT' | translate }}</p>
+        <footer><button type="button" (click)="dialog = 'settings'">{{ 'ROOMS.CANCEL' | translate }}</button><button type="button" class="danger" (click)="deleteRoom()">{{ 'ROOMS.DELETE' | translate }}</button></footer>
+      </ng-container>
+
+      <form *ngSwitchDefault (ngSubmit)="save()">
+        <h3>{{ (dialog === 'settings' ? 'ROOMS.SETTINGS' : 'ROOMS.CREATE') | translate }}</h3>
+        <input name="name" [(ngModel)]="form.name" maxlength="40" autocomplete="off" [placeholder]="'ROOMS.NAME' | translate" [attr.aria-label]="'ROOMS.NAME' | translate" />
+        <div class="rm-emojis"><button type="button" *ngFor="let emoji of emojis" [class.active]="form.emoji === emoji" [attr.aria-pressed]="form.emoji === emoji" (click)="form.emoji = emoji">{{ emoji }}</button></div>
+        <label><input type="checkbox" name="private" [ngModel]="!form.open" (ngModelChange)="form.open = !$event" /><span><b>{{ 'ROOMS.PRIVATE' | translate }}</b><small>{{ 'ROOMS.PRIVATE_HINT' | translate }}</small></span></label>
+        <label><input type="checkbox" name="permanent" [(ngModel)]="form.permanent" /><span><b>{{ 'ROOMS.PERMANENT' | translate }}</b><small>{{ 'ROOMS.PERMANENT_HINT' | translate }}</small></span></label>
+        <footer>
+          <button type="button" class="danger" *ngIf="dialog === 'settings'" (click)="dialog = 'delete'">{{ 'ROOMS.DELETE' | translate }}</button>
+          <button type="button" (click)="dialog = null">{{ 'ROOMS.CANCEL' | translate }}</button>
+          <button type="submit" class="rm-primary" [disabled]="!form.name.trim() || busy">{{ (dialog === 'settings' ? 'ROOMS.SAVE' : 'ROOMS.CREATE_AND_ENTER') | translate }}</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+</div>

@@ -20,7 +20,7 @@ class UserDeletionIntegrationTest {
                 .setProperty("hibernate.connection.username", "sa").setProperty("hibernate.hbm2ddl.auto", "create-drop")
                 .setProperty("hibernate.hbm2ddl.halt_on_error", "true")
                 .setProperty("hibernate.physical_naming_strategy", "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy");
-        for (Class<?> entity : new Class<?>[]{User.class, PlaybackHistory.class, FavoriteTrack.class, SnakeScore.class,
+        for (Class<?> entity : new Class<?>[]{User.class, PlaybackHistory.class, FavoriteTrack.class, SnakeScore.class, MusicRoom.class,
                 Notification.class, ArtistProfile.class, Playlist.class, PlaylistTrack.class, PlaylistCollaborator.class,
                 ChatGroup.class, ChatMessage.class, ChatGroupRead.class, GroupMember.class, PersonalChatSticker.class, StickerPack.class, PersistentSession.class})
             config.addAnnotatedClass(entity);
@@ -46,6 +46,7 @@ class UserDeletionIntegrationTest {
             for (User user : new User[]{removed, kept}) {
                 em.persist(PlaybackHistory.builder().user(user).trackPath("song.mp3").title("Song").artist("Artist").nasPathId(1L).completed(true).build());
                 em.persist(FavoriteTrack.builder().user(user).trackPath("song.mp3").title("Song").nasPathId(1L).build());
+                MusicRoom room = new MusicRoom(); room.setId("room" + user.getId()); room.setOwnerId(user.getId()); room.setState("{}"); em.persist(room);
                 em.persist(SnakeScore.builder().user(user).score(100).build());
                 em.persist(Notification.builder().user(user).type("test").title("Notice").build());
                 em.persist(ArtistProfile.builder().user(user).name("Artist " + user.getUsername()).build());

@@ -176,6 +176,11 @@ public class ChatService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown sticker");
             }
             msgType = MessageType.STICKER;
+        } else if ("ROOM".equals(request.getMessageType())) {
+            if (request.getVideoId() == null || !request.getVideoId().matches("[a-z0-9]{10}")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown room");
+            }
+            msgType = MessageType.ROOM;
         }
 
         ChatMessage replyTo = null;

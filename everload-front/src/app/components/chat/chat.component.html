@@ -234,7 +234,7 @@
               </div>
 
               <!-- Mensaje de texto normal -->
-              <div *ngIf="!isYoutubeShare(msg) && !isBuzz(msg) && msg.messageType !== 'STICKER'"
+              <div *ngIf="!isYoutubeShare(msg) && !isBuzz(msg) && msg.messageType !== 'STICKER' && msg.messageType !== 'ROOM'"
                 class="message-bubble"
                 [class.own-bubble]="isOwnMessage(msg)"
                 [class.other-bubble]="!isOwnMessage(msg)">
@@ -267,6 +267,11 @@
                   <span class="msg-ticks" *ngIf="getTickStatus(msg) as tick" [class.ticks-read]="tick === 'read'">{{ tick === 'read' ? '✓✓' : '✓' }}</span>
                   <button *ngIf="canSendMessage()" type="button" class="msg-inline-btn" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate" [attr.aria-label]="'CHAT.REPLY' | translate"><mat-icon>reply</mat-icon></button>
                 </div>
+              </div>
+
+              <div *ngIf="msg.messageType === 'ROOM'" class="room-invite">
+                <app-room-invite [name]="msg.content" [roomId]="msg.videoId!" [own]="isOwnMessage(msg)" [stay]="embedded"></app-room-invite>
+                <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
               </div>
 
               <div *ngIf="isBuzz(msg)" class="buzz-message" [class.own-buzz]="isOwnMessage(msg)">

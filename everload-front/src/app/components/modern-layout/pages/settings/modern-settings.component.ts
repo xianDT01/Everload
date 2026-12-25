@@ -22,7 +22,7 @@ export type ArtistPhotoSource = 'deezer' | 'album_cover';
 export type ChannelMode = 'stereo' | 'mono' | 'left' | 'right' | 'swap';
 
 export const DEFAULT_SIDEBAR_ORDER = [
-  'home', 'discover', 'search', 'library', 'albums', 'artists',
+  'home', 'discover', 'rooms', 'search', 'library', 'albums', 'artists',
   'playlists', 'favorites', 'activity', 'ytmusic', 'downloads', 'settings',
 ];
 

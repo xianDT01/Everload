@@ -2,6 +2,7 @@ import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MusicService } from '../../services/music.service';
 import { ModernStateService } from './modern-state.service';
+import { RoomsService } from '../../services/rooms.service';
 import { ModernAppearanceService } from './modern-appearance.service';
 
 export { THEMES } from './modern-themes';
@@ -22,10 +23,16 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
     return this.appearance.themes.find(theme => theme.id === this.currentTheme)?.dark === false ? 'light' : 'dark';
   }
 
+  /** A room already shows its song and its queue; the side column would repeat them. */
+  get showSide(): boolean {
+    return (this.showQueue || this.showNowPlaying) && !(this.rooms.view && window.location.pathname.includes('/modern/rooms'));
+  }
+
   constructor(private music: MusicService, public modState: ModernStateService,
-    public appearance: ModernAppearanceService) {}
+    public appearance: ModernAppearanceService, private rooms: RoomsService) {}
 
   ngOnInit() {
+    this.rooms.resume();
     let previousSkin = '';
     this.subs.push(
       this.appearance.changes$.subscribe(prefs => {

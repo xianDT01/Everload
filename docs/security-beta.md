@@ -17,7 +17,7 @@ Two Spring MVC findings require application-specific features which are absent:
 | Finding | Vendor conditions | EverLoad assessment |
 | --- | --- | --- |
 | [CVE-2026-47884](https://spring.io/security/cve-2026-47884/) | XsltView, broad view-rendering mapping and an implicit view name | No XSLT views or resolver. SpaController returns the constant explicit view `forward:/index.html`. Other controllers return API data, not server-rendered templates. |
-| [CVE-2026-47890](https://spring.io/security/cve-2026-47890/) | Rendering view fragments over Server-Sent Events with attacker-controlled data | No SSE view-fragment rendering, SseEmitter or FragmentsRendering. The client is an Angular SPA. |
+| [CVE-2026-47890](https://spring.io/security/cve-2026-47890/) | Rendering view fragments over Server-Sent Events with attacker-controlled data | No SSE view-fragment rendering, SseEmitter or FragmentsRendering. Listening rooms write `text/event-stream` themselves through a plain ResponseBodyEmitter, and only with JSON produced by Jackson, which cannot contain a line break. The client is an Angular SPA. |
 
 This is a **not-applicable assessment of the current application**, not a claim
 that Spring 6.2.19 contains the upstream fixes. Other applications using the same

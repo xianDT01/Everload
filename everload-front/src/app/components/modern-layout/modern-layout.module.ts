@@ -41,6 +41,8 @@ import { ModernTrackMenuDirective } from './track-menu/modern-track-menu.directi
 import { ModernCoverComponent } from './modern-cover.component';
 import { ModernRevealDirective } from './modern-reveal.directive';
 import { ModernDiscoverComponent } from './pages/discover/modern-discover.component';
+import { ModernRoomsComponent } from './pages/rooms/modern-rooms.component';
+import { RoomBadgeComponent } from './pages/rooms/room-badge.component';
 
 const routes: Routes = [
   {
@@ -60,6 +62,7 @@ const routes: Routes = [
       { path: 'search',    component: ModernSearchComponent },
       { path: 'ytmusic',   component: ModernYtMusicComponent },
       { path: 'downloads', component: ModernDownloadsComponent },
+      { path: 'rooms',     component: ModernRoomsComponent },
       { path: 'settings',  component: ModernSettingsComponent },
     ]
   }
@@ -104,6 +107,7 @@ const routes: Routes = [
     ModernRevealDirective,
     ModernTrackMenuDirective,
     ModernLibraryGridComponent,
+    RoomBadgeComponent,
     MatIconModule,
     CommonModule,
     FormsModule,

@@ -63,6 +63,8 @@ public class SecurityConfig {
             }))
             .authorizeHttpRequests(auth -> {
                 auth
+                    // Second pass of a request that was already authorized (live room connections).
+                    .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/setup/status").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/setup/admin").permitAll()

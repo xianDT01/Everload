@@ -33,7 +33,7 @@ export interface ChatMessageDto {
   senderUsername: string;
   senderAvatarUrl?: string;
   content: string;
-  messageType: 'TEXT' | 'YOUTUBE_SHARE' | 'BUZZ' | 'STICKER';
+  messageType: 'TEXT' | 'YOUTUBE_SHARE' | 'BUZZ' | 'STICKER' | 'ROOM';
   videoId?: string;
   videoTitle?: string;
   thumbnailUrl?: string;
