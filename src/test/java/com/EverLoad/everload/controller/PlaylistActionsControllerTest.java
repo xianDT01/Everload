@@ -21,7 +21,7 @@ class PlaylistActionsControllerTest {
     private final TransactionTemplate transactions = mock(TransactionTemplate.class);
     private final UserDetails principal = mock(UserDetails.class);
     private final User user = User.builder().id(7L).username("reader").build();
-    private final PlaylistActionsController controller = new PlaylistActionsController(playlists, users, importer, transactions);
+    private final PlaylistActionsController controller = new PlaylistActionsController(playlists, users, importer, transactions, mock(com.everload.everload.service.AutoPlaylistService.class));
 
     PlaylistActionsControllerTest() {
         when(principal.getUsername()).thenReturn("reader");

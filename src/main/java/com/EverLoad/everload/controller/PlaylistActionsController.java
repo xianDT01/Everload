@@ -5,6 +5,7 @@ import com.everload.everload.model.PlaylistTrack;
 import com.everload.everload.model.User;
 import com.everload.everload.repository.PlaylistRepository;
 import com.everload.everload.repository.UserRepository;
+import com.everload.everload.service.AutoPlaylistService;
 import com.everload.everload.service.PlaylistImportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,7 +15,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/playlists")
@@ -25,8 +29,44 @@ public class PlaylistActionsController {
     private final UserRepository users;
     private final PlaylistImportService importer;
     private final TransactionTemplate transactions;
+    private final AutoPlaylistService automatic;
+
+    private static final int MAX_SAVED = 500;
 
     public record ImportRequest(String url, String name) {}
+    public record SaveRequest(String name, List<AutoPlaylistService.AutoTrack> tracks) {}
+
+    /** Playlists that write themselves from what this person listens to. */
+    @GetMapping("/auto")
+    public List<AutoPlaylistService.AutoPlaylist> auto(@AuthenticationPrincipal UserDetails principal) {
+        return automatic.forUser(user(principal));
+    }
+
+    /** A whole playlist at once: an automatic one, or what played in a room. */
+    @PostMapping("/save")
+    public Playlist save(@AuthenticationPrincipal UserDetails principal, @RequestBody SaveRequest request) {
+        String name = request.name() == null ? "" : request.name().strip();
+        List<AutoPlaylistService.AutoTrack> tracks = request.tracks() == null ? List.of() : request.tracks();
+        boolean valid = !name.isEmpty() && name.length() <= 200 && !tracks.isEmpty() && tracks.size() <= MAX_SAVED
+                && tracks.stream().allMatch(t -> t.trackPath() != null && !t.trackPath().isBlank() && t.trackPath().length() <= 255);
+        if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid playlist");
+        User owner = user(principal);
+        return transactions.execute(status -> {
+            Playlist playlist = Playlist.builder().user(owner).name(name).build();
+            Set<String> seen = new HashSet<>();
+            for (AutoPlaylistService.AutoTrack t : tracks) {
+                boolean online = "youtube".equals(t.source()) || "ytmusic".equals(t.source());
+                long nasPathId = t.nasPathId() == null ? 0 : t.nasPathId();
+                if (!seen.add(nasPathId + ":" + t.trackPath())) continue;
+                playlist.getTracks().add(PlaylistTrack.builder().playlist(playlist).position(playlist.getTracks().size()).trackPath(t.trackPath())
+                        .title(t.title() == null || t.title().isBlank() ? t.trackPath() : cut(t.title())).artist(cut(t.artist())).album(cut(t.album()))
+                        .source(online ? t.source() : "nas").nasPathId(nasPathId).durationSeconds(t.durationSeconds()).build());
+            }
+            return playlists.save(playlist);
+        });
+    }
+
+    private static String cut(String text) { return text == null || text.length() <= 255 ? text : text.substring(0, 255); }
 
     private User user(UserDetails principal) {
         return users.findByUsername(principal.getUsername())

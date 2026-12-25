@@ -16,6 +16,16 @@ public interface PlaylistTrackRepository extends JpaRepository<PlaylistTrack, Lo
     java.util.Optional<PlaylistTrack> findByPlaylistAndTrackPathAndNasPathId(Playlist playlist, String trackPath, Long nasPathId);
     java.util.Optional<PlaylistTrack> findByIdAndPlaylist(Long id, Playlist playlist);
 
+    /** Playlists that already had the other copy do not need two. */
+    @Modifying
+    @Query("DELETE FROM PlaylistTrack pt WHERE pt.nasPathId = :nasPathId AND pt.trackPath = :from AND pt.source = 'nas' " +
+            "AND pt.playlist.id IN (SELECT other.playlist.id FROM PlaylistTrack other WHERE other.nasPathId = :nasPathId AND other.trackPath = :to)")
+    int removeWhereBoth(@Param("nasPathId") Long nasPathId, @Param("from") String from, @Param("to") String to);
+
+    @Modifying
+    @Query("UPDATE PlaylistTrack pt SET pt.trackPath = :to WHERE pt.nasPathId = :nasPathId AND pt.trackPath = :from AND pt.source = 'nas'")
+    int moveTrack(@Param("nasPathId") Long nasPathId, @Param("from") String from, @Param("to") String to);
+
     @Modifying
     @Transactional
     @Query("UPDATE PlaylistTrack pt " +

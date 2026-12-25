@@ -36,7 +36,7 @@ class UserLibraryControllerTest {
         history = mock(PlaybackHistoryRepository.class);
         UserRepository users = mock(UserRepository.class);
         nasService = mock(NasService.class);
-        controller = new UserLibraryController(favorites, history, users, nasService);
+        controller = new UserLibraryController(favorites, history, users, nasService, new com.everload.everload.service.ListeningRecapService(history));
         user = User.builder().username("xianDT").build();
         principal = mock(UserDetails.class);
         when(principal.getUsername()).thenReturn("xianDT");
