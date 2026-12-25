@@ -234,7 +234,7 @@
               </div>
 
               <!-- Mensaje de texto normal -->
-              <div *ngIf="!isYoutubeShare(msg) && !isBuzz(msg) && msg.messageType !== 'STICKER'"
+              <div *ngIf="!isYoutubeShare(msg) && !isBuzz(msg) && msg.messageType !== 'STICKER' && msg.messageType !== 'ROOM'"
                 class="message-bubble"
                 [class.own-bubble]="isOwnMessage(msg)"
                 [class.other-bubble]="!isOwnMessage(msg)">
@@ -254,14 +254,24 @@
               </div>
 
               <div *ngIf="msg.messageType === 'STICKER'" class="sticker-message">
-                <img *ngIf="stickerFor(msg.content) as sticker; else unavailableSticker" [src]="sticker.src" [alt]="sticker.label" width="168" height="168" loading="lazy" />
+                <ng-container *ngIf="stickerFor(msg.content) as sticker; else unavailableSticker">
+                  <img *ngIf="!sticker.sound; else soundSticker" [src]="sticker.src" [alt]="sticker.label" width="168" height="168" loading="lazy" />
+                  <ng-template #soundSticker><button type="button" class="sticker-sound" [class.playing]="stickerPlayer.playing === msg.id" (click)="stickerPlayer.toggle(msg.id, sticker.sound!)" [title]="'CHAT.STICKER_PLAY' | translate" [attr.aria-label]="'CHAT.STICKER_PLAY' | translate">
+                    <img [src]="sticker.src" [alt]="sticker.label" width="168" height="168" loading="lazy" /><mat-icon>{{ stickerPlayer.playing === msg.id ? 'stop' : 'volume_up' }}</mat-icon></button></ng-template>
+                </ng-container>
                 <ng-template #unavailableSticker><span>{{ 'CHAT.STICKER_UNAVAILABLE' | translate }}</span></ng-template>
                 <div class="sticker-footer">
-                  <button *ngIf="msg.content.startsWith('custom-')" type="button" class="msg-inline-btn" [disabled]="savingSticker !== null || savedStickers.has(msg.id)" (click)="saveSticker(msg)" [title]="'CHAT.STICKER_SAVE' | translate" [attr.aria-label]="'CHAT.STICKER_SAVE' | translate"><mat-icon>{{ savedStickers.has(msg.id) ? 'check' : 'add_circle_outline' }}</mat-icon></button>
+                  <button *ngIf="stickerFor(msg.content)?.src?.includes('/stickers/media/')" type="button" class="msg-inline-btn" [disabled]="savingSticker !== null || savedStickers.has(msg.id)" (click)="saveSticker(msg)" [title]="'CHAT.STICKER_SAVE' | translate" [attr.aria-label]="'CHAT.STICKER_SAVE' | translate"><mat-icon>{{ savedStickers.has(msg.id) ? 'check' : 'add_circle_outline' }}</mat-icon></button>
+                  <button *ngIf="packOffer?.messageId === msg.id" type="button" class="msg-inline-btn sticker-pack-offer" [disabled]="savingSticker !== null" (click)="savePack(msg)">{{ 'CHAT.STICKER_PACK_SAVE' | translate:packOffer }}</button>
                   <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
                   <span class="msg-ticks" *ngIf="getTickStatus(msg) as tick" [class.ticks-read]="tick === 'read'">{{ tick === 'read' ? '✓✓' : '✓' }}</span>
                   <button *ngIf="canSendMessage()" type="button" class="msg-inline-btn" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate" [attr.aria-label]="'CHAT.REPLY' | translate"><mat-icon>reply</mat-icon></button>
                 </div>
+              </div>
+
+              <div *ngIf="msg.messageType === 'ROOM'" class="room-invite">
+                <app-room-invite [name]="msg.content" [roomId]="msg.videoId!" [own]="isOwnMessage(msg)" [stay]="embedded"></app-room-invite>
+                <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
               </div>
 
               <div *ngIf="isBuzz(msg)" class="buzz-message" [class.own-buzz]="isOwnMessage(msg)">

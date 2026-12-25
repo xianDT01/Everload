@@ -18,7 +18,7 @@ Usa datos de prueba y volumenes independientes, no tu unica copia de seguridad.
 
 - Asistente inicial: idioma, administrador con correo y configuracion opcional de biblioteca e integraciones. Sin credenciales por defecto.
 - Biblioteca musical con artistas, albumes, playlists, favoritos y cola de reproduccion.
-- Reproductores Modern y EverWave, ademas del escritorio de estilo Windows XP.
+- Reproductor Modern, ademas del escritorio de estilo Windows XP.
 - Descargas de contenido compatible con yt-dlp y herramientas para convertir y recortar audio.
 - Radio online, cabina DJ y chat entre usuarios.
 - Panel de administracion, permisos de usuario y almacenamiento persistente.

@@ -153,16 +153,8 @@
         <h2 class="mst-section-title">{{ 'MUSIC.MODERN_EQUALIZER' | translate }}</h2>
         <p class="mst-section-desc">{{ 'MUSIC.MODERN_SETTINGS_EQ_DESC' | translate }}</p>
       </div>
-      <button class="mst-reset-btn" (click)="resetEq()">{{ 'MUSIC.MODERN_RESET' | translate }}</button>
     </div>
-    <div class="mst-eq-bands">
-      <div class="mst-eq-band" *ngFor="let b of eqBands; let i = index">
-        <input type="range" class="mst-eq-slider" min="-12" max="12" step="0.5"
-               [value]="eqBands[i]" (input)="setEqBand(i, $event)" />
-        <span class="mst-eq-val">{{ eqBands[i] > 0 ? '+' : '' }}{{ eqBands[i] | number:'1.0-1' }}</span>
-        <span class="mst-eq-label">{{ eqLabels[i] }}</span>
-      </div>
-    </div>
+    <app-modern-equalizer></app-modern-equalizer>
   </section>
 
   <!-- Sidebar order -->

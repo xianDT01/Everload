@@ -1,0 +1,72 @@
+# Modo Windows: escritorio
+
+El estado de cada ventana sigue en `now-playing-panel.component.ts`; lo nuevo vive en ficheros aparte.
+
+| Pieza | Fichero | Carga |
+|---|---|---|
+| Acoplar, cambiar de ventana y sesión | `xp-window-manager.ts` | con el escritorio |
+| Avisos junto al reloj | `xp-balloon.component.ts` | con el escritorio |
+| Paint | `xp-paint.component.*`, `xp-paint-tools.ts` | al abrirlo |
+| Snake | `xp-snake.component.*`, `snake-game.ts` (reglas) | al abrirlo |
+| Papelera | `xp-recycle-bin.component.*`, `xp-recycle-notes.ts`, `NasTrashService.java` | al abrirla |
+| Salas | `xp-rooms.component.ts` (la página de Modern con los colores del escritorio) | al abrirla |
+| Skins de Winamp | `winamp-skin*.ts`, `winamp-skins.component.ts` | al usarlas |
+
+`lazy-mount.component.ts` descarga un componente la primera vez que hace falta y le pasa entradas y salidas.
+
+## Ventanas
+
+- Arrastrar a un lado ocupa media pantalla; arriba, maximiza. Al separarla recupera su tamaño.
+  Winamp, Buscaminas y Snake tienen tamaño fijo y no se acoplan.
+- `Ctrl` + la tecla a la izquierda del 1 (`º` en español) cambia de ventana. `Mayús` va hacia atrás y `Esc` cancela.
+  Se identifica por posición (`Backquote`), no por el carácter.
+- Una ventana nueva se añade a `WINDOW_FIELDS`, además de a los `switch` del panel.
+
+## Sesión
+
+Se guarda en este navegador, por cuenta, en `everload.windows.session.<usuario>`: ventanas abiertas, sitio, tamaño,
+orden, minimizadas, maximizadas y acopladas. Va aparte del almacén de la cuenta, que contiene el fondo de pantalla y
+sería costoso reescribir en cada clic. Las conversaciones vuelven cuando llega su grupo. Lo dañado se descarta.
+
+## Avisos
+
+Uno cada vez: canción nueva (con «Siguiente canción»), alguien que se conecta y mensajes. La presencia se consulta cada
+30 segundos con el escritorio abierto. Mientras se muestran, el aviso general de la web no se repite. Se quitan en
+Panel de control → Escritorio.
+
+## Paint
+
+Los dibujos se envían como sticker desde un paquete propio llamado «Paint»: el chat no admite imágenes sueltas y así no
+hace falta tocar el servidor. El dibujo sin terminar se conserva en el navegador.
+
+## Skins de Winamp
+
+Se admiten las clásicas de Winamp 2 (`.wsz` o `.zip`, hasta 10 MB). Se guardan en IndexedDB, por cuenta. Las imágenes que
+falten se dibujan con el color de la ventana principal. No se incluye ninguna skin: sus derechos son de sus autores.
+
+## Snake
+
+Tres modos (clásico, con muros y laberinto) que comparten clasificación: 10, 15 y 20 puntos por fruta. Cada cinco frutas
+sube la velocidad y sale una dorada, que vale menos cuanto más se tarda. Se pausa con `Espacio`, `P` o `Esc`, y sola si
+algo se le pone delante (`snakeActive` en el panel). El récord y la puntuación que no se pudo enviar quedan en
+`everload.windows.snake.<usuario>`; se vuelve a enviar al abrir el juego.
+
+## Papelera
+
+El explorador del NAS y el Bloc de notas envían a la papelera; el explorador clásico (`nas-browser`) sigue borrando del todo.
+
+- **NAS:** se mueve a `.everload-papelera/<id>/` dentro de la misma ruta, junto a `info.json`. Bibliotecas, búsquedas,
+  carátulas y zips saltan esa carpeta. Favoritos, historial y playlists se conservan hasta el borrado definitivo, así que
+  vuelven al restaurar. La limpieza de referencias huérfanas del administrador sí los quita. Si el sitio está ocupado,
+  se restaura con un número.
+- **Notas:** quedan en este navegador, en `everload.windows.papelera.<usuario>`.
+- Nada se vacía solo: lo borrado sigue ocupando disco, y entra en las copias de seguridad, hasta vaciarla.
+
+## Salas
+
+Es la misma página que en Modern ([salas](salas.md)). Cerrar la ventana no saca de la sala: la música sigue.
+
+## Teclado
+
+Angular conserva un solo `@HostListener` por evento y clase; el último sustituye a los demás sin avisar. Por eso el panel
+tiene un único `onDocumentKeydown` y un único `onDocumentClick` que reparten.

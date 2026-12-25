@@ -1,3 +1,4 @@
+import { ModernTrackMenuDirective } from '../track-menu/modern-track-menu.directive';
 import { TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -6,6 +7,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { MusicService, MusicMetadataDto } from '../../../services/music.service';
 import { NasService } from '../../../services/nas.service';
+import { NotificationService } from '../../../services/notification.service';
 import { AuthService } from '../../../services/auth.service';
 import { ModernStateService } from '../modern-state.service';
 import { ModernLibraryComponent } from './library/modern-library.component';
@@ -26,11 +28,12 @@ describe('Modern cover recovery', () => {
     };
     await TestBed.configureTestingModule({
       declarations: [ModernLibraryComponent, ModernAlbumsComponent],
-      imports: [CommonModule, FormsModule, ScrollingModule, TranslateModule.forRoot()],
+      imports: [ModernTrackMenuDirective, CommonModule, FormsModule, ScrollingModule, TranslateModule.forRoot()],
       providers: [
         { provide: MusicService, useValue: music },
         { provide: NasService, useValue: {} },
-        { provide: AuthService, useValue: {} },
+        { provide: AuthService, useValue: { canManageNas: () => false } },
+        { provide: NotificationService, useValue: { showToast: () => {} } },
         { provide: ModernStateService, useValue: {
           pathId$: new BehaviorSubject(1), getOverview: () => of({ tracks, indexing: false })
         } }

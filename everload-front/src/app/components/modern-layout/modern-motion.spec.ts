@@ -5,6 +5,7 @@ import { MusicService } from '../../services/music.service';
 import { ModernAppearanceService } from './modern-appearance.service';
 import { ModernLayoutComponent } from './modern-layout.component';
 import { ModernStateService } from './modern-state.service';
+import { RoomsService } from '../../services/rooms.service';
 
 describe('Modern shared motion styles', () => {
   beforeEach(async () => {
@@ -12,10 +13,11 @@ describe('Modern shared motion styles', () => {
       declarations: [ModernLayoutComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
+        {provide: RoomsService, useValue: {resume: () => undefined}},
         {provide: MusicService, useValue: {playerOpenRequested$:of()}},
-        {provide: ModernStateService, useValue: {showQueue$:of(false),showFullscreen$:of(false)}},
+        {provide: ModernStateService, useValue: {showQueue$:of(false),showNowPlaying$:of(false),showFullscreen$:of(false)}},
         {provide: ModernAppearanceService, useValue: {
-          value: {bar:'bottom',skin:'original',queueSide:'right',covers:'default',background:'solid',backgroundIntensity:55,queueWidth:280,reducedMotion:false},
+          themes: [], value: {bar:'bottom',skin:'original',queueSide:'right',covers:'default',background:'solid',backgroundIntensity:55,queueWidth:280,reducedMotion:false},
           changes$:of({skin:'original'}),theme$:of('gruvbox-classic')
         }}
       ]

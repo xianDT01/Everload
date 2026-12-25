@@ -2,7 +2,7 @@
   <h1 class="mfav-title">❤️ {{ 'MUSIC.MODERN_SIDEBAR_FAVORITES' | translate }}</h1>
   <div class="mfav-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
   <div class="mfav-list" *ngIf="!loading">
-    <div class="mfav-row" *ngFor="let t of tracks; let i = index" (dblclick)="play(i)">
+    <div class="mfav-row" [mlTrackMenu]="t" [mlTrackMenuPath]="t.nasPathId" *ngFor="let t of tracks; let i = index" (dblclick)="play(i)">
       <span class="mfav-num">{{ i + 1 }}</span>
       <div class="mfav-cover">
         <img [src]="cover(t)" (error)="$any($event.target).style.display='none'" />
@@ -11,7 +11,7 @@
         <span class="mfav-title-text">{{ t.title }}</span>
         <span class="mfav-artist">{{ t.artist }}</span>
       </div>
-      <span class="mfav-album">{{ t.album }}</span>
+      <span class="mfav-album">{{ t.album || (t.source === 'ytmusic' ? 'YouTube Music' : '') }}</span>
       <button class="mfav-heart" (click)="unfavorite(t); $event.stopPropagation()">❤️</button>
     </div>
     <div class="mfav-empty" *ngIf="tracks.length === 0">{{ 'MUSIC.MODERN_NO_FAVORITES' | translate }}</div>

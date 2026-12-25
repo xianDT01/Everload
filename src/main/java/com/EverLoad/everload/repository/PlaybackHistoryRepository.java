@@ -21,7 +21,23 @@ public interface PlaybackHistoryRepository extends JpaRepository<PlaybackHistory
            "GROUP BY h.user.id, h.trackPath, h.title, h.artist, h.album, h.nasPathId")
     List<Object[]> findDiscoveryListening(@Param("since") LocalDateTime since);
 
-    List<PlaybackHistory> findByUserOrderByPlayedAtDesc(User user, Pageable pageable);
+    /** Without YouTube Music (negative ids), which the player remembers on each device. */
+    @Query("SELECT h FROM PlaybackHistory h WHERE h.user = :user AND (h.nasPathId IS NULL OR h.nasPathId >= 0) ORDER BY h.playedAt DESC")
+    List<PlaybackHistory> findByUserOrderByPlayedAtDesc(@Param("user") User user, Pageable pageable);
+
+    @Query("SELECT h.trackPath, h.title, h.artist, h.album, h.nasPathId, h.durationSeconds, h.playedAt " +
+           "FROM PlaybackHistory h WHERE h.user = :user AND h.playedAt >= :from AND h.playedAt < :to ORDER BY h.playedAt")
+    List<Object[]> findPlaysBetween(@Param("user") User user, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    @Query("SELECT DISTINCT YEAR(h.playedAt) FROM PlaybackHistory h WHERE h.user = :user ORDER BY YEAR(h.playedAt) DESC")
+    List<Integer> findYearsByUser(@Param("user") User user);
+
+    @Query("SELECT DISTINCT h.artist FROM PlaybackHistory h WHERE h.user = :user AND h.playedAt < :before AND h.artist IS NOT NULL")
+    List<String> findArtistsBefore(@Param("user") User user, @Param("before") LocalDateTime before);
+
+    @Modifying
+    @Query("UPDATE PlaybackHistory h SET h.trackPath = :to WHERE h.nasPathId = :nasPathId AND h.trackPath = :from")
+    int moveTrack(@Param("nasPathId") Long nasPathId, @Param("from") String from, @Param("to") String to);
 
     long countByUser(User user);
 
@@ -36,7 +52,7 @@ public interface PlaybackHistoryRepository extends JpaRepository<PlaybackHistory
                               @Param("album") String album);
 
     @Query("SELECT h.trackPath, h.title, h.artist, h.album, h.nasPathId, COUNT(h) as cnt " +
-           "FROM PlaybackHistory h WHERE h.user = :user " +
+           "FROM PlaybackHistory h WHERE h.user = :user AND (h.nasPathId IS NULL OR h.nasPathId >= 0) " +
            "GROUP BY h.trackPath, h.title, h.artist, h.album, h.nasPathId " +
            "ORDER BY cnt DESC")
     List<Object[]> findTopPlayedByUser(@Param("user") User user, Pageable pageable);

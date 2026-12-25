@@ -21,7 +21,7 @@ describe('ChatComponent conversations', () => {
     groups = new BehaviorSubject([online, offline, group]);
     users = new BehaviorSubject({ username: 'Demo', role: 'NAS_USER' });
     service = jasmine.createSpyObj('ChatService', ['refreshGroups', 'startGroupsPolling', 'stopGroupsPolling', 'stopPolling',
-      'markGroupRead', 'markRead', 'getMessages', 'getReadStatus', 'startPolling', 'isGroupUnread', 'getMembers', 'clearMessages', 'deleteGroup', 'deleteMessage', 'sendSticker']);
+      'markGroupRead', 'markRead', 'getMessages', 'getReadStatus', 'startPolling', 'isGroupUnread', 'getMembers', 'clearMessages', 'deleteGroup', 'deleteMessage', 'sendSticker', 'saveReceivedSticker', 'getStickerPackOffer', 'saveReceivedStickerPack']);
     service.groups$ = groups.asObservable();
     service.markRead.and.returnValue(of({})); service.getMessages.and.returnValue(of([]));
     service.getReadStatus.and.returnValue(of({})); service.getMembers.and.returnValue(of([]));
@@ -44,6 +44,19 @@ describe('ChatComponent conversations', () => {
     expect(chat.messageInput).toBe('Draft'); expect(chat.replyTo).toBeNull();
     expect(chat.messages[0].messageType).toBe('STICKER');
     expect(chat.groups[0].lastMessage).toContain('TEMAZO');
+  });
+
+  it('saves a received sticker and offers its whole pack only when the sender shares it', () => {
+    const message = {id: 20, content:'sounds-11111111-1111-4111-8111-111111111111', messageType:'STICKER', sentAt:'now'} as any;
+    expect(chat.stickerFor(message.content)?.sound).toContain('/sound'); expect(chat.stickerFor('temazo')?.sound).toBeUndefined();
+    service.saveReceivedSticker.and.returnValue(of({})); service.getStickerPackOffer.and.returnValue(of(null));
+    chat.saveSticker(message); expect(chat.savedStickers.has(20)).toBeTrue(); expect(chat.packOffer).toBeNull();
+    service.getStickerPackOffer.and.returnValue(of({name:'Shin-chan', size:61})); chat.saveSticker(message);
+    expect(chat.packOffer).toEqual({messageId:20, name:'Shin-chan', size:61});
+    service.saveReceivedStickerPack.and.returnValue(throwError(() => new Error('full'))); chat.savePack(message);
+    expect(chat.packOffer).not.toBeNull(); expect(chat.savingSticker).toBeNull();
+    service.saveReceivedStickerPack.and.returnValue(of({})); chat.savePack(message);
+    expect(chat.packOffer).toBeNull(); expect(chat.savingSticker).toBeNull();
   });
 
   it('keeps the picker and reply available when sticker delivery fails', () => {

@@ -6,6 +6,9 @@ import { MusicService, MusicMetadataDto } from '../../../../services/music.servi
 import { NasService } from '../../../../services/nas.service';
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
+import { NotificationService } from '../../../../services/notification.service';
+import { TranslateService } from '@ngx-translate/core';
+import { COVER_MAX, COVER_MIN, LibraryMode, readLibraryView, saveLibraryView } from './modern-library-view';
 
 type SortCol = 'title' | 'artist' | 'album' | 'duration';
 
@@ -22,12 +25,22 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
   query = '';
   pathId: number | null = null;
   selectedPaths = new Set<string>();
+  identifyingPaths = new Set<string>();
   metadataEditorOpen = false;
   metadataSaving = false;
   metadataProgress = '';
   metadataError = '';
   bulkFields = { title: false, artist: false, album: false };
   bulkValues = { title: '', artist: '', album: '' };
+
+  view = readLibraryView();
+  readonly coverMin = COVER_MIN;
+  readonly coverMax = COVER_MAX;
+  readonly views: { mode: LibraryMode; name: string; path: string }[] = [
+    { mode: 'list', name: 'MUSIC.MODERN_VIEW_LIST', path: 'M4 5h4v4H4V5Zm6 1h10v2H10V6ZM4 11h4v4H4v-4Zm6 1h10v2H10v-2ZM4 17h4v4H4v-4Zm6 1h10v2H10v-2Z' },
+    { mode: 'compact', name: 'MUSIC.MODERN_VIEW_COMPACT', path: 'M4 5h16v1.6H4V5Zm0 4.1h16v1.6H4V9.1Zm0 4.2h16v1.6H4v-1.6Zm0 4.1h16V19H4v-1.6Z' },
+    { mode: 'grid', name: 'MUSIC.MODERN_VIEW_GRID', path: 'M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z' }
+  ];
 
   sortCol: SortCol | null = null;
   sortDir: 'asc' | 'desc' = 'asc';
@@ -59,7 +72,10 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
     this.viewportResize.observe(element);
   }
 
-  constructor(public music: MusicService, private state: ModernStateService, private nas: NasService, private auth: AuthService) {}
+  constructor(public music: MusicService, private state: ModernStateService, private nas: NasService, private auth: AuthService,
+    private notify: NotificationService, private translate: TranslateService) {}
+
+  get canEdit(): boolean { return this.auth.canManageNas(); }
 
   ngOnInit() {
     this.sub = this.state.pathId$.subscribe(pid => {
@@ -107,6 +123,9 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => this.applyFilterSort(), 80);
   }
+
+  setView(mode: LibraryMode) { this.view.mode = mode; saveLibraryView(this.view); }
+  setCover(size: number) { this.view.cover = size; saveLibraryView(this.view); }
 
   isSelected(track: MusicMetadataDto): boolean { return this.selectedPaths.has(track.path); }
 
@@ -226,13 +245,7 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
 
   appendTrack(t: MusicMetadataDto) {
     if (this.pathId == null) return;
-    const q = this.music.queueSnapshot;
-    const pid = this.pathId;
-    if (q.pathId === pid && q.tracks.length) {
-      this.music.updateQueue(pid, [...q.tracks, t], q.index);
-    } else {
-      this.music.setQueue(pid, [t], 0);
-    }
+    this.music.enqueue(t, this.pathId, 'last');
   }
 
   loadPlaylists() {
@@ -264,6 +277,41 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
     if (!pl || !track) return false;
     const pid = track.nasPathId ?? this.pathId;
     return (pl.tracks ?? []).some((t: any) => t.trackPath === track.path && (pid == null || t.nasPathId === pid));
+  }
+
+  /** Identifies a track by its audio fingerprint; the server writes the tags and cover it finds. */
+  identify(track: MusicMetadataDto, event: Event) {
+    event.stopPropagation();
+    const pathId = track.nasPathId ?? this.pathId;
+    if (!this.canEdit || pathId == null || this.identifyingPaths.has(track.path)) return;
+    this.identifyingPaths.add(track.path);
+    const name = track.title || track.name;
+    this.music.fingerprintTrack(pathId, track.path).pipe(
+      finalize(() => this.identifyingPaths.delete(track.path))
+    ).subscribe({
+      next: result => {
+        if (!result.found) {
+          this.notify.showToast('warning', name, result.error || this.translate.instant('NAS.FINGERPRINT_NOT_FOUND'));
+          return;
+        }
+        if (result.title) track.title = result.title;
+        if (result.artist) track.artist = result.artist;
+        if (result.album) track.album = result.album;
+        if (result.coverEmbedded) {
+          track.hasCover = true;
+          this.music.coverOverrideMap.delete(track.path);
+          this.music.invalidateTrackCover(pathId, track.path);
+        }
+        this.state.invalidateOverview(pathId);
+        const changes = [
+          result.tagsUpdated && this.translate.instant('NAS.FINGERPRINT_UPDATED'),
+          result.coverEmbedded && this.translate.instant('NAS.FINGERPRINT_COVER_ADDED'),
+        ].filter(Boolean);
+        this.notify.showToast('success', track.title || name,
+          changes.join(', ') || this.translate.instant('NAS.FINGERPRINT_IDENTIFIED'));
+      },
+      error: err => this.notify.showToast('error', name, err?.error?.error || this.translate.instant('CHAT.ERROR'))
+    });
   }
 
   fmt(s: number): string {

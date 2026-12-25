@@ -17,6 +17,7 @@ import java.util.Optional;
 public interface FavoriteTrackRepository extends JpaRepository<FavoriteTrack, Long> {
     List<FavoriteTrack> findByUser(User user, Sort sort);
     Optional<FavoriteTrack> findByUserAndTrackPathAndNasPathId(User user, String trackPath, Long nasPathId);
+    List<FavoriteTrack> findByNasPathIdAndTrackPath(Long nasPathId, String trackPath);
     boolean existsByUserAndTrackPathAndNasPathId(User user, String trackPath, Long nasPathId);
 
     @Modifying

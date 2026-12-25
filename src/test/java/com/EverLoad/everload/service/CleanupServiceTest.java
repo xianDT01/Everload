@@ -91,8 +91,9 @@ class CleanupServiceTest {
         PlaybackHistory incomplete = history(4L, null, "present.mp3");
         FavoriteTrack favoriteMissing = favorite(5L, 1L, "missing.mp3");
         FavoriteTrack favoritePresent = favorite(6L, 1L, "present.mp3");
+        FavoriteTrack favoriteYoutube = favorite(7L, -20L, "dRFJu1d5yOw");
         when(playbackHistoryRepository.findAll()).thenReturn(List.of(noRoot, noFile, present, incomplete));
-        when(favoriteTrackRepository.findAll()).thenReturn(List.of(favoriteMissing, favoritePresent));
+        when(favoriteTrackRepository.findAll()).thenReturn(List.of(favoriteMissing, favoritePresent, favoriteYoutube));
         when(nasPathRepository.findById(99L)).thenReturn(Optional.empty());
         when(nasPathRepository.findById(1L)).thenReturn(Optional.of(root));
 
@@ -101,13 +102,14 @@ class CleanupServiceTest {
         assertEquals(2, result.get("historyRemoved"));
         assertEquals(4, result.get("historyTotal"));
         assertEquals(1, result.get("favoritesRemoved"));
-        assertEquals(2, result.get("favoritesTotal"));
+        assertEquals(3, result.get("favoritesTotal"));
         verify(playbackHistoryRepository).delete(noRoot);
         verify(playbackHistoryRepository).delete(noFile);
         verify(playbackHistoryRepository, never()).delete(present);
         verify(playbackHistoryRepository, never()).delete(incomplete);
         verify(favoriteTrackRepository).delete(favoriteMissing);
         verify(favoriteTrackRepository, never()).delete(favoritePresent);
+        verify(favoriteTrackRepository, never()).delete(favoriteYoutube);
     }
 
     @Test

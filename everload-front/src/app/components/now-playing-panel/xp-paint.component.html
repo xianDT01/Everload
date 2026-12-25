@@ -1,0 +1,44 @@
+<div class="menu">
+  <button type="button" (click)="clear()">{{ 'WINDOWS.NOTEPAD_NEW' | translate }}</button>
+  <button type="button" (click)="file.click()">{{ 'WINDOWS.PAINT_OPEN' | translate }}</button>
+  <button type="button" (click)="save()">{{ 'WINDOWS.NOTEPAD_SAVE' | translate }}</button>
+  <button type="button" (click)="undo()" [disabled]="!undoStack.length">{{ 'WINDOWS.PAINT_UNDO' | translate }}</button>
+  <button type="button" (click)="redo()" [disabled]="!redoStack.length">{{ 'WINDOWS.PAINT_REDO' | translate }}</button>
+  <button type="button" (click)="asWallpaper()" [disabled]="!drawn">{{ 'WINDOWS.PAINT_WALLPAPER' | translate }}</button>
+  <input #file type="file" accept="image/*" hidden (change)="open(file)" />
+</div>
+<div class="work">
+  <div class="side" role="toolbar" [attr.aria-label]="'WINDOWS.PAINT_TOOLS' | translate">
+    <div class="tools">
+      <button type="button" *ngFor="let item of tools" [class.on]="tool === item.id" [attr.aria-pressed]="tool === item.id" (click)="tool = item.id"
+              [title]="'WINDOWS.PAINT_' + item.id | translate" [attr.aria-label]="'WINDOWS.PAINT_' + item.id | translate"><mat-icon>{{ item.icon }}</mat-icon></button>
+    </div>
+    <div class="sizes">
+      <button type="button" *ngFor="let item of sizes" [class.on]="size === item" [attr.aria-pressed]="size === item" (click)="size = item"
+              [title]="item + ' px'" [attr.aria-label]="('WINDOWS.PAINT_SIZE' | translate) + ' ' + item"><i [style.height.px]="item > 14 ? 14 : item"></i></button>
+    </div>
+    <button type="button" class="zoom" (click)="zoom = zoom === 1 ? 2 : 1" [title]="'WINDOWS.PAINT_ZOOM' | translate">{{ zoom * 100 }}%</button>
+  </div>
+  <div class="desk">
+    <div class="sheet" [style.width.px]="width * zoom" [style.height.px]="height * zoom">
+      <canvas #canvas [width]="width" [height]="height" [class]="tool" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="up($event)"
+              (contextmenu)="$event.preventDefault(); $event.stopPropagation()" [attr.aria-label]="'WINDOWS.PAINT_CANVAS' | translate"></canvas>
+      <input *ngIf="text as box" #writer class="writer" [style.left.px]="box.x * zoom" [style.top.px]="box.y * zoom" [style.color]="color" [style.font-size.px]="fontSize * zoom"
+             [(ngModel)]="box.value" maxlength="80" (keydown.enter)="write()" (blur)="write()" [attr.aria-label]="'WINDOWS.PAINT_text' | translate" />
+    </div>
+  </div>
+</div>
+<div class="foot">
+  <div class="current" aria-hidden="true"><i [style.background]="second"></i><i [style.background]="color"></i></div>
+  <div class="palette">
+    <button type="button" *ngFor="let item of colors" [style.background]="item" (click)="color = item" (contextmenu)="second = item; $event.preventDefault(); $event.stopPropagation()" [title]="'WINDOWS.PAINT_COLOR' | translate" [attr.aria-label]="item"></button>
+  </div>
+  <ng-container *ngIf="groups$ | async as groups">
+    <select [(ngModel)]="groupId" [attr.aria-label]="'WINDOWS.PAINT_TO' | translate">
+      <option [ngValue]="null" disabled>{{ 'WINDOWS.PAINT_TO' | translate }}</option>
+      <option *ngFor="let group of groups" [ngValue]="group.id">{{ name(group) }}</option>
+    </select>
+    <button type="button" class="send" (click)="send(groups)" [disabled]="groupId === null || !drawn || sending">{{ (sending ? 'WINDOWS.PAINT_SENDING' : 'WINDOWS.PAINT_SEND') | translate }}</button>
+  </ng-container>
+  <p role="status" *ngIf="status">{{ status | translate }}</p>
+</div>

@@ -96,6 +96,6 @@ describe('floatingPlayerMode', () => {
   it('does not replace Modern, the DJ decks or the full NAS player', () => {
     expect(floatingPlayerMode('/modern/library', 'island')).toBe('hidden');
     expect(floatingPlayerMode('/nas-music?mode=deck', 'island')).toBe('hidden');
-    expect(floatingPlayerMode('/nas-music', 'island')).toBe('full');
+    expect(floatingPlayerMode('/nas-music', 'island')).toBe('hidden');
   });
 });

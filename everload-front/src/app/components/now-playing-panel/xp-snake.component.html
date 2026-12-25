@@ -1,0 +1,47 @@
+<div class="bar">
+  <span>{{ 'WINDOWS.SNAKE_SCORE' | translate }} <b class="lcd">{{ game.score }}</b></span>
+  <span>{{ 'WINDOWS.SNAKE_RECORD' | translate }} <b class="lcd">{{ saved.best }}</b></span>
+  <span>{{ 'WINDOWS.SNAKE_LEVEL' | translate }} <b class="lcd">{{ game.level }}</b></span>
+  <i></i>
+  <button type="button" *ngIf="status === 'playing' || status === 'paused'" (click)="status === 'playing' ? pause() : resume()" [title]="(status === 'playing' ? 'WINDOWS.SNAKE_PAUSE' : 'WINDOWS.SNAKE_RESUME') | translate" [attr.aria-label]="(status === 'playing' ? 'WINDOWS.SNAKE_PAUSE' : 'WINDOWS.SNAKE_RESUME') | translate"><mat-icon>{{ status === 'playing' ? 'pause' : 'play_arrow' }}</mat-icon></button>
+  <button type="button" (click)="toggleSound()" [title]="'WINDOWS.TRAY_SOUND' | translate" [attr.aria-label]="'WINDOWS.TRAY_SOUND' | translate" [attr.aria-pressed]="!saved.muted"><mat-icon>{{ saved.muted ? 'volume_off' : 'volume_up' }}</mat-icon></button>
+  <button type="button" [class.on]="ranking" (click)="toggleRanking()" [title]="'WINDOWS.SNAKE_LEADERBOARD' | translate" [attr.aria-label]="'WINDOWS.SNAKE_LEADERBOARD' | translate" [attr.aria-pressed]="ranking"><mat-icon>emoji_events</mat-icon></button>
+</div>
+<div class="stage">
+  <canvas #board tabindex="0" aria-label="Snake" (pointerdown)="swipeStart($event)" (pointermove)="swipeMove($event)" (pointerup)="swipeEnd()" (pointercancel)="swipeEnd()"></canvas>
+
+  <div class="over" *ngIf="status !== 'playing' && !ranking">
+    <div class="card">
+      <ng-container *ngIf="status === 'over'">
+        <h3 role="status">{{ (won ? 'WINDOWS.SNAKE_WON' : 'WINDOWS.SNAKE_OVER') | translate }}</h3>
+        <p class="total">{{ game.score }}</p>
+        <p class="record" *ngIf="record">{{ 'WINDOWS.SNAKE_NEW_RECORD' | translate }}</p>
+      </ng-container>
+      <h3 *ngIf="status === 'paused'" role="status">{{ 'WINDOWS.SNAKE_PAUSED' | translate }}</h3>
+      <ng-container *ngIf="status !== 'paused'">
+        <div class="modes" role="group" [attr.aria-label]="'WINDOWS.SNAKE_MODE' | translate">
+          <button type="button" *ngFor="let mode of modes" [class.on]="saved.mode === mode.id" [attr.aria-pressed]="saved.mode === mode.id" (click)="choose(mode.id)">{{ mode.name | translate }}</button>
+        </div>
+        <p>{{ modeHint | translate }}</p>
+      </ng-container>
+      <button type="button" class="go" (click)="status === 'paused' ? resume() : start()">{{ (status === 'paused' ? 'WINDOWS.SNAKE_RESUME' : status === 'over' ? 'WINDOWS.SNAKE_PLAY_AGAIN' : 'WINDOWS.SNAKE_START') | translate }}</button>
+      <p class="keys" *ngIf="status !== 'over'">{{ 'WINDOWS.SNAKE_HINT' | translate }}</p>
+      <p role="alert" *ngIf="saving === 'error' && status !== 'paused'">{{ 'WINDOWS.SNAKE_SAVE_ERROR' | translate }} <button type="button" class="link" (click)="send()">{{ 'ADMIN.RETRY' | translate }}</button></p>
+    </div>
+  </div>
+
+  <div class="ranking" *ngIf="ranking">
+    <h3>{{ 'WINDOWS.SNAKE_LEADERBOARD' | translate }}</h3>
+    <p role="alert" *ngIf="failed">{{ 'WINDOWS.SNAKE_LOAD_ERROR' | translate }} <button type="button" class="link" (click)="load()">{{ 'ADMIN.RETRY' | translate }}</button></p>
+    <p *ngIf="!loading && !failed && !entries.length">{{ 'WINDOWS.SNAKE_NO_SCORES' | translate }}</p>
+    <ol>
+      <li *ngFor="let entry of entries" [class.mine]="isMine(entry)">
+        <span class="place" [class]="'place p' + entry.rank">{{ entry.rank }}</span>
+        <img *ngIf="entry.avatarUrl; else initial" [src]="entry.avatarUrl" alt="">
+        <ng-template #initial><span class="initial">{{ entry.username.charAt(0).toUpperCase() }}</span></ng-template>
+        <span class="name">{{ entry.username }}</span><b>{{ entry.score }}</b>
+      </li>
+    </ol>
+    <button type="button" class="go" (click)="toggleRanking()">{{ 'WINDOWS.SNAKE_BACK' | translate }}</button>
+  </div>
+</div>

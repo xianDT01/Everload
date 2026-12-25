@@ -19,6 +19,18 @@ export interface NasFile {
   lastModified: string;
 }
 
+export interface NasTrashItem {
+  id: string;
+  pathId: number;
+  pathName: string;
+  name: string;
+  path: string;
+  directory: boolean;
+  size: number;
+  deletedAt: number;
+  deletedBy: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class NasService {
 
@@ -61,6 +73,25 @@ export class NasService {
   deleteFile(pathId: number, relativePath: string): Observable<any> {
     const params = new HttpParams().set('relativePath', relativePath);
     return this.http.delete(`${this.BASE}/api/nas/browse/${pathId}/delete`, { params });
+  }
+
+  // Papelera
+  trashItems(): Observable<NasTrashItem[]> {
+    return this.http.get<NasTrashItem[]>(`${this.BASE}/api/nas/trash`);
+  }
+
+  /** Moves a file or folder to the recycle bin, from where it can be restored. */
+  trashFile(pathId: number, relativePath: string): Observable<NasTrashItem> {
+    const params = new HttpParams().set('relativePath', relativePath);
+    return this.http.post<NasTrashItem>(`${this.BASE}/api/nas/trash/${pathId}`, null, { params });
+  }
+
+  restoreTrash(pathId: number, id: string): Observable<unknown> {
+    return this.http.post(`${this.BASE}/api/nas/trash/${pathId}/${id}/restore`, null);
+  }
+
+  purgeTrash(pathId: number, id: string): Observable<unknown> {
+    return this.http.delete(`${this.BASE}/api/nas/trash/${pathId}/${id}`);
   }
 
   rename(pathId: number, relativePath: string, newName: string): Observable<any> {

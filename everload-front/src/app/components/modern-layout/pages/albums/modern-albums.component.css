@@ -195,6 +195,17 @@
 .ma-detail-play:hover { filter: brightness(1.12); }
 .ma-detail-play svg { width: 16px; height: 16px; fill: currentColor; }
 
+.ma-detail-cover-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; margin-left: 8px; padding: 0 16px;
+  box-sizing: border-box; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-white) 14%, transparent);
+  color: var(--color-white); font-size: 14px; font-weight: 600; cursor: pointer; vertical-align: top;
+}
+.ma-detail-cover-btn:hover { background: color-mix(in srgb, var(--color-white) 8%, transparent); }
+.ma-detail-cover-btn:focus-within { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
+.ma-detail-cover-btn.busy { opacity: .5; cursor: progress; }
+.ma-detail-cover-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ma-detail-cover-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
 /* ── Track list ─────────────────────────────────────────────────────── */
 
 .ma-tracklist {

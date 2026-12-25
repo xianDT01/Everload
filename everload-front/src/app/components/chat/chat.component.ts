@@ -9,6 +9,7 @@ import { catchError, exhaustMap } from 'rxjs/operators';
 import { MusicService } from '../../services/music.service';
 import { PlayerPreferencesService } from '../../services/player-preferences.service';
 import { chatSticker, ChatSticker } from './chat-expression-catalog';
+import { stickerPlayer } from './sticker-player';
 
 @Component({
   selector: 'app-chat',
@@ -44,16 +45,37 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   stickerBusy = false;
   stickerFor(id: string): ChatSticker | undefined {
     const sticker = chatSticker(id);
-    return sticker && {...sticker, src:sticker.src.startsWith('/api/') ? this.resolveAvatarUrl(sticker.src)! : sticker.src};
+    return sticker?.src.startsWith('/api/') ? {...sticker, src:this.resolveAvatarUrl(sticker.src)!, sound:this.resolveAvatarUrl(sticker.sound) ?? undefined} : sticker;
   }
   savedStickers = new Set<number>();
   savingSticker: number | null = null;
+  readonly stickerPlayer = stickerPlayer;
+  packOffer: {messageId: number; name: string; size: number} | null = null;
 
   saveSticker(message: ChatMessageDto): void {
     if (this.savingSticker !== null) return;
     this.savingSticker = message.id;
     this.chatService.saveReceivedSticker(message.id).subscribe({
-      next: () => { this.savedStickers.add(message.id); this.savingSticker = null; },
+      next: () => {
+        this.savedStickers.add(message.id);
+        this.savingSticker = null;
+        this.chatService.getStickerPackOffer(message.id).subscribe({
+          next: offer => this.packOffer = offer && {...offer, messageId: message.id},
+          error: () => undefined
+        });
+      },
+      error: () => { this.savingSticker = null; this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.STICKER_SAVE_ERROR')); }
+    });
+  }
+
+  savePack(message: ChatMessageDto): void {
+    if (this.savingSticker !== null) return;
+    this.savingSticker = message.id;
+    this.chatService.saveReceivedStickerPack(message.id).subscribe({
+      next: () => {
+        this.savingSticker = this.packOffer = null;
+        this.notificationService.showToast('success', this.translate.instant('CHAT.STICKERS'), this.translate.instant('CHAT.STICKER_PACK_SAVED'));
+      },
       error: () => { this.savingSticker = null; this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.STICKER_SAVE_ERROR')); }
     });
   }
@@ -216,6 +238,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   }
 
   ngOnDestroy(): void {
+    stickerPlayer.stop();
     this.groupsSub?.unsubscribe();
     this.authSub?.unsubscribe();
     this.routeSub?.unsubscribe();

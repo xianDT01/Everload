@@ -2,12 +2,10 @@ import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MusicService } from '../../services/music.service';
 import { ModernStateService } from './modern-state.service';
+import { RoomsService } from '../../services/rooms.service';
 import { ModernAppearanceService } from './modern-appearance.service';
 
-import { THEMES } from './modern-themes';
 export { THEMES } from './modern-themes';
-
-const DEFAULT_MODERN_THEME = 'gruvbox-classic';
 
 @Component({
   selector: 'app-modern-layout',
@@ -15,19 +13,28 @@ const DEFAULT_MODERN_THEME = 'gruvbox-classic';
   styleUrls: ['./modern-layout.component.css', './modern-motion.css']
 })
 export class ModernLayoutComponent implements OnInit, OnDestroy {
-  currentTheme = DEFAULT_MODERN_THEME;
+  currentTheme = 'gruvbox-classic';
   showQueue = false;
+  showNowPlaying = false;
   showFullscreen = false;
+  /** The quick search of Ctrl+K. */
+  finding = false;
   private subs: Subscription[] = [];
 
   get colorScheme(): 'dark' | 'light' {
-    return THEMES.find(theme => theme.id === this.currentTheme)?.dark === false ? 'light' : 'dark';
+    return this.appearance.themes.find(theme => theme.id === this.currentTheme)?.dark === false ? 'light' : 'dark';
+  }
+
+  /** A room already shows its song and its queue; the side column would repeat them. */
+  get showSide(): boolean {
+    return (this.showQueue || this.showNowPlaying) && !(this.rooms.view && window.location.pathname.includes('/modern/rooms'));
   }
 
   constructor(private music: MusicService, public modState: ModernStateService,
-    public appearance: ModernAppearanceService) {}
+    public appearance: ModernAppearanceService, private rooms: RoomsService) {}
 
   ngOnInit() {
+    this.rooms.resume();
     let previousSkin = '';
     this.subs.push(
       this.appearance.changes$.subscribe(prefs => {
@@ -35,9 +42,9 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
           && window.matchMedia('(min-width: 1101px)').matches) this.modState.toggleQueue();
         previousSkin = prefs.skin;
       }),
-      this.appearance.theme$.subscribe(id => this.currentTheme =
-        THEMES.some(theme => theme.id === id) ? id : DEFAULT_MODERN_THEME),
+      this.appearance.theme$.subscribe(id => this.currentTheme = id),
       this.modState.showQueue$.subscribe(v => this.showQueue = v),
+      this.modState.showNowPlaying$.subscribe(v => this.showNowPlaying = v),
       this.modState.showFullscreen$.subscribe(v => this.showFullscreen = v),
       this.music.playerOpenRequested$.subscribe(() => {
         if (!this.modState.showFullscreen) this.modState.toggleFullscreen();
@@ -56,11 +63,13 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
   }
 
   setTheme(id: string) {
-    if (THEMES.some(theme => theme.id === id)) this.appearance.setTheme(id);
+    if (this.appearance.themes.some(theme => theme.id === id)) this.appearance.setTheme(id);
   }
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.finding = !this.finding; return; }
+    if (this.finding) return;
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.code === 'Space') { e.preventDefault(); this.music.mainPlayer.togglePlay(); }

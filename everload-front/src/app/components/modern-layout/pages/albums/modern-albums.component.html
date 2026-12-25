@@ -34,7 +34,7 @@
         <img [src]="cover(selected)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" alt="" />
       </div>
       <div class="ma-detail-info">
-        <span class="ma-detail-badge">{{ 'MUSIC.YTMUSIC_ALBUM' | translate }}</span>
+        <span class="ma-detail-badge">{{ 'DISCOVER.TYPE_ALBUM' | translate }}</span>
         <h2 class="ma-detail-title">{{ selected.album }}</h2>
         <p class="ma-detail-byline">
           <span>{{ selected.artist }}</span>
@@ -44,11 +44,16 @@
           <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg>
           {{ 'MUSIC.MODERN_PLAY' | translate }}
         </button>
+        <label class="ma-detail-cover-btn" *ngIf="canChangeCover(selected)" [class.busy]="coverUploading" [title]="albumFolder(selected)">
+          <input type="file" accept="image/jpeg,image/png" [disabled]="coverUploading" (change)="changeFolderCover(selected, $event)" />
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4V5Zm2 2v8.6l3.5-3.5 3 3 2.5-2.5 3 3V7H6Zm9.5 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/></svg>
+          {{ 'COMMON.CHANGE_COVER' | translate }}
+        </label>
       </div>
     </div>
 
     <div class="ma-tracklist">
-      <div class="ma-track" *ngFor="let t of selected.tracks; let i = index; trackBy: trackByPath" (dblclick)="playFrom(i)">
+      <div class="ma-track" [mlTrackMenu]="t" [mlTrackMenuPath]="selected.pathId" *ngFor="let t of selected.tracks; let i = index; trackBy: trackByPath" (dblclick)="playFrom(i)">
         <span class="ma-track-num">{{ i + 1 }}</span>
         <span class="ma-track-meta">
           <span class="ma-track-title">{{ t.title || t.name }}</span>

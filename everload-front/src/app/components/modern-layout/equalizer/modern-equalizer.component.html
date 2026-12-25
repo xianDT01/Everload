@@ -1,0 +1,79 @@
+<ng-container *ngIf="eq.state$ | async as state">
+  <p class="meq-note" *ngIf="!eq.available" role="status">{{ 'MUSIC.EQ.YOUTUBE_NOTE' | translate }}</p>
+
+  <section *ngIf="part !== 'effects'" class="meq-curve" [class.off]="!state.enabled">
+    <div class="meq-tools">
+      <div class="meq-modes" role="group" [attr.aria-label]="'MUSIC.EQ.BANDS' | translate">
+        <button type="button" [class.active]="state.mode === 'simple'" [attr.aria-pressed]="state.mode === 'simple'" (click)="eq.setMode('simple')">5</button>
+        <button type="button" [class.active]="state.mode === 'pro'" [attr.aria-pressed]="state.mode === 'pro'" (click)="eq.setMode('pro')">12</button>
+        <span>{{ 'MUSIC.EQ.BANDS' | translate }}</span>
+      </div>
+      <div class="meq-modes meq-views" role="group" [attr.aria-label]="'MUSIC.EQ.VIEW' | translate">
+        <button type="button" [class.active]="state.view === 'curve'" [attr.aria-pressed]="state.view === 'curve'" (click)="eq.setView('curve')"
+                [title]="'MUSIC.EQ.VIEW_CURVE' | translate" [attr.aria-label]="'MUSIC.EQ.VIEW_CURVE' | translate"><svg viewBox="0 0 24 24"><path d="M3 17c5 0 5-10 9-10s4 7 9 7"/></svg></button>
+        <button type="button" [class.active]="state.view === 'sliders'" [attr.aria-pressed]="state.view === 'sliders'" (click)="eq.setView('sliders')"
+                [title]="'MUSIC.EQ.VIEW_SLIDERS' | translate" [attr.aria-label]="'MUSIC.EQ.VIEW_SLIDERS' | translate"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16M4 14h4M10 8h4M16 12h4"/></svg></button>
+      </div>
+      <button type="button" class="meq-link" (click)="eq.reset()">{{ 'MUSIC.MODERN_RESET' | translate }}</button>
+      <button type="button" class="meq-switch" role="switch" [class.on]="state.enabled" [attr.aria-checked]="state.enabled"
+              [attr.aria-label]="'MUSIC.MODERN_EQUALIZER' | translate" (click)="eq.setEnabled(!state.enabled)"><i></i></button>
+    </div>
+
+    <div class="meq-sliders" *ngIf="state.view === 'sliders'; else curveView">
+      <label *ngFor="let gain of eq.bands; let i = index; trackBy: trackIndex">
+        <input type="range" [min]="-limit" [max]="limit" step="0.5" [value]="gain" (input)="eq.setBand(i, +$any($event.target).value)"
+               [attr.aria-label]="label(eq.frequencies[i]) + ' Hz'" [attr.aria-valuetext]="signed(gain) + ' dB'">
+        <output>{{ signed(gain) }}</output>
+        <span>{{ label(eq.frequencies[i]) }}</span>
+      </label>
+    </div>
+    <ng-template #curveView>
+    <div class="meq-chart" #chart [class.dragging]="dragging >= 0"
+         (pointerdown)="grab($event)" (pointermove)="drag($event)" (pointerup)="drop()" (pointercancel)="drop()">
+      <canvas #spectrum width="480" height="160" aria-hidden="true"></canvas>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line *ngFor="let dB of gridLines" x1="0" x2="100" [attr.y1]="y(dB)" [attr.y2]="y(dB)" [class.zero]="dB === 0"/>
+        <path class="fill" [attr.d]="curve + 'L100 50L0 50Z'"/>
+        <path class="line" [attr.d]="curve"/>
+      </svg>
+      <span *ngFor="let gain of eq.bands; let i = index; trackBy: trackIndex" class="meq-dot" role="slider" tabindex="0" aria-orientation="vertical"
+            [style.left.%]="x(eq.frequencies[i])" [style.top.%]="y(gain)" [class.active]="dragging === i"
+            [attr.aria-label]="label(eq.frequencies[i]) + ' Hz'" [attr.aria-valuemin]="-limit" [attr.aria-valuemax]="limit"
+            [attr.aria-valuenow]="gain" [attr.aria-valuetext]="signed(gain) + ' dB'"
+            (keydown)="nudge($event, i)" (dblclick)="eq.setBand(i, 0)"><b>{{ signed(gain) }} dB</b></span>
+    </div>
+    <div class="meq-axis" aria-hidden="true">
+      <span *ngFor="let frequency of eq.frequencies" [style.left.%]="x(frequency)">{{ label(frequency) }}</span>
+    </div>
+    </ng-template>
+
+    <label class="meq-row">
+      <span>{{ 'MUSIC.EQ.AUTO_PREAMP' | translate }}<small>{{ 'MUSIC.EQ.AUTO_PREAMP_HINT' | translate }}</small></span>
+      <output *ngIf="state.autoPreamp">{{ signed(eq.preamp) }} dB</output>
+      <input type="checkbox" [checked]="state.autoPreamp" (change)="eq.setAutoPreamp($any($event.target).checked)">
+    </label>
+
+    <div class="meq-chips">
+      <button type="button" *ngFor="let preset of presets" [class.active]="eq.isActive(preset.bands)" (click)="eq.usePreset(preset.bands)">{{ preset.labelKey | translate }}</button>
+      <span class="meq-own" *ngFor="let preset of state.saved" [class.active]="eq.isActive(preset.bands)">
+        <button type="button" (click)="eq.setBands(preset.bands)">{{ preset.name }}</button>
+        <button type="button" (click)="eq.remove(preset.name)" [title]="'COMMON.DELETE' | translate" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + preset.name">×</button>
+      </span>
+      <button type="button" class="meq-add" *ngIf="!naming" (click)="naming = true">+ {{ 'MUSIC.EQ.SAVE' | translate }}</button>
+      <form *ngIf="naming" (submit)="save(name); $event.preventDefault()">
+        <input #name maxlength="30" [placeholder]="'MUSIC.EQ.NAME' | translate" [attr.aria-label]="'MUSIC.EQ.NAME' | translate" (keydown.escape)="naming = false; $event.stopPropagation()">
+        <button type="submit">{{ 'COMMON.SAVE' | translate }}</button>
+      </form>
+    </div>
+  </section>
+
+  <section *ngIf="part !== 'curve'">
+    <h3 *ngIf="part === 'all'">{{ 'MUSIC.EQ.EFFECTS' | translate }}</h3>
+    <div class="meq-effects">
+      <button type="button" *ngFor="let effect of effects" [class.active]="state.effect === effect" [attr.aria-pressed]="state.effect === effect" (click)="eq.setEffect(effect)">
+        <strong>{{ ('MUSIC.EQ.FX_' + effect.toUpperCase()) | translate }}</strong>
+        <small>{{ ('MUSIC.EQ.FX_' + effect.toUpperCase() + '_HINT') | translate }}</small>
+      </button>
+    </div>
+  </section>
+</ng-container>

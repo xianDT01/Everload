@@ -38,6 +38,7 @@ public class UserLibraryController {
     private final PlaybackHistoryRepository playbackHistoryRepository;
     private final UserRepository userRepository;
     private final NasService nasService;
+    private final com.everload.everload.service.ListeningRecapService recaps;
 
     private User getAuthenticatedUser(UserDetails userDetails) {
         return userRepository.findByUsername(userDetails.getUsername())
@@ -159,6 +160,17 @@ public class UserLibraryController {
                 "totalPlays", totalPlays,
                 "topTracks",  topTracks
         ));
+    }
+
+    @Operation(summary = "Resumen de un año de escucha del usuario")
+    @GetMapping("/recap")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NAS_USER', 'BASIC_USER')")
+    public com.everload.everload.service.ListeningRecapService.Recap getRecap(@AuthenticationPrincipal UserDetails userDetails,
+                                                                              @RequestParam(required = false) Integer year) {
+        if (year != null && (year < 2000 || year > 2100)) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid year");
+        }
+        return recaps.recap(getAuthenticatedUser(userDetails), year);
     }
 
     @Operation(summary = "Artistas más escuchados del usuario")

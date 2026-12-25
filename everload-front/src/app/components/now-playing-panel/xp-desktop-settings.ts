@@ -1,6 +1,6 @@
 export interface XpDesktopSettings {
   sounds: boolean; sessionSounds: boolean; messages: boolean; online: boolean; buzz: boolean;
-  screensaver: boolean; minutes: number; wallpaper: string; customWallpaper: string;
+  balloons: boolean; screensaver: boolean; minutes: number; wallpaper: string; customWallpaper: string;
   skin: 'wmp' | 'winamp' | 'winamp-legacy' | 'macos' | 'foobar';
   iconScale: number; labelSize: number; hiddenIcons: string[];
   positions: Record<string, {x:number; y:number}>;
@@ -8,7 +8,7 @@ export interface XpDesktopSettings {
 
 export const XP_SETTINGS_DEFAULTS = {
   sounds:true, sessionSounds:true, messages:true, online:true, buzz:true,
-  screensaver:true, minutes:1.5, wallpaper:'xp', customWallpaper:'', skin:'wmp',
+  balloons:true, screensaver:true, minutes:1.5, wallpaper:'xp', customWallpaper:'', skin:'wmp',
   iconScale:0.8, labelSize:11, hiddenIcons:[], positions:{}
 } as XpDesktopSettings;
 
@@ -39,7 +39,7 @@ export function writeXpValues(user: string, updates: Record<string,string>): boo
 export function normalizeXpSettings(value: Partial<XpDesktopSettings>): XpDesktopSettings {
   value = value && typeof value === 'object' ? value : {};
   const result = {...XP_SETTINGS_DEFAULTS,...value};
-  for (const key of ['sounds','sessionSounds','messages','online','buzz','screensaver'] as const) {
+  for (const key of ['sounds','sessionSounds','messages','online','buzz','balloons','screensaver'] as const) {
     result[key] = typeof value[key] === 'boolean' ? value[key]! : true;
   }
   result.minutes = [1,1.5,2,5,10,15,30].includes(Number(value.minutes)) ? Number(value.minutes) : 1.5;
@@ -50,7 +50,7 @@ export function normalizeXpSettings(value: Partial<XpDesktopSettings>): XpDeskto
   result.wallpaper = ['xp','midnight','sunset','forest'].includes(value.wallpaper || '') || value.wallpaper === 'custom' && !!result.customWallpaper ? value.wallpaper! : 'xp';
   result.hiddenIcons = Array.isArray(value.hiddenIcons) ? [...new Set(value.hiddenIcons.filter(id => typeof id === 'string' && id !== 'settings'))] : [];
   result.positions = {};
-  for (const id of ['explorer','music','manager','player','calculator','notepad','equalizer','snake','xp','messenger','youtube','browser','minesweeper','wallpaper','settings']) {
+  for (const id of ['explorer','music','manager','player','calculator','notepad','equalizer','snake','xp','messenger','youtube','browser','minesweeper','wallpaper','settings','paint','recycle','rooms']) {
     const position = value.positions?.[id];
     if (Number.isFinite(position?.x) && Number.isFinite(position?.y)) result.positions[id] = {x:position!.x,y:position!.y};
   }

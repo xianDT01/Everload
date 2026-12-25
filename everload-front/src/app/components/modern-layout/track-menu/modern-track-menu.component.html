@@ -1,0 +1,14 @@
+<ng-container *ngIf="menu">
+  <div class="mtm-backdrop" (click)="close()" (contextmenu)="close(); $event.preventDefault()"></div>
+  <div class="mtm-menu" role="menu" [style.left.px]="left" [style.top.px]="top">
+    <strong>{{ menu.track.title || menu.track.name }}</strong>
+    <button #first type="button" role="menuitem" (click)="actions.enqueue('next')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12v2H4V5Zm0 6h7v2H4v-2Zm0 6h7v2H4v-2Zm10-6 7 4.5-7 4.5v-9Z"/></svg>
+      {{ 'MUSIC.QUEUE_PLAY_NEXT' | translate }}
+    </button>
+    <button type="button" role="menuitem" (click)="actions.enqueue('last')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10v2H4V6Zm0 5h10v2H4v-2Zm0 5h7v2H4v-2Zm13-7h2v4h4v2h-4v4h-2v-4h-4v-2h4V9Z"/></svg>
+      {{ 'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate }}
+    </button>
+  </div>
+</ng-container>

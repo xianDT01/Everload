@@ -1,9 +1,14 @@
-﻿<nav class="ms-nav">
+﻿<nav class="ms-nav" [class.ms-collapsed]="collapsed">
 
   <!-- Logo -->
   <div class="ms-logo">
     <span class="ms-logo-mark">E</span>
     <span class="ms-logo-text">EverLoad</span>
+    <button type="button" class="ms-collapse" (click)="toggleCollapsed()" [attr.aria-expanded]="!collapsed"
+            [title]="(collapsed ? 'MUSIC.SIDEBAR_EXPAND' : 'MUSIC.SIDEBAR_COLLAPSE') | translate"
+            [attr.aria-label]="(collapsed ? 'MUSIC.SIDEBAR_EXPAND' : 'MUSIC.SIDEBAR_COLLAPSE') | translate">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.6 5.4 1.4 1.4L10.8 12l5.2 5.2-1.4 1.4L8 12l6.6-6.6Z"/></svg>
+    </button>
   </div>
 
   <div class="ms-section-top" *ngIf="paths.length > 0">
@@ -24,6 +29,7 @@
       <span class="ms-indicator"></span>
       <span class="ms-icon" [ngSwitch]="item.icon">
         <svg *ngSwitchCase="'home'" viewBox="0 0 24 24"><path d="M3 10.8 12 3l9 7.8V21h-6v-6H9v6H3V10.8Z"/></svg>
+        <svg *ngSwitchCase="'rooms'" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-8 8v6.5A2.5 2.5 0 0 0 6.5 20H9v-7H6v-2a6 6 0 1 1 12 0v2h-3v7h2.5a2.5 2.5 0 0 0 2.5-2.5V11a8 8 0 0 0-8-8Z"/></svg>
         <svg *ngSwitchCase="'search'" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 0 1 5.12 10.5l4.44 4.44-1.42 1.42-4.44-4.44A6.5 6.5 0 1 1 10.5 4Zm0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg>
         <svg *ngSwitchCase="'library'" viewBox="0 0 24 24"><path d="M5 4h14v2H5V4Zm0 5h14v2H5V9Zm0 5h9v2H5v-2Zm0 5h14v2H5v-2Z"/></svg>
         <svg *ngSwitchCase="'album'" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 12a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm0-4a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>
@@ -37,13 +43,14 @@
         <svg *ngSwitchCase="'settings'" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm7.43-1.8a7.2 7.2 0 0 0 .07-1.2 7.2 7.2 0 0 0-.07-1.2l2.6-2.03-2.5-4.33-3.06 1.23a7.5 7.5 0 0 0-2.07-1.2L14 2h-4l-.4 2.47a7.5 7.5 0 0 0-2.07 1.2L4.47 4.44 1.97 8.77l2.6 2.03A7.2 7.2 0 0 0 4.5 12c0 .41.03.8.07 1.2L1.97 15.23l2.5 4.33 3.06-1.23a7.5 7.5 0 0 0 2.07 1.2L10 22h4l.4-2.47a7.5 7.5 0 0 0 2.07-1.2l3.06 1.23 2.5-4.33-2.6-2.03Z"/></svg>
       </span>
       <span class="ms-label">{{ item.labelKey | translate }}</span>
+      <kbd class="ms-keys" *ngIf="item.icon === 'search' && !collapsed" [title]="'FIND.TITLE' | translate">{{ 'FIND.SHORTCUT' | translate }}</kbd>
     </a>
   </div>
 
   <div class="ms-divider"></div>
 
   <!-- Theme picker -->
-  <button class="ms-item" (click)="showThemes = !showThemes" [title]="'MUSIC.MODERN_THEME' | translate" [attr.aria-label]="'MUSIC.MODERN_THEME' | translate">
+  <button class="ms-item" (click)="toggleThemes()" [title]="'MUSIC.MODERN_THEME' | translate" [attr.aria-label]="'MUSIC.MODERN_THEME' | translate">
     <span class="ms-indicator"></span>
     <span class="ms-icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18h1.2a1.8 1.8 0 0 0 1.25-3.1 1.2 1.2 0 0 1 .83-2.1H17a7 7 0 0 0 0-14h-5Zm-4 8a1.4 1.4 0 1 1 0-2.8A1.4 1.4 0 0 1 8 11Zm3-3a1.4 1.4 0 1 1 0-2.8A1.4 1.4 0 0 1 11 8Zm4 1a1.4 1.4 0 1 1 0-2.8A1.4 1.4 0 0 1 15 9Z"/></svg></span>
     <span class="ms-label">{{ 'MUSIC.MODERN_THEME' | translate }}</span>
@@ -64,15 +71,13 @@
 
   <div class="ms-divider"></div>
 
+  <app-room-badge></app-room-badge>
+
   <!-- Exit destinations -->
   <div class="ms-exit-actions">
     <button class="ms-exit-btn" (click)="goHome($event)" [title]="'MUSIC.MODERN_EXIT_HOME' | translate">
       <span class="ms-icon"><svg viewBox="0 0 24 24"><path d="M10.8 5.4 12.2 6.8 8 11h12v2H8l4.2 4.2-1.4 1.4L4.2 12l6.6-6.6Z"/></svg></span>
       <span>{{ 'MUSIC.MODERN_SIDEBAR_HOME' | translate }}</span>
-    </button>
-    <button class="ms-exit-btn ms-exit-primary" (click)="goLibrary($event)" [title]="'MUSIC.MODERN_EXIT_EVERWAVE' | translate">
-      <span class="ms-icon"><svg viewBox="0 0 24 24"><path d="M5 4h14v2H5V4Zm0 5h14v2H5V9Zm0 5h9v2H5v-2Zm0 5h14v2H5v-2Z"/></svg></span>
-      <span>EverWave</span>
     </button>
   </div>
 

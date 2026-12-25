@@ -135,6 +135,29 @@ class YtMusicSearchServiceTest {
     }
 
     @Test
+    void rowsUnderAnArtistCardTakeTheArtistFromTheCard() throws Exception {
+        List<YtTrackDto> tracks = service.walkTracks(mapper.readTree("""
+                {"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{
+                  "sectionListRenderer":{"contents":[{"musicCardShelfRenderer":{
+                    "onTap":{"browseEndpoint":{"browseId":"UC-artist"}},
+                    "title":{"runs":[{"text":"Quevedo"}]},
+                    "contents":[{"musicResponsiveListItemRenderer":{
+                      "musicVideoType":"MUSIC_VIDEO_TYPE_ATV",
+                      "playlistItemData":{"videoId":"top-1"},
+                      "flexColumns":[
+                        {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"LA GRACIOSA"}]}}},
+                        {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[
+                          {"text":"Song"},{"text":" • "},{"text":"4:18"}]}}}
+                      ]}}]
+                  }}]}}}}]}}}
+                """));
+
+        assertEquals("Quevedo", tracks.get(0).getArtist());
+        assertEquals("", tracks.get(0).getAlbum());
+        assertEquals(258, tracks.get(0).getDurationSeconds());
+    }
+
+    @Test
     void resolveArtistFindsFirstChannelIdAndHandlesMissingInput() throws Exception {
         JsonNode response = mapper.readTree("""
                 {"items":[

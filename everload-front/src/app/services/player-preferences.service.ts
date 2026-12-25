@@ -5,14 +5,11 @@ import { AuthService } from './auth.service';
 import { ApiBaseService } from './api-base.service';
 
 export type FloatingPlayerStyle = 'island' | 'bar';
-export type FloatingPlayerMode = 'hidden' | 'mini' | 'full' | 'island';
+export type FloatingPlayerMode = 'hidden' | 'mini' | 'island';
 
 export function floatingPlayerMode(url: string, style: FloatingPlayerStyle | null): FloatingPlayerMode {
   const path = url.split(/[?#]/)[0].replace(/\/+$/, '');
-  if (path === '/modern' || path.startsWith('/modern/')) return 'hidden';
-  if (path === '/nas-music' || path.startsWith('/nas-music/')) {
-    return new URLSearchParams(url.split('?')[1]?.split('#')[0] || '').get('mode') === 'deck' ? 'hidden' : 'full';
-  }
+  if (['/modern', '/nas-music'].some(route => path === route || path.startsWith(route + '/'))) return 'hidden';
   return style === 'island' || (style === null && path === '/chat') ? 'island' : 'mini';
 }
 

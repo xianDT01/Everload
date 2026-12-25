@@ -1,0 +1,17 @@
+<p class="error" role="alert" *ngIf="radioError">{{ 'MUSIC.YTMUSIC_LOAD_ERROR' | translate }}</p>
+<div class="list" role="list" [class.compact]="compact" [class.no-covers]="!covers" [class.no-albums]="!hasAlbums">
+  <div class="row" role="listitem" *ngFor="let t of shown; let i = index; trackBy: trackKey" [class.current]="isCurrent(t)"
+       [mlTrackMenu]="t" [mlTrackMenuPath]="catalog.pathId" (click)="play(i)">
+    <span class="number"><span>{{ i + 1 }}</span><mat-icon aria-hidden="true">{{ isCurrent(t) && music.mainPlayer.state.playing ? 'pause' : 'play_arrow' }}</mat-icon></span>
+    <span class="cover" *ngIf="covers"><mat-icon aria-hidden="true">music_note</mat-icon><img *ngIf="cover(t)" [ytSrc]="cover(t)" alt="" loading="lazy" /></span>
+    <span class="copy">
+      <button type="button" class="title" (click)="play(i); $event.stopPropagation()" [attr.aria-label]="'DISCOVER.PLAY_NAMED' | translate:{ name: t.title || t.name }">{{ t.title || t.name }}</button>
+      <button type="button" class="artist" *ngIf="t.artist" (click)="artist.emit(t.artist); $event.stopPropagation()">{{ t.artist }}</button>
+    </span>
+    <span class="album" *ngIf="hasAlbums">{{ t.album }}</span>
+    <span class="time" *ngIf="!compact">{{ fmt(t.duration) }}</span>
+    <button type="button" class="action" [class.liked]="catalog.isLiked(t)" (click)="catalog.toggleLike(t); $event.stopPropagation()" [attr.aria-pressed]="catalog.isLiked(t)" [title]="'MUSIC.MODERN_FAVORITE' | translate" [attr.aria-label]="'MUSIC.MODERN_FAVORITE' | translate"><mat-icon>{{ catalog.isLiked(t) ? 'favorite' : 'favorite_border' }}</mat-icon></button>
+    <button type="button" class="action" (click)="enqueue(t); $event.stopPropagation()" [title]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate" [attr.aria-label]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate"><mat-icon>playlist_add</mat-icon></button>
+    <button type="button" class="action radio" *ngIf="!compact" (click)="radio(t); $event.stopPropagation()" [disabled]="!!loadingRadio" [title]="'MUSIC.YTMUSIC_RADIO' | translate" [attr.aria-label]="'MUSIC.YTMUSIC_RADIO' | translate"><mat-icon>{{ loadingRadio === t.path ? 'hourglass_empty' : 'radio' }}</mat-icon></button>
+  </div>
+</div>

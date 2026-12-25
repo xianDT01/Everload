@@ -113,6 +113,7 @@ public class NasService {
         if (files == null) return Collections.emptyList();
 
         return Arrays.stream(files)
+                .filter(f -> !NasTrashService.FOLDER.equals(f.getName()))
                 .map(f -> NasFileDto.builder()
                         .name(f.getName())
                         .path(basePath.relativize(f.toPath()).toString())
@@ -298,7 +299,7 @@ public class NasService {
     }
 
     /** Al eliminar un archivo/carpeta, limpia favoritos, historial y caché que apuntaban a él. */
-    private void cascadeDeleteInDb(Long nasPathId, String deletedPath) {
+    void cascadeDeleteInDb(Long nasPathId, String deletedPath) {
         String likePrefix = escapeLikePrefix(deletedPath);
         favoriteTrackRepository.deleteByPathPrefix(nasPathId, deletedPath, likePrefix);
         playbackHistoryRepository.deleteByPathPrefix(nasPathId, deletedPath, likePrefix);
@@ -619,6 +620,7 @@ public class NasService {
     }
 
     private void addFolderToZip(Path path, Path baseDir, ZipOutputStream zos) throws IOException {
+        if (NasTrashService.isTrash(baseDir.relativize(path))) return;
         if (Files.isDirectory(path)) {
             try (var stream = Files.list(path)) {
                 for (Path child : stream.sorted().toList()) {

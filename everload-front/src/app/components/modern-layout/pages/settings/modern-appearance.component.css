@@ -22,6 +22,9 @@ legend { margin-bottom: 12px; }
 .preview[data-preview="studio"] b { border-radius: 6px; }
 .preview[data-preview="ambient"] { grid-template-columns: 14% repeat(3, 1fr); background: linear-gradient(125deg, #774c21, #4e491c 55%, #32242c); }
 .preview[data-preview="ambient"] b { background: #e7d7ad66; }
+.preview[data-preview="glass"] { gap: 6px; background: linear-gradient(160deg, #8a8792, #4c4858); }
+.preview[data-preview="glass"] i, .preview[data-preview="glass"] em { border: 1px solid #ffffff40; border-radius: 6px; background: #ffffff24; }
+.preview[data-preview="glass"] b { border-radius: 8px; background: #d8ccff80; }
 .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .controls label { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--ml-border); border-radius: 6px; font: inherit; font-size: 13px; color: var(--ml-text); background: var(--ml-bg); }

@@ -1,0 +1,11 @@
+<div class="mlc-group">
+  <button type="button" [disabled]="!settings.canShrink" (click)="settings.resize(-1)" [title]="'MUSIC.LYRICS_SMALLER' | translate" [attr.aria-label]="'MUSIC.LYRICS_SMALLER' | translate"><small>A</small></button>
+  <button type="button" [disabled]="!settings.canGrow" (click)="settings.resize(1)" [title]="'MUSIC.LYRICS_LARGER' | translate" [attr.aria-label]="'MUSIC.LYRICS_LARGER' | translate">A</button>
+</div>
+<div class="mlc-group" *ngIf="synced">
+  <button type="button" (pointerdown)="hold(-0.1)" (pointerup)="release()" (pointerleave)="release()" (pointercancel)="release()" (click)="step(-0.1)"
+          [title]="'MUSIC.LYRICS_DELAY' | translate" [attr.aria-label]="'MUSIC.LYRICS_DELAY' | translate">−</button>
+  <button type="button" class="mlc-value" (click)="settings.setOffset(path, 0)" [title]="'MUSIC.LYRICS_RESET_SYNC' | translate">{{ offsetLabel }}</button>
+  <button type="button" (pointerdown)="hold(0.1)" (pointerup)="release()" (pointerleave)="release()" (pointercancel)="release()" (click)="step(0.1)"
+          [title]="'MUSIC.LYRICS_ADVANCE' | translate" [attr.aria-label]="'MUSIC.LYRICS_ADVANCE' | translate">+</button>
+</div>

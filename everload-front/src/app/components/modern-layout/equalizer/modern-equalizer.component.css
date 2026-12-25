@@ -1,0 +1,69 @@
+:host { display: block; color: var(--ml-text); font-size: 12px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, .meq-dot:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
+h3 { margin: 22px 0 10px; font-size: 13px; }
+.meq-note { margin: 0 0 12px; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--ml-accent) 35%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--ml-accent) 10%, transparent); line-height: 1.4; }
+
+.meq-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 12px; margin-bottom: 10px; }
+.meq-modes { display: flex; align-items: center; gap: 4px; flex: 1; color: var(--ml-muted); }
+.meq-modes span { margin-left: 4px; }
+.meq-modes button { min-width: 32px; padding: 4px 8px; border: 1px solid var(--ml-border); border-radius: 7px; background: var(--ml-card); }
+.meq-link { padding: 4px 6px; border: 0; background: none; color: var(--ml-muted); }
+.meq-link:hover { color: var(--ml-text); }
+.meq-switch { width: 34px; height: 20px; padding: 2px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ml-text) 22%, transparent); }
+.meq-switch i { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--ml-text); transition: transform .15s; }
+.meq-switch.on { background: var(--ml-accent); }
+.meq-switch.on i { transform: translateX(14px); background: var(--ml-bg); }
+.active { border-color: var(--ml-accent) !important; background: color-mix(in srgb, var(--ml-accent) 24%, transparent) !important; color: var(--ml-text); }
+
+.meq-chart { position: relative; height: 160px; border: 1px solid color-mix(in srgb, var(--ml-text) 12%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--ml-text) 4%, transparent); cursor: ns-resize; touch-action: none; user-select: none; }
+.meq-chart canvas, .meq-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 9px; pointer-events: none; }
+.meq-chart canvas { color: var(--ml-accent); opacity: .2; }
+.meq-chart svg * { vector-effect: non-scaling-stroke; }
+.meq-chart line { stroke: color-mix(in srgb, var(--ml-text) 9%, transparent); }
+.meq-chart line.zero { stroke: color-mix(in srgb, var(--ml-text) 28%, transparent); stroke-dasharray: 3 3; }
+.meq-chart .fill { fill: color-mix(in srgb, var(--ml-accent) 20%, transparent); }
+.meq-chart .line { fill: none; stroke: var(--ml-accent); stroke-width: 2; }
+.meq-dot { position: absolute; width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--ml-accent); border-radius: 50%; background: var(--ml-bg); transform: translate(-50%, -50%); }
+.meq-dot b { display: none; position: absolute; left: 50%; bottom: 15px; z-index: 1; padding: 2px 6px; border-radius: 5px; background: var(--ml-text); color: var(--ml-bg); font-size: 10px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.meq-dot:hover, .meq-dot.active { background: var(--ml-accent) !important; }
+.meq-dot:hover b, .meq-dot.active b, .meq-dot:focus-visible b { display: block; }
+.dragging .meq-dot:not(.active) b { display: none; }
+.meq-axis { position: relative; height: 18px; margin-top: 4px; color: var(--ml-muted); font-size: 9px; }
+.meq-axis span { position: absolute; transform: translateX(-50%); }
+.off .meq-chart, .off .meq-axis { opacity: .45; }
+
+.meq-modes.meq-views { flex: none; }
+.meq-views svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.meq-sliders { display: flex; gap: 4px; height: 183px; }
+.meq-sliders label { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; min-width: 0; font-size: 10px; }
+.meq-sliders input { flex: 1; min-height: 0; width: 18px; margin: 0; writing-mode: vertical-lr; direction: rtl; accent-color: var(--ml-accent); cursor: pointer; }
+.meq-sliders output { font-variant-numeric: tabular-nums; }
+.meq-sliders span { color: var(--ml-muted); }
+.off .meq-sliders { opacity: .45; }
+
+.meq-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; cursor: pointer; }
+.meq-row > span { flex: 1; }
+.meq-row small { display: block; margin-top: 2px; color: var(--ml-muted); font-size: 11px; }
+.meq-row output { color: var(--ml-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meq-row input { width: 17px; height: 17px; accent-color: var(--ml-accent); }
+
+.meq-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+.meq-chips > button, .meq-own { padding: 5px 10px; border: 1px solid color-mix(in srgb, var(--ml-text) 12%, transparent); border-radius: 999px; background: var(--ml-card); }
+.meq-chips > button:hover, .meq-own:hover { border-color: var(--ml-accent); }
+.meq-chips .meq-add { border-style: dashed; background: none; color: var(--ml-muted); }
+.meq-own { display: inline-flex; padding: 0; }
+.meq-own button { padding: 5px 4px 5px 10px; border: 0; background: none; }
+.meq-own button + button { padding: 5px 9px 5px 4px; color: var(--ml-muted); }
+.meq-own button + button:hover { color: var(--ml-danger); }
+.meq-chips form { display: flex; gap: 6px; }
+.meq-chips form input { width: 130px; padding: 4px 9px; border: 1px solid var(--ml-accent); border-radius: 999px; background: var(--ml-bg); }
+.meq-chips form button { padding: 4px 11px; border: 0; border-radius: 999px; background: var(--ml-accent); color: var(--ml-bg); font-weight: 600; }
+
+.meq-effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.meq-effects button { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--ml-text) 12%, transparent); border-radius: 10px; background: var(--ml-card); text-align: left; }
+.meq-effects button:hover { border-color: var(--ml-accent); }
+.meq-effects strong { display: block; font-size: 12px; }
+.meq-effects small { display: block; margin-top: 3px; color: var(--ml-muted); font-size: 11px; line-height: 1.3; }
+@media (prefers-reduced-motion: reduce) { .meq-switch i { transition: none; } }

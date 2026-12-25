@@ -1,0 +1,20 @@
+<main *ngIf="state$ | async as state" class="mini">
+  <ng-container *ngIf="cover() as url; else note">
+    <img class="blur" [src]="url" alt="" aria-hidden="true">
+    <img class="cover" [src]="url" alt="" (error)="coverFailed(url)">
+  </ng-container>
+  <ng-template #note><span class="cover">♪</span></ng-template>
+  <div class="info">
+    <strong>{{ state.currentTrack ? state.currentTrack.title || state.currentTrack.name : ('MUSIC.NOW_PLAYING_EMPTY' | translate) }}</strong>
+    <span>{{ state.currentTrack?.artist }}</span>
+    <div class="controls">
+      <button type="button" (click)="music.playPrevMain()" [attr.aria-label]="'MUSIC.MODERN_PREVIOUS' | translate"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6V5Zm3 7 10-7v14L9 12Z"/></svg></button>
+      <button type="button" class="play" (click)="music.mainPlayer.togglePlay()" [attr.aria-label]="'MUSIC.MINI_PLAYER_PLAY' | translate">
+        <svg viewBox="0 0 24 24"><path [attr.d]="state.playing ? 'M7 5h4v14H7V5Zm6 0h4v14h-4V5Z' : 'M8 5v14l11-7-11-7Z'"/></svg>
+      </button>
+      <button type="button" (click)="music.playNextMain()" [attr.aria-label]="'MUSIC.MODERN_NEXT' | translate"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2V5ZM5 19V5l10 7-10 7Z"/></svg></button>
+    </div>
+  </div>
+  <input type="range" min="0" max="1000" [value]="state.duration ? state.currentTime / state.duration * 1000 : 0" [disabled]="!state.duration"
+         [attr.aria-label]="'MUSIC.MINI_PLAYER_SEEK' | translate" (input)="seek($any($event.target).value)">
+</main>

@@ -777,8 +777,12 @@
 }
 
 .sticker-message { display:flex; flex-direction:column; align-items:flex-start; max-width:100%; gap:3px; }
-.sticker-message > img { max-width:100%; height:auto; }
-.sticker-footer { display:flex; align-items:center; gap:5px; padding:2px 6px; border-radius:5px; background:var(--cc-input-bg, #0002); }
+.sticker-message img { display:block; max-width:100%; object-fit:contain; }
+.sticker-sound { position:relative; display:block; max-width:100%; padding:0; border:0; border-radius:8px; background:none; color:inherit; cursor:pointer; }
+.sticker-sound > .mat-icon { position:absolute; right:4px; bottom:4px; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:#000b; color:#fff; font-size:18px; }
+.sticker-sound:focus-visible, .sticker-sound.playing { outline:2px solid currentColor; outline-offset:2px; }
+.sticker-pack-offer { width:auto; height:auto; padding:2px 6px; text-align:left; font-size:12px; text-decoration:underline; }
+.sticker-footer { display:flex; flex-wrap:wrap; max-width:100%; align-items:center; gap:5px; padding:2px 6px; border-radius:5px; background:var(--cc-input-bg, #0002); }
 .sticker-footer .mat-icon { width:16px; height:16px; font-size:16px; }
 
 .emoji-trigger-btn {

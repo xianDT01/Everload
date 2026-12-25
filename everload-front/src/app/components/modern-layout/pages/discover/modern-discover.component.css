@@ -1,3 +1,4 @@
+[hidden] { display:none !important; }
 :host { display:block; min-width:0; color:var(--ml-text); }
 .discover-page { padding:28px 32px 36px; max-width:1560px; margin:auto; }
 .discover-header, .section-heading, .source-line { display:flex; align-items:center; justify-content:space-between; gap:16px; }
@@ -28,6 +29,9 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline:2px solid 
 .refresh { display:grid; place-items:center; width:32px; height:32px; background:transparent; color:var(--ml-muted); border:1px solid var(--ml-border); border-radius:5px; flex:none; }
 .community-overview { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:28px; }
 .top-tracks, .top-artists { min-width:0; }
+.top-tracks h3 { display:flex; align-items:baseline; gap:10px; }
+.heading-actions { display:flex; gap:8px; align-items:center; }
+.new-section + .new-section { margin-top:28px; padding-top:22px; border-top:1px solid var(--ml-border); }
 .top-artists { border-left:1px solid var(--ml-border); padding-left:28px; }
 .track-list { display:flex; flex-direction:column; }
 .ranked-track { display:grid; grid-template-columns:24px 42px minmax(0,1fr) 24px; align-items:center; gap:12px; min-height:62px; width:100%; text-align:left; padding:8px 6px; border:0; border-bottom:1px solid var(--ml-border); background:transparent; color:var(--ml-text); }
@@ -46,12 +50,12 @@ small { color:var(--ml-muted); font-size:11px; }
 .artist-cover { border-radius:50%; width:100%; height:auto; aspect-ratio:1; }
 .artist-item .artist-cover { max-width:140px; margin-bottom:5px; }
 .albums-section, .world-section { margin-top:28px; padding-top:22px; border-top:1px solid var(--ml-border); }
-.album-grid, .world-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; }
+.album-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; }
 .album-cover { width:100%; height:auto; aspect-ratio:1; margin-bottom:3px; }
 .cover-play { position:absolute; right:8px; bottom:8px; color:white; background:#101312aa; border-radius:50%; width:28px; height:28px; font-size:28px; opacity:0; transition:opacity 160ms ease; }
 .album-item:hover .cover-play, .album-item:focus-visible .cover-play { opacity:1; }
 .discover-state { min-height:140px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:var(--ml-muted); text-align:center; }
 .empty { color:var(--ml-muted); font-size:13px; line-height:1.6; margin:18px 0; }
 .action-error, .error p { color:#ef7777; }
-@media (max-width:1100px) { .discover-page { padding:24px; } .community-overview { grid-template-columns:minmax(0,1fr); } .top-artists { border-left:0; padding:20px 0 0; border-top:1px solid var(--ml-border); } .artist-grid { grid-template-columns:repeat(6,minmax(0,1fr)); } .album-grid, .world-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media (max-width:640px) { .discover-page { padding:20px 14px 28px; } .discover-header { align-items:flex-start; flex-direction:column; gap:16px; } h1 { font-size:25px; } h2 { font-size:19px; } .section-heading { align-items:flex-start; flex-wrap:wrap; gap:12px; } .album-grid, .world-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .artist-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .ranked-track { grid-template-columns:18px 38px minmax(0,1fr) 22px; gap:8px; } .ranked-track .cover { width:38px; height:38px; } .privacy-note { align-items:flex-start; line-height:1.6; } .country-control select { max-width:160px; } .cover-play { opacity:1; } }
+@media (max-width:1100px) { .discover-page { padding:24px; } .community-overview { grid-template-columns:minmax(0,1fr); } .top-artists { border-left:0; padding:20px 0 0; border-top:1px solid var(--ml-border); } .artist-grid { grid-template-columns:repeat(6,minmax(0,1fr)); } .album-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:640px) { .discover-page { padding:20px 14px 28px; } .discover-header { align-items:flex-start; flex-direction:column; gap:16px; } h1 { font-size:25px; } h2 { font-size:19px; } .section-heading { align-items:flex-start; flex-wrap:wrap; gap:12px; } .album-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .artist-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .ranked-track { grid-template-columns:18px 38px minmax(0,1fr) 22px; gap:8px; } .ranked-track .cover { width:38px; height:38px; } .privacy-note { align-items:flex-start; line-height:1.6; } .country-control select { max-width:160px; } .cover-play { opacity:1; } }

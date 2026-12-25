@@ -20,9 +20,9 @@ class UserDeletionIntegrationTest {
                 .setProperty("hibernate.connection.username", "sa").setProperty("hibernate.hbm2ddl.auto", "create-drop")
                 .setProperty("hibernate.hbm2ddl.halt_on_error", "true")
                 .setProperty("hibernate.physical_naming_strategy", "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy");
-        for (Class<?> entity : new Class<?>[]{User.class, PlaybackHistory.class, FavoriteTrack.class, SnakeScore.class,
+        for (Class<?> entity : new Class<?>[]{User.class, PlaybackHistory.class, FavoriteTrack.class, SnakeScore.class, MusicRoom.class,
                 Notification.class, ArtistProfile.class, Playlist.class, PlaylistTrack.class, PlaylistCollaborator.class,
-                ChatGroup.class, ChatMessage.class, ChatGroupRead.class, GroupMember.class, PersonalChatSticker.class, PersistentSession.class})
+                ChatGroup.class, ChatMessage.class, ChatGroupRead.class, GroupMember.class, PersonalChatSticker.class, StickerPack.class, PersistentSession.class})
             config.addAnnotatedClass(entity);
         factory = config.buildSessionFactory();
     }
@@ -46,6 +46,7 @@ class UserDeletionIntegrationTest {
             for (User user : new User[]{removed, kept}) {
                 em.persist(PlaybackHistory.builder().user(user).trackPath("song.mp3").title("Song").artist("Artist").nasPathId(1L).completed(true).build());
                 em.persist(FavoriteTrack.builder().user(user).trackPath("song.mp3").title("Song").nasPathId(1L).build());
+                MusicRoom room = new MusicRoom(); room.setId("room" + user.getId()); room.setOwnerId(user.getId()); room.setState("{}"); em.persist(room);
                 em.persist(SnakeScore.builder().user(user).score(100).build());
                 em.persist(Notification.builder().user(user).type("test").title("Notice").build());
                 em.persist(ArtistProfile.builder().user(user).name("Artist " + user.getUsername()).build());
@@ -56,6 +57,10 @@ class UserDeletionIntegrationTest {
             PersonalChatSticker sticker = new PersonalChatSticker(); sticker.setId("shared-sticker"); sticker.setLabel("Shared");
             sticker.setDigest("fixture-digest"); sticker.setMediaType("image/png"); sticker.setImage(new byte[]{1,2,3});
             sticker.getCollectors().add(removed.getId()); sticker.getCollectors().add(kept.getId()); em.persist(sticker);
+            for (User owner : new User[]{removed, kept}) {
+                StickerPack pack = new StickerPack(); pack.setUserId(owner.getId()); pack.setName("Pack");
+                pack.getStickers().add(sticker.getId()); em.persist(pack);
+            }
             em.flush(); em.clear();
             var users = new JpaRepositoryFactory(em).getRepository(UserRepository.class);
             new UserService(users, mock(PresenceService.class), new UserDeletionRepository(em)).deleteUser(removed.getId());
@@ -70,6 +75,7 @@ class UserDeletionIntegrationTest {
             assertNull(em.find(ChatMessage.class, reply.getId()).getReplyTo());
             assertEquals(kept.getId(), em.find(ChatGroup.class, group.getId()).getCreatedBy().getId());
             assertEquals(MemberRole.ADMIN, em.find(GroupMember.class, member.getId()).getRole());
+            assertEquals(java.util.List.of(kept.getId()), em.createQuery("select p.userId from StickerPack p join p.stickers s", Long.class).getResultList());
             assertEquals(java.util.Set.of(kept.getId()), em.find(PersonalChatSticker.class, sticker.getId()).getCollectors());
             assertEquals(1L, em.createQuery("select count(s) from PersistentSession s", Long.class).getSingleResult());
             assertEquals(0L, em.createQuery("select count(r) from ChatGroupRead r", Long.class).getSingleResult());

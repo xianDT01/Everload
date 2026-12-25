@@ -1,0 +1,26 @@
+<div class="tools">
+  <button type="button" (click)="restore()" [disabled]="busy || !selected.size"><mat-icon>restore_from_trash</mat-icon>{{ 'WINDOWS.BIN_RESTORE' | translate }}</button>
+  <button type="button" (click)="remove()" [disabled]="busy || !selected.size"><mat-icon>delete_forever</mat-icon>{{ 'WINDOWS.BIN_DELETE' | translate }}</button>
+  <i></i>
+  <button type="button" (click)="remove(rows)" [disabled]="busy || !rows.length"><mat-icon>delete_sweep</mat-icon>{{ 'WINDOWS.BIN_EMPTY' | translate }}</button>
+</div>
+<p class="error" role="alert" *ngIf="error">{{ error | translate }}</p>
+<div class="list" [attr.aria-busy]="busy || loading">
+  <table *ngIf="rows.length">
+    <thead><tr>
+      <th class="check"><input type="checkbox" [checked]="selected.size === rows.length" [indeterminate]="selected.size > 0 && selected.size < rows.length" (change)="toggleAll($any($event.target).checked)" [attr.aria-label]="'WINDOWS.BIN_SELECT_ALL' | translate"></th>
+      <th>{{ 'WINDOWS.BIN_NAME' | translate }}</th><th>{{ 'WINDOWS.BIN_PLACE' | translate }}</th><th>{{ 'WINDOWS.BIN_DATE' | translate }}</th><th class="size">{{ 'WINDOWS.BIN_SIZE' | translate }}</th>
+    </tr></thead>
+    <tbody>
+      <tr *ngFor="let row of rows; trackBy: byKey" [class.on]="selected.has(row.key)" (click)="toggle(row)">
+        <td class="check"><input type="checkbox" [checked]="selected.has(row.key)" (click)="$event.stopPropagation()" (change)="toggle(row)" [attr.aria-label]="row.name"></td>
+        <td [title]="row.name"><mat-icon [class.folder]="row.icon === 'folder'">{{ row.icon }}</mat-icon>{{ row.name }}</td>
+        <td [title]="row.place">{{ row.place }}</td>
+        <td [title]="row.by || ''">{{ row.deletedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td class="size">{{ size(row.size) }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="empty" *ngIf="!rows.length">{{ (loading ? 'WINDOWS.STATE_LOADING' : 'WINDOWS.BIN_IS_EMPTY') | translate }}</p>
+</div>
+<div class="status"><span>{{ 'WINDOWS.BIN_COUNT' | translate:{count: rows.length} }}</span><span>{{ size(total) }}</span></div>

@@ -1,0 +1,22 @@
+<div class="qf-veil" (click)="closed.emit()">
+  <section class="qf" role="dialog" aria-modal="true" [attr.aria-label]="'FIND.TITLE' | translate" (click)="$event.stopPropagation()" (keydown)="key($event)">
+    <div class="qf-box"><mat-icon>search</mat-icon>
+      <input #box type="text" role="combobox" aria-expanded="true" aria-controls="qf-list" [attr.aria-activedescendant]="entries.length ? 'qf-' + chosen : null" autocomplete="off" spellcheck="false" maxlength="80"
+             [(ngModel)]="query" (ngModelChange)="search$.next($event)" [placeholder]="'FIND.PLACEHOLDER' | translate" [attr.aria-label]="'FIND.PLACEHOLDER' | translate" />
+      <kbd>Esc</kbd></div>
+    <div class="qf-list" id="qf-list" role="listbox" [attr.aria-label]="'FIND.TITLE' | translate">
+      <ng-container *ngFor="let section of sections; let s = index">
+        <h3>{{ section.title | translate }}</h3>
+        <div class="qf-row" role="option" *ngFor="let entry of section.entries; let e = index" [id]="'qf-' + index(s, e)" [class.on]="index(s, e) === chosen" [attr.aria-selected]="index(s, e) === chosen"
+             (mousemove)="chosen = index(s, e)" (click)="open(entry, $event.shiftKey)">
+          <span class="qf-icon"><mat-icon>{{ entry.icon }}</mat-icon><img *ngIf="entry.cover" [src]="entry.cover" alt="" referrerpolicy="no-referrer" (error)="$any($event.target).hidden = true" /></span>
+          <strong>{{ entry.name }}</strong><small *ngIf="entry.detail">{{ entry.detail }}</small>
+          <button type="button" tabindex="-1" *ngIf="entry.track" (click)="$event.stopPropagation(); open(entry, true)" [title]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate" [attr.aria-label]="'MUSIC.YTMUSIC_ADD_TO_QUEUE' | translate"><mat-icon>playlist_add</mat-icon></button>
+        </div>
+      </ng-container>
+      <p *ngIf="searching" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+      <p *ngIf="!searching && !entries.length" role="status">{{ 'FIND.NOTHING' | translate }}</p>
+    </div>
+    <footer>{{ (rooms.view ? 'FIND.HELP_ROOM' : 'FIND.HELP') | translate }}</footer>
+  </section>
+</div>

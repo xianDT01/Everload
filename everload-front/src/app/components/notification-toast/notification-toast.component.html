@@ -15,6 +15,7 @@
     <button *ngIf="toast.chatGroupId" class="toast-reply-btn" (click)="replyToChat(toast.chatGroupId!, toast.id)">
       ↩ {{ 'CHAT.REPLY_NOTIF' | translate }}
     </button>
+    <button *ngIf="toast.roomId" class="toast-reply-btn" (click)="enterRoom(toast.roomId, toast.id)">{{ 'ROOMS.JOIN' | translate }}</button>
     <button class="toast-close" (click)="dismiss(toast.id)">✕</button>
     <div class="toast-progress">
       <div class="toast-progress-bar" [style.width.%]="toast.progress"></div>

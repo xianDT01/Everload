@@ -41,6 +41,7 @@
           <fieldset><legend>{{ 'XP_SETTINGS.VISIBLE_ICONS' | translate }}</legend>
             <div class="xp-icon-list"><label *ngFor="let icon of icons" class="xp-check"><input type="checkbox" [checked]="!draft.hiddenIcons.includes(icon[0])" (change)="toggleIcon(icon[0],$any($event.target).checked)" />{{ icon[1] | translate }}</label></div>
           </fieldset>
+          <label class="xp-check"><input name="balloons" type="checkbox" [(ngModel)]="draft.balloons" (ngModelChange)="changed()" />{{ 'XP_SETTINGS.BALLOONS' | translate }}</label>
           <button type="button" class="xp-reset-positions" (click)="draft.positions={}; changed()"><mat-icon>grid_view</mat-icon>{{ 'XP_SETTINGS.RESET_POSITIONS' | translate }}</button>
         </div>
       </ng-container>

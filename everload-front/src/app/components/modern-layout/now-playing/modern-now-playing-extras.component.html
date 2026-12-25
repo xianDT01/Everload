@@ -1,0 +1,29 @@
+<section class="mne-shell" *ngIf="track || recent.length">
+  <div class="mne-bar" *ngIf="track; else recentTitle" role="tablist">
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'lyrics'" [class.active]="tab === 'lyrics'" (click)="select('lyrics')">{{ 'MUSIC.MODERN_TAB_LYRICS' | translate }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'next'" [class.active]="tab === 'next'" (click)="select('next')">{{ 'MUSIC.MODERN_UP_NEXT' | translate }}</button>
+  </div>
+  <ng-template #recentTitle><div class="mne-bar"><span class="active">{{ 'MUSIC.MODERN_RECENTLY_PLAYED' | translate }}</span></div></ng-template>
+
+  <div class="mne-content" *ngIf="track && tab === 'lyrics'" #lyrics [style.--lyric-scale]="lyricsSettings.scale" (wheel)="pauseFollow()" (touchmove)="pauseFollow()">
+    <p class="mne-empty" *ngIf="loading">{{ 'MUSIC.MODERN_SEARCHING_LYRICS' | translate }}</p>
+    <button type="button" class="mne-line" *ngFor="let line of lines; let i = index"
+            [class.active]="i === activeLine" [class.sung]="i < activeLine" (click)="seek(line)">{{ line.text }}</button>
+    <p class="mne-plain" *ngIf="plain">{{ plain }}</p>
+    <p class="mne-empty" *ngIf="!loading && !hasLyrics">{{ 'MUSIC.MODERN_NO_LYRICS' | translate }}</p>
+  </div>
+
+  <app-modern-lyric-controls class="mne-controls" *ngIf="track && tab === 'lyrics' && hasLyrics" [path]="track.path" [synced]="lines.length > 0"></app-modern-lyric-controls>
+
+  <div class="mne-content" *ngIf="!track || tab === 'next'">
+    <button type="button" class="mne-song" *ngFor="let item of (track ? upcoming : recent); trackBy: trackByIndex"
+            (click)="track ? music.playQueueIndex(item.index) : playRecent(item.index)">
+      <span class="mne-cover">♪<img [src]="cover(item.track)" alt="" loading="lazy" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" /></span>
+      <span class="mne-text">
+        <strong>{{ item.track.title || item.track.name }}</strong>
+        <small>{{ item.track.artist || '—' }}</small>
+      </span>
+    </button>
+    <p class="mne-empty" *ngIf="track && !upcoming.length">{{ 'MUSIC.MODERN_UP_NEXT_EMPTY' | translate }}</p>
+  </div>
+</section>

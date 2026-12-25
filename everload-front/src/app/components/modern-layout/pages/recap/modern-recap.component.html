@@ -1,0 +1,76 @@
+<div class="rc" *ngIf="recap as year; else waiting">
+  <section class="rc-hero">
+    <nav *ngIf="year.years.length > 1" [attr.aria-label]="'RECAP.YEARS' | translate">
+      <button type="button" *ngFor="let option of year.years" [class.on]="option === year.year" [attr.aria-pressed]="option === year.year" (click)="load(option)">{{ option }}</button></nav>
+    <small>{{ 'RECAP.TITLE' | translate }}</small>
+    <h1>{{ year.year }}</h1>
+    <p *ngIf="year.plays">{{ 'RECAP.INTRO' | translate: { minutes: (year.minutes | number), plays: (year.plays | number) } }}</p>
+    <p *ngIf="!year.plays">{{ 'RECAP.EMPTY' | translate }}</p>
+  </section>
+
+  <ng-container *ngIf="year.plays">
+    <div class="rc-numbers">
+      <p><b>{{ year.songs | number }}</b>{{ 'RECAP.SONGS' | translate }}</p>
+      <p><b>{{ year.artists | number }}</b>{{ 'RECAP.ARTISTS' | translate }}</p>
+      <p><b>{{ year.newArtists | number }}</b>{{ 'RECAP.NEW_ARTISTS' | translate }}</p>
+      <p><b>{{ year.activeDays | number }}</b>{{ 'RECAP.DAYS' | translate }}</p>
+      <p><b>{{ year.streak | number }}</b>{{ 'RECAP.STREAK' | translate }}</p>
+    </div>
+
+    <div class="rc-stars">
+      <article *ngIf="year.topArtists[0] as artist">
+        <ng-container *ngTemplateOutlet="art; context: { $implicit: artist.song }"></ng-container>
+        <div><small>{{ 'RECAP.TOP_ARTIST' | translate }}</small><strong>{{ artist.name }}</strong><em>{{ 'RECAP.PLAYS' | translate: { count: artist.plays } }}</em></div>
+      </article>
+      <article *ngIf="year.topAlbums[0] as album">
+        <ng-container *ngTemplateOutlet="art; context: { $implicit: album.song }"></ng-container>
+        <div><small>{{ 'RECAP.TOP_ALBUM' | translate }}</small><strong>{{ album.name }}</strong><em>{{ album.by || ('RECAP.PLAYS' | translate: { count: album.plays }) }}</em></div>
+      </article>
+      <article *ngIf="year.first as song">
+        <ng-container *ngTemplateOutlet="art; context: { $implicit: song }"></ng-container>
+        <div><small>{{ 'RECAP.FIRST' | translate }}</small><strong>{{ song.title }}</strong><em>{{ song.artist || '—' }}</em></div>
+      </article>
+    </div>
+
+    <div class="rc-columns">
+      <section class="rc-box">
+        <header><h2>{{ 'RECAP.TOP_SONGS' | translate }}</h2>
+          <button type="button" (click)="save()" [disabled]="saving || saved"><mat-icon>{{ saved ? 'check' : 'playlist_add' }}</mat-icon>{{ (saved ? 'ROOMS.SUM_SAVED' : 'ROOMS.SUM_SAVE') | translate }}</button></header>
+        <ol>
+          <li *ngFor="let song of year.topSongs | slice:0:shown; let i = index"><button type="button" (click)="play(i)" [attr.aria-label]="('MUSIC.MODERN_PLAY' | translate) + ' ' + song.title">
+            <b>{{ i + 1 }}</b><ng-container *ngTemplateOutlet="art; context: { $implicit: song }"></ng-container>
+            <span><strong>{{ song.title }}</strong><small>{{ song.artist || '—' }}</small></span><em>{{ song.plays }} ▶</em></button></li>
+        </ol>
+        <button type="button" class="rc-all" *ngIf="year.topSongs.length > shown" (click)="shown = 50">{{ 'RECAP.ALL' | translate: { count: year.topSongs.length } }}</button>
+      </section>
+      <div class="rc-side">
+        <section class="rc-box" *ngIf="year.topArtists.length > 1">
+          <h2>{{ 'RECAP.TOP_ARTISTS' | translate }}</h2>
+          <ol><li *ngFor="let artist of year.topArtists; let i = index"><p><b>{{ i + 1 }}</b><span><strong>{{ artist.name }}</strong></span><em>{{ artist.plays }} ▶</em></p></li></ol>
+        </section>
+        <section class="rc-box">
+          <h2>{{ 'RECAP.BY_MONTH' | translate }}</h2>
+          <ng-container *ngTemplateOutlet="chart; context: { $implicit: months }"></ng-container>
+          <p class="rc-note" *ngIf="year.busiestDay as day">{{ 'RECAP.BUSIEST' | translate: { day: date(day.date), count: day.plays } }}</p>
+        </section>
+        <section class="rc-box">
+          <h2>{{ 'RECAP.BY_HOUR' | translate }}</h2>
+          <ng-container *ngTemplateOutlet="chart; context: { $implicit: hours }"></ng-container>
+          <p class="rc-note">{{ moment | translate: { day: weekday } }}</p>
+        </section>
+      </div>
+    </div>
+  </ng-container>
+</div>
+
+<ng-template #waiting><p class="rc-wait" role="status">{{ (failed ? 'RECAP.FAILED' : 'COMMON.LOADING') | translate }}</p></ng-template>
+
+<ng-template #art let-song><span class="rc-cover">♪<img [src]="cover(song)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" /></span></ng-template>
+
+<ng-template #chart let-bars>
+  <ul class="rc-chart">
+    <li *ngFor="let bar of bars" tabindex="0" [class.best]="bar.best" [attr.aria-label]="bar.name + ': ' + bar.value">
+      <span class="rc-tip" aria-hidden="true"><b>{{ bar.value | number }}</b> {{ bar.name }}</span>
+      <i><u [style.height.%]="bar.height"></u></i><small aria-hidden="true">{{ bar.label }}</small></li>
+  </ul>
+</ng-template>

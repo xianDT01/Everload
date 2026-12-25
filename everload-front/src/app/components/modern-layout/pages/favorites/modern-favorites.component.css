@@ -47,3 +47,5 @@
 .mfav-row:hover .mfav-heart { opacity: 1; }
 
 .mfav-empty { color: var(--color-slate-500); text-align: center; padding: 48px; font-size: 14px; }
+
+@media (hover: none) { .mfav-heart { opacity: 1; } }

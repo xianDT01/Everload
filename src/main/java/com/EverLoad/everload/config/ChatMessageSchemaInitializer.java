@@ -36,7 +36,7 @@ public class ChatMessageSchemaInitializer implements CommandLineRunner {
         if (values.isEmpty()) return;
         // Hibernate schema update does not expand an existing H2 native enum.
         List<String> expanded = new ArrayList<>(values);
-        for (String required : List.of("BUZZ", "STICKER")) {
+        for (String required : List.of("BUZZ", "STICKER", "ROOM")) {
             if (!expanded.contains(required)) expanded.add(required);
         }
         if (expanded.equals(values)) return;

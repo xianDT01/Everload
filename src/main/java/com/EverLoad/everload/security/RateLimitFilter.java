@@ -111,11 +111,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (buckets.size() > MAX_BUCKETS) buckets.clear();
     }
 
-    private enum Tier { AUTH, DOWNLOAD, UPLOAD, GLOBAL }
+    private enum Tier { AUTH, DOWNLOAD, UPLOAD, PARTY, GLOBAL }
 
     private Tier classifyTier(HttpServletRequest request) {
         String path = request.getServletPath();
         if (path.startsWith("/api/auth/") || path.equals("/api/setup/admin")) return Tier.AUTH;
+        if (path.startsWith("/api/party/")) return Tier.PARTY;
         // Music download clients poll every 2.5 seconds while yt-dlp prepares the
         // file. Keep status reads out of the 8/minute heavy-download bucket.
         if ("GET".equalsIgnoreCase(request.getMethod())
@@ -143,6 +144,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             case AUTH -> authRpm;
             case DOWNLOAD -> 8;
             case UPLOAD -> 15;
+            // Many phones behind the same Wi-Fi; they must not use up the share of whoever plays the music.
+            case PARTY -> 900;
             case GLOBAL -> 300;
         };
         return Bucket.builder()

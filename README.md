@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/xianDT01/Everload/commits/main"><img src="https://img.shields.io/github/last-commit/xianDT01/Everload?style=flat-square" alt="Último commit"></a>
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17">
-  <img src="https://img.shields.io/badge/Spring_Boot-3.4.3-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.4.3">
+  <img src="https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.5">
   <img src="https://img.shields.io/badge/Angular-17.3-DD0031?style=flat-square&logo=angular&logoColor=white" alt="Angular 17.3">
   <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/xianDT01/Everload?style=flat-square" alt="MIT License"></a>
@@ -44,56 +44,56 @@ El proyecto comenzó como un descargador de vídeo y ha crecido hasta convertirs
 
 | Área | Capacidades |
 | --- | --- |
-| **Modern** | Interfaz musical principal con artistas, álbumes, favoritos, historial, cola, letras LRC, crossfade, ecualizador y más de 20 temas claros y oscuros. |
-| **Flow** | Vista alternativa del inicio de Modern con tarjetas de recomendaciones; conserva su navegación y reproductor. |
-| **EverWave** | Interfaz musical alternativa con filtros de biblioteca, álbumes, artistas y playlists con mosaicos de carátulas; comparte las preferencias musicales de Modern. |
+| **Modern** | Interfaz musical principal con artistas, álbumes, favoritos, historial, cola editable, letras sincronizadas, crossfade, ecualizador, temporizador y más de 20 temas, además de los que crees tú. |
+| **Salas** | Escuchar juntos la misma canción al mismo segundo: cola compartida con votos, chat, reacciones, juegos, citas y fiesta con QR para quien no tiene cuenta. |
+| **Descubrir** | Lo más escuchado por la comunidad del servidor y novedades por país. |
 | **Playlists** | Creación, importación desde YouTube o Spotify, duplicación, orden aleatorio inteligente, enlaces compartidos y colaboración entre usuarios. |
+| **Tu año y recomendaciones** | Resumen anual de escucha y playlists que se hacen solas: lo que más suena, favoritas olvidadas, sin estrenar o mezclas por artista. |
 | **YouTube Music** | Búsqueda, novedades, charts, álbumes, artistas, mixes, radio automática y streaming bajo demanda. |
 | **Biblioteca NAS** | Exploración, subida, streaming con rangos HTTP, ZIP, copiar, mover, renombrar, borrar y edición de metadatos ID3. |
 | **Descargas** | Vídeo y audio desde YouTube, X/Twitter, Facebook, Instagram y TikTok al dispositivo; incorporación de música al NAS desde Modern. |
 | **Radio online** | Emisoras nacionales e internacionales, búsqueda global, filtros, URL directa, soporte HLS y alternativas ante enlaces caídos. |
 | **Cabina DJ** | Dos decks, mezclador, pitch, crossfader, EQ, filtros, hot cues, VU meters y carga desde NAS o YouTube. |
 | **Herramientas de audio** | Conversión, compresión, recorte e inspección de MP3, M4A, WAV, OGG, AAC, FLAC, OPUS y WMA. |
-| **Modo Windows** | Escritorio inspirado en Windows XP con explorador NAS, Winamp, Music Manager, ventanas redimensionables, utilidades, juegos y Messenger. |
-| **Chat y presencia** | Conversaciones privadas, grupos, canales de anuncios, presencia de usuarios, avisos de mensajes, contenido de YouTube compartido y zumbidos. |
+| **Modo Windows** | Escritorio inspirado en Windows XP con explorador NAS, Winamp, Music Manager, ventanas redimensionables, papelera, Paint, utilidades, juegos y Messenger. |
+| **Chat y presencia** | Conversaciones privadas, grupos, canales de anuncios, presencia de usuarios, avisos de mensajes, contenido de YouTube compartido, zumbidos y packs de stickers propios, también con sonido. |
 | **Usuarios y administración** | JWT, roles, aprobación y reactivación de cuentas, perfiles, avatares, métricas de recursos, historial de descargas por usuario, auditoría, backups y mantenimiento. |
 | **Experiencia instalada** | PWA, distribución de la APK Android, traducciones ES/EN/GL, avisos offline, notificaciones y controles multimedia del sistema. |
 
 ## Música y biblioteca
 
-### Nombres de las interfaces
+### Modern
 
-| Nombre en la app | Acceso | Qué es |
-| --- | --- | --- |
-| **Modern** | `/modern` | Interfaz musical principal. |
-| **Flow** | Selector Modern / Flow, en `/modern/flow` | Inicio alternativo dentro de Modern; no es un reproductor independiente. |
-| **EverWave** | Botón EverWave en la barra lateral de Modern, en `/nas-music` | Interfaz alternativa de biblioteca con reproductor lateral. |
-
-El **modo Windows** es la experiencia de escritorio; **Winamp** es uno de los estilos de su reproductor, no otro nombre para Modern, Flow o EverWave.
-
-### Modern (con inicio alternativo Flow)
-
-Modern organiza la biblioteca, artistas, álbumes, playlists, favoritos y actividad en una interfaz musical. Flow ofrece una vista alternativa del inicio con tarjetas de recomendaciones, sin sustituir Modern ni crear una biblioteca independiente.
+Modern (`/modern`) es la interfaz musical principal: biblioteca, artistas, álbumes, playlists, favoritos, salas y actividad. El **modo Windows** es la experiencia de escritorio, y **Winamp** uno de los estilos de su reproductor.
 
 - Inicio personalizable y recomendaciones basadas en la actividad del usuario. Las cuentas nuevas pueden descubrir lo más escuchado por la comunidad mientras construyen sus propios gustos.
 - Biblioteca completa paginada, con búsqueda y ordenación por título, artista o fecha, sin limitar la colección a una muestra inicial.
 - Indexación en segundo plano, caché del catálogo y carga progresiva del inicio para reducir las esperas al consultar bibliotecas grandes.
-- Reproducción con cola, favoritos, repetición, mezcla aleatoria, ecualizador, crossfade y letras cuando estén disponibles.
+- Reproducción con cola que se reordena arrastrando, favoritos, repetición (también de un trozo A‑B), mezcla aleatoria, crossfade, temporizador para dormir y letras cuando estén disponibles.
+- Ecualizador con efectos, minirreproductor flotante y temas propios que se pueden exportar e importar. Más detalles en [personalización](docs/modern-personalizacion.md).
+- Búsqueda rápida con `Ctrl + K`: canciones, páginas, playlists, salas y acciones desde el teclado.
+- Menú lateral que se encoge y biblioteca en lista, compacta o en carátulas.
+- Panel lateral «Now Playing» con carátula, progreso, volumen y visualizador, que se muestra u oculta desde la barra del reproductor.
+- Para administradores y usuarios NAS, identificación de canciones por huella de audio desde la biblioteca y cambio de la portada de carpeta desde el álbum.
 - Avisos de reproducción con identidad de EverLoad y carátula cuando exista. Al pulsar el aviso se abre el reproductor.
 - Integración con Media Session para mostrar título, artista, álbum, carátula, progreso y controles compatibles en el navegador o sistema operativo.
 
-### EverWave
+### Salas: escuchar juntos
 
-EverWave es una interfaz alternativa, distinta de Flow, accesible desde Modern. Utiliza la misma biblioteca y el mismo criterio de personalización de artistas, sin reiniciar el historial ni los gustos de la cuenta.
+En `/modern/rooms` cada sala tiene una canción, una cola y un chat comunes. Cada persona reproduce su propia copia y el servidor marca el segundo, así que no hay audio retransmitido ni voz.
 
-- Inicio con álbumes para continuar escuchando, artistas personales y canciones añadidas recientemente.
-- Filtros para biblioteca, álbumes, artistas y playlists; acceso independiente al explorador de carpetas.
-- Fila de artistas desplazable con acceso a «Ver todos», cuadrícula adaptable al ancho disponible y carga adicional por bloques.
-- Playlists con mosaicos de carátulas y barra lateral contraíble con iconos centrados.
-- Consulta paginada de la biblioteca completa y presentación adaptable a escritorio y móvil.
+- Salas abiertas o privadas, temporales o permanentes. Se salta por votación y las canciones más votadas suenan antes.
+- Opciones por sala: por turnos, adivinar quién puso cada canción y seguir con música parecida cuando se acaba la cola.
+- Quedar a una hora, una vez o cada semana, con aviso.
+- Pantalla para la tele con letra y un código QR: los invitados añaden y votan desde el móvil sin cuenta.
+- Resumen al terminar, que se puede guardar como playlist.
+
+Reglas y seguridad en [docs/salas.md](docs/salas.md).
 
 ### Playlists y descargas al servidor
 
+- Pestaña **Para ti** con listas automáticas según lo que se escucha, que se pueden guardar.
+- Resumen del año con minutos, canciones, artistas y horas de escucha, desde Actividad.
 - Importación de playlists accesibles de YouTube y Spotify; las pistas de Spotify se resuelven mediante YouTube, no como audio descargado desde Spotify.
 - Duplicación, reproducción con orden aleatorio inteligente, playlists públicas y compartidas, y gestión de colaboradores.
 - Enlaces a playlists dentro de EverLoad: compartir el enlace no elimina los requisitos de sesión ni los permisos de acceso.
@@ -103,6 +103,8 @@ EverWave es una interfaz alternativa, distinta de Flow, accesible desde Modern. 
 El descargador independiente está orientado a guardar archivos en el **dispositivo**. La incorporación de música a la biblioteca del **servidor/NAS** se realiza desde el reproductor Modern.
 
 ### Organización y propiedades
+
+**Limpiar la biblioteca** encuentra canciones repetidas, sin datos o sin portada. Se elige la copia que se queda y las demás van a la papelera; playlists, favoritos e historial pasan a la elegida. Está disponible para administradores y usuarios NAS. Más en [docs/biblioteca.md](docs/biblioteca.md).
 
 El explorador NAS permite trabajar con archivos y carpetas. En el modo Windows, Music Manager y las propiedades de las pistas reúnen la gestión musical: edición de título, artista, álbum y año, búsqueda de metadatos y subida de una carátula desde el equipo, según los permisos del usuario.
 
@@ -122,9 +124,9 @@ La disponibilidad de las emisoras depende de sus proveedores. EverLoad no evita 
 
 ## Escritorio y administración
 
-El modo Windows recrea una experiencia de escritorio inspirada en XP: menú Inicio con usuario y avatar, iconos organizados, ventanas con foco y tamaño ajustables, Winamp, explorador NAS y utilidades. La bandeja incluye volumen y calendario; la información de red es una recreación visual, no un administrador de la conexión del equipo.
+El modo Windows recrea una experiencia de escritorio inspirada en XP: menú Inicio con usuario y avatar, iconos organizados, ventanas con foco y tamaño ajustables, Winamp, explorador NAS, salas, papelera y utilidades ([detalles](docs/windows-escritorio.md)). La bandeja incluye volumen y calendario; la información de red es una recreación visual, no un administrador de la conexión del equipo.
 
-Las ventanas se activan al pulsarlas y Winamp puede desplazarse dejando accesible su barra de título. Los permisos del explorador se comprueban también en el backend: `BASIC_USER` puede explorar, escuchar y descargar a su dispositivo, pero no subir ni modificar archivos del NAS; `NAS_USER` y `ADMIN` pueden gestionarlos. Solo `ADMIN` configura las rutas NAS.
+Las ventanas se activan al pulsarlas y Winamp puede desplazarse dejando accesible su barra de título. **Inicio → Skins de Winamp** abre un catálogo con más de 100.000 skins clásicas, con buscador ([detalles](docs/windows-winamp.md)). Los permisos del explorador se comprueban también en el backend: `BASIC_USER` puede explorar, escuchar y descargar a su dispositivo, pero no subir ni modificar archivos del NAS; `NAS_USER` y `ADMIN` pueden gestionarlos. Solo `ADMIN` configura las rutas NAS.
 
 El panel de administración incorpora:
 
@@ -203,7 +205,7 @@ flowchart LR
 | Capa | Tecnología |
 | --- | --- |
 | Frontend | Angular 17.3, Angular Material/CDK, RxJS, ngx-translate, HLS.js, Web Audio API |
-| Backend | Java 17, Spring Boot 3.4.3, Spring Security, Spring Data JPA, WebSocket |
+| Backend | Java 17, Spring Boot 3.5, Spring Security, Spring Data JPA, WebSocket |
 | Multimedia | yt-dlp, FFmpeg, Chromaprint, jaudiotagger y RustyPipe BotGuard |
 | Persistencia | H2 en volumen persistente, biblioteca NAS y backups en el host |
 | Operación | Docker Compose, Caddy, HTTPS automático y health checks |
@@ -351,6 +353,8 @@ npm test -- --watch=false --browsers=ChromeHeadless
 | Spotify | `/api/spotify` |
 | NAS y streaming | `/api/nas`, `/api/music` |
 | Biblioteca personal | `/api/library` |
+| Playlists | `/api/playlists` |
+| Salas y fiestas | `/api/rooms`, `/api/party` |
 | Audio | `/api/audio` |
 | Chat y presencia | `/api/chat`, `/api/presence` |
 | Notificaciones | `/api/notifications` |

@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from './auth.service';
-import { BehaviorSubject, EMPTY, expand, firstValueFrom, from, map, mergeMap, Observable, of, reduce, Subject, tap, shareReplay } from 'rxjs';
+import { BehaviorSubject, EMPTY, expand, filter, firstValueFrom, from, map, mergeMap, Observable, of, reduce, Subject, take, tap, shareReplay } from 'rxjs';
 import { ApiBaseService } from './api-base.service';
+import { PRO_FREQUENCIES, SoundEffect, StudioChain } from './audio-studio';
 
 export interface PagedMusicResult {
   items: MusicMetadataDto[];
@@ -30,6 +31,26 @@ export interface MusicMetadataDto {
   available?: boolean;
   thumbnailUrl?: string;
 }
+
+/** Favourites and queues keep YouTube Music songs under this id instead of a NAS folder. */
+export const YTMUSIC_PATH_ID = -20;
+
+export interface PlaylistTrackDto {
+  trackPath: string; title: string; artist?: string | null; album?: string | null; source: string; nasPathId: number; durationSeconds?: number | null;
+}
+export interface AutoPlaylistDto { id: string; detail?: string | null; tracks: PlaylistTrackDto[]; }
+export interface RecapSong { trackPath: string; title: string; artist: string; album: string; nasPathId: number | null; plays: number; }
+export interface RecapNamed { name: string; by?: string | null; plays: number; song: RecapSong; }
+export interface RecapDto {
+  year: number; years: number[]; plays: number; minutes: number; songs: number; artists: number; newArtists: number;
+  topSongs: RecapSong[]; topArtists: RecapNamed[]; topAlbums: RecapNamed[]; months: number[]; hours: number[]; weekdays: number[];
+  busiestDay: { date: string; plays: number } | null; streak: number; activeDays: number; first: RecapSong | null;
+}
+export interface CareSong { path: string; title?: string; artist?: string; album?: string; duration: number; format: string; size: number; }
+export interface LibraryCareDto {
+  songs: number; duplicates: CareSong[][]; reclaimable: number; untagged: CareSong[]; withoutCover: CareSong[]; totalUntagged: number; totalWithoutCover: number;
+}
+export interface FavoriteChange { trackPath: string; nasPathId: number; isFavorite: boolean; }
 
 export interface YtMusicTrackDto {
   videoId: string;
@@ -156,6 +177,19 @@ interface HlsPrepareResult {
   error?: string;
 }
 
+/** Drives the main player while listening in a room: whatever the person asks for goes to the room first. */
+export interface PlaybackRemote {
+  play(): void;
+  pause(): void;
+  /** Silences only this device. */
+  pauseHere(): void;
+  seek(time: number): void;
+  next(): void;
+  add(track: MusicMetadataDto, pathId: number): void;
+  pick(queueIndex: number): void;
+  remove(queueIndex: number): void;
+}
+
 // ── YouTube IFrame API loader ─────────────────────────────────────────────────
 
 let ytApiReady: Promise<void> | null = null;
@@ -203,6 +237,7 @@ export class DeckPlayer {
   private filterBands: BiquadFilterNode[] = [];
   private winampBands: BiquadFilterNode[] = [];
   private winampPreamp: GainNode | null = null;
+  private studio: StudioChain | null = null;
   private balance = 0;
 
   // Channel Mode
@@ -242,6 +277,26 @@ export class DeckPlayer {
 
   public state$ = this.stateSubj.asObservable();
   public onTrackEnded?: () => void;
+
+  /** Song left ready by prepare(); it only loads when somebody presses play. */
+  private prepared: { track: MusicMetadataDto; pathId: number; time: number } | null = null;
+  private driven = false;
+  private get remote(): PlaybackRemote | null {
+    return this.deckId === 'main' && !this.driven ? this.musicService.remote : null;
+  }
+  /** Commands of the remote itself, which must reach the player. */
+  drive(action: () => void): void {
+    this.driven = true;
+    try { action(); } finally { this.driven = false; }
+  }
+  /** Shows a paused song without downloading or playing anything yet. */
+  prepare(track: MusicMetadataDto | null, pathId: number | null, time: number): void {
+    ++this.loadNonce;
+    this.stopAll();
+    this.resetMasterGain();
+    this.prepared = track ? { track, pathId: pathId ?? 0, time } : null;
+    this.patch({ currentTrack: track, pathId, currentTime: time, duration: track?.duration || 0, playing: false, loading: false, error: null });
+  }
 
   constructor(private musicService: MusicService, private deckId: string) {
     this.ytContainerId = 'yt-player-' + deckId;
@@ -368,7 +423,9 @@ export class DeckPlayer {
           filter.Q.value = 1.4;
           return filter;
         });
-        this.filterBands[this.filterBands.length - 1].connect(this.winampPreamp);
+        this.studio = new StudioChain(this.audioCtx);
+        this.filterBands[this.filterBands.length - 1].connect(this.studio.input);
+        this.studio.output.connect(this.winampPreamp);
         this.winampPreamp.connect(this.winampBands[0]);
         this.winampBands.forEach((filter, i) => filter.connect(this.winampBands[i + 1] ?? this.comboFilter!));
       } else {
@@ -423,6 +480,8 @@ export class DeckPlayer {
   // ── Load ──────────────────────────────────────────────────────────────────
 
   async load(track: MusicMetadataDto, pathId: number) {
+    if (this.remote) { this.remote.add(track, track.nasPathId ?? pathId); return; }
+    this.prepared = null;
     pathId = track.nasPathId ?? pathId;
     const loadId = ++this.loadNonce;
     this.stopAll();
@@ -695,6 +754,14 @@ export class DeckPlayer {
   // ── Controls ──────────────────────────────────────────────────────────────
 
   play() {
+    if (this.remote) { this.remote.play(); return; }
+    if (this.prepared) {
+      const { track, pathId, time } = this.prepared;
+      void this.load(track, pathId).then(() => this.play());
+      if (time > 0) this.state$.pipe(filter(state => state.currentTrack !== track || (state.duration > 0 && !state.loading)), take(1))
+        .subscribe(state => { if (state.currentTrack === track) this.seek(time); });
+      return;
+    }
     if (this.activeSource === 'youtube') {
       // The first play request can arrive before the iframe emits onReady.
       this.ytPlayRequested = true;
@@ -716,6 +783,7 @@ export class DeckPlayer {
   }
 
   pause() {
+    if (this.remote) { this.remote.pause(); return; }
     this.ytPlayRequested = false;
     if (this.activeSource === 'youtube') {
       if (this.ytPlayer && this.ytReady) this.ytPlayer.pauseVideo();
@@ -733,6 +801,8 @@ export class DeckPlayer {
 
   seek(time: number) {
     if (!Number.isFinite(time)) return;
+    if (this.remote) { this.remote.seek(time); return; }
+    if (this.prepared) { this.prepared.time = Math.max(0, time); this.patch({ currentTime: this.prepared.time }); return; }
     if (this.activeSource === 'youtube') {
       if (this.ytPlayer && this.ytReady) this.ytPlayer.seekTo(time, true);
     } else {
@@ -783,6 +853,14 @@ export class DeckPlayer {
   setEqBand(index: number, dB: number) {
     const f = this.filterBands[index];
     if (f) f.gain.value = dB;
+  }
+
+  /** Modern equaliser: 5 or 12 gains, dB before the filters and sound effect. Main player only. */
+  setStudio(gains: readonly number[], preampDb: number, effect: SoundEffect): void {
+    const pro = gains.length === PRO_FREQUENCIES.length;
+    this.filterBands.forEach((_, i) => this.setEqBand(i, pro ? 0 : gains[i] ?? 0));
+    this.studio?.setCurve(pro ? gains : [], preampDb);
+    this.studio?.setEffect(effect);
   }
 
   setWinampEq(bands: number[], preamp: number, enabled: boolean): void {
@@ -973,6 +1051,7 @@ export class DeckPlayer {
   // ── Looping ───────────────────────────────────────────────────────────────
 
   setLoop(start: number, end: number, active: boolean) {
+    if (this.remote) return;
     this.loopStart = start;
     this.loopEnd = end;
     this.loopActive = active;
@@ -1084,6 +1163,10 @@ export class MusicService {
   private static readonly ARTIST_IMAGE_CACHE_KEY = 'ev_artist_images_v1';
 
   crossfadeDuration = 0;
+  /** Set while listening in a room. */
+  remote: PlaybackRemote | null = null;
+  /** Lets the sleep timer stop at the end of a song: return true to stay on it. */
+  interceptTrackEnd: (() => boolean) | null = null;
   backBehavior: 'rewind-then-prev' | 'always-prev' = 'rewind-then-prev';
   private crossfadeTriggeredForPath: string | null = null;
 
@@ -1123,6 +1206,12 @@ export class MusicService {
       const finishedTrack = this.mainPlayer.state.currentTrack;
       const finishedPathId = this.mainPlayer.state.pathId;
       this.recordHistory(finishedTrack, finishedPathId);
+      if (this.interceptTrackEnd?.()) {
+        this.mainPlayer.resetMasterGain(); // A crossfade may have left it silent.
+        this.remote?.pauseHere();
+        return;
+      }
+      if (this.remote) return; // The room decides when the next one starts.
       this.playNextMain();
     };
 
@@ -1371,7 +1460,10 @@ export class MusicService {
           this.queueSubj.next(q);
         }
       }
-      if (savedRepeat) this.repeatSubj.next(savedRepeat as any);
+      if (savedRepeat === 'one' || savedRepeat === 'all') {
+        this._repeat = savedRepeat;
+        this.repeatSubj.next(savedRepeat);
+      }
       if (savedShuffle) {
         this._shuffle = savedShuffle === 'true';
         this.shuffleSubj.next(this._shuffle);
@@ -1388,7 +1480,7 @@ export class MusicService {
 
   private persistState() {
     try {
-      localStorage.setItem('ev_queue', JSON.stringify(this.queueSubj.value));
+      if (!this.remote) localStorage.setItem('ev_queue', JSON.stringify(this.queueSubj.value));
       localStorage.setItem('ev_repeat', this._repeat);
       localStorage.setItem('ev_shuffle', String(this._shuffle));
       localStorage.setItem('ev_ytmusic_automix', String(this._ytMusicAutomix));
@@ -1527,7 +1619,7 @@ export class MusicService {
       return `https://img.youtube.com/vi/${trackPath}/hqdefault.jpg`;
     }
     if (source === 'ytmusic') {
-      return this.coverOverrideMap.get(trackPath) || '';
+      return this.coverOverrideMap.get(trackPath) || `https://img.youtube.com/vi/${trackPath}/hqdefault.jpg`;
     }
     const bust = this.trackCoverBust.get(`${pathId}:${trackPath}`);
     const bustParam = bust ? `&v=${bust}` : '';
@@ -1977,6 +2069,10 @@ export class MusicService {
 
   // ── Favorites & History API ───────────────────────────────────────────────
 
+  private favoriteChanges = new Subject<FavoriteChange>();
+  /** Every like or unlike the server has accepted, whichever screen it came from. */
+  readonly favoriteChanges$ = this.favoriteChanges.asObservable();
+
   getFavorites(): Observable<any[]> {
     return this.http.get<any[]>(`${this.api.replace('/music', '/library')}/favorites`);
   }
@@ -1984,7 +2080,7 @@ export class MusicService {
   toggleFavorite(trackPath: string, title: string, artist: string, album: string, nasPathId: number): Observable<any> {
     return this.http.post(`${this.api.replace('/music', '/library')}/favorites/toggle`, {
       trackPath, title, artist, album, nasPathId
-    });
+    }).pipe(tap((res: any) => this.favoriteChanges.next({ trackPath, nasPathId, isFavorite: !!res?.isFavorite })));
   }
 
   checkFavorite(trackPath: string, nasPathId: number): Observable<any> {
@@ -2059,6 +2155,28 @@ export class MusicService {
 
   createPlaylist(name: string): Observable<any> {
     return this.http.post<any>(this.playlistApi, { name });
+  }
+
+  /** Playlists that write themselves from what this person listens to. */
+  getAutoPlaylists(): Observable<AutoPlaylistDto[]> { return this.http.get<AutoPlaylistDto[]>(`${this.playlistApi}/auto`); }
+
+  /** Stores a whole playlist at once. */
+  savePlaylist(name: string, tracks: PlaylistTrackDto[]): Observable<any> {
+    return this.http.post<any>(`${this.playlistApi}/save`, { name, tracks });
+  }
+
+  /** The person's year, or their latest one with music. */
+  getRecap(year?: number): Observable<RecapDto> {
+    return this.http.get<RecapDto>(`${this.api.replace('/music', '/library')}/recap${year ? `?year=${year}` : ''}`);
+  }
+
+  inspectLibrary(pathId: number): Observable<LibraryCareDto> {
+    return this.http.get<LibraryCareDto>(`${this.api.replace('/music', '/library')}/care/${pathId}`);
+  }
+
+  /** Sends the other copies to the bin; likes, plays and playlists move to the one that stays. */
+  keepCopy(pathId: number, keep: string, remove: string[]): Observable<{ trashed: number }> {
+    return this.http.post<{ trashed: number }>(`${this.api.replace('/music', '/library')}/care/${pathId}/duplicates`, { keep, remove });
   }
 
   renamePlaylist(id: number, name: string): Observable<any> {
@@ -2174,9 +2292,8 @@ export class MusicService {
     if (!track) return;
     if (track.source === 'ytmusic') {
       this.addYtMusicHistory(track);
-      return;
-    }
-    if (!track || pathId == null || pathId < 0) return;
+      pathId = YTMUSIC_PATH_ID; // Counts for the person's year, but not as a library song.
+    } else if (pathId == null || pathId < 0) return;
     this.http.post(`${this.api.replace('/music', '/library')}/history`, {
       trackPath: track.path,
       title: track.title || track.name,
@@ -2218,7 +2335,7 @@ export class MusicService {
       if (state.currentTrack.source === 'youtube' || state.currentTrack.source === 'ytmusic') return;
 
       // Auto-crossfade: schedule fade-out when we enter the crossfade window
-      if (this.crossfadeDuration > 0 && state.playing &&
+      if (this.crossfadeDuration > 0 && state.playing && !state.loopActive &&
           timeLeft <= this.crossfadeDuration + 0.1 &&
           timeLeft > this.crossfadeDuration - 0.5) {
         this.mainPlayer.scheduleFadeOut(timeLeft);
@@ -2242,6 +2359,10 @@ export class MusicService {
     const q = this.queueSubj.value;
     if (!q.tracks.length) return null;
     const currentIndex = this.resolveQueueIndex();
+    if (this.remote) {
+      const track = q.tracks[currentIndex + 1];
+      return track ? { track, pathId: track.nasPathId ?? q.pathId } : null;
+    }
 
     if (this._repeat === 'one') {
       const track = q.tracks[currentIndex];
@@ -2313,7 +2434,7 @@ export class MusicService {
   }
 
   private ensureYtMusicAutomix(playWhenReady = false): void {
-    if (!this._ytMusicAutomix) return;
+    if (!this._ytMusicAutomix || this.remote) return;
     const q = this.queueSubj.value;
     const currentIndex = this.resolveQueueIndex();
     const currentTrack = q.tracks[currentIndex] || this.mainPlayer.state.currentTrack;
@@ -2360,7 +2481,22 @@ export class MusicService {
 
   // ── Queue / Library controls ──────────────────────────────────────────────
 
+  /** Stops the music on this device only, even inside a room. */
+  pauseHere(): void {
+    if (this.remote) this.remote.pauseHere(); else this.mainPlayer.pause();
+  }
+
+  /** Shows a queue without playing it. The one of a room is not remembered as the person's own. */
+  showQueue(queue: { tracks: MusicMetadataDto[]; pathId: number; index: number }): void {
+    this.queueSubj.next(queue);
+    if (this._shuffle && !this.remote) this.buildShuffleOrder();
+    this.persistState();
+    this.releasePreloadAudio(true);
+    if (this.remote) this.scheduleNextPreload();
+  }
+
   setQueue(pathId: number, tracks: MusicMetadataDto[], index: number) {
+    if (this.remote) { if (tracks[index]) this.remote.add(tracks[index], tracks[index].nasPathId ?? pathId); return; }
     this.releasePreloadAudio(true);
     this.queueSubj.next({ tracks, pathId, index });
     if (this._shuffle) this.buildShuffleOrder();
@@ -2375,6 +2511,7 @@ export class MusicService {
   }
 
   updateQueue(pathId: number, tracks: MusicMetadataDto[], index: number) {
+    if (this.remote) return;
     const safeIndex = tracks.length ? Math.min(Math.max(index, 0), tracks.length - 1) : -1;
     this.queueSubj.next({ tracks, pathId, index: safeIndex });
     if (this._shuffle) this.buildShuffleOrder();
@@ -2396,6 +2533,86 @@ export class MusicService {
     }
   }
 
+  /** Songs that will play after the current one, honouring shuffle and repeat. */
+  getUpcoming(limit: number): { index: number; track: MusicMetadataDto }[] {
+    const { tracks } = this.queueSubj.value;
+    const current = this.resolveQueueIndex();
+    let order: number[];
+    if (this._shuffle && !this.remote) {
+      order = this.shuffleOrder.slice(this.shuffleOrder.indexOf(current) + 1);
+    } else {
+      const all = tracks.map((_, index) => index);
+      order = all.slice(current + 1);
+      if (this._repeat === 'all' && !this.remote) order = order.concat(all.slice(0, Math.max(current, 0)));
+    }
+    return order.slice(0, limit).filter(index => !!tracks[index]).map(index => ({ index, track: tracks[index] }));
+  }
+
+  /** Queue indexes in the order they play. */
+  getPlayOrder(): number[] {
+    const { tracks } = this.queueSubj.value;
+    return this._shuffle && !this.remote && this.shuffleOrder.length === tracks.length ? [...this.shuffleOrder] : tracks.map((_, index) => index);
+  }
+
+  /** Adds a song after the current one or at the end, whatever library it comes from. */
+  enqueue(track: MusicMetadataDto, pathId: number, where: 'next' | 'last') {
+    if (this.remote) { this.remote.add(track, track.nasPathId ?? pathId); return; }
+    const item = { ...track, nasPathId: track.nasPathId ?? pathId };
+    const { tracks } = this.queueSubj.value;
+    if (!tracks.length) { this.setQueue(item.nasPathId, [item], 0); return; }
+    const current = this.resolveQueueIndex();
+    const at = where === 'next' ? current + 1 : tracks.length;
+    const order = this.getPlayOrder().map(index => index >= at ? index + 1 : index);
+    order.splice(where === 'next' ? order.indexOf(current) + 1 : order.length, 0, at);
+    this.applyQueueEdit([...tracks.slice(0, at), item, ...tracks.slice(at)], current, order);
+  }
+
+  /** Moves a song between two positions of the playing order. */
+  moveInQueue(from: number, to: number) {
+    if (this.remote) return; // Votes decide the order.
+    const { tracks } = this.queueSubj.value;
+    const order = this.getPlayOrder();
+    if (from === to || from < 0 || to < 0 || from >= order.length || to >= order.length) return;
+    const current = this.resolveQueueIndex();
+    order.splice(to, 0, ...order.splice(from, 1));
+    if (this._shuffle) this.applyQueueEdit(tracks, current, order);
+    else this.applyQueueEdit(order.map(index => tracks[index]), order.indexOf(current), []);
+  }
+
+  /** The song that is playing stays in the queue. */
+  removeFromQueue(index: number) {
+    if (this.remote) { this.remote.remove(index); return; }
+    const { tracks } = this.queueSubj.value;
+    const current = this.resolveQueueIndex();
+    if (index === current || !tracks[index]) return;
+    const order = this.getPlayOrder().filter(i => i !== index).map(i => i > index ? i - 1 : i);
+    this.applyQueueEdit(tracks.filter((_, i) => i !== index), current > index ? current - 1 : current, order);
+  }
+
+  /** Leaves only the current song. */
+  clearQueue() {
+    if (this.remote) return;
+    const { tracks } = this.queueSubj.value;
+    const current = tracks[this.resolveQueueIndex()];
+    this.applyQueueEdit(current ? [current] : [], current ? 0 : -1, current ? [0] : []);
+  }
+
+  private applyQueueEdit(tracks: MusicMetadataDto[], index: number, order: number[]) {
+    if (this._shuffle) this.shuffleOrder = order;
+    this.queueSubj.next({ tracks, pathId: this.queueSubj.value.pathId, index });
+    this.persistState();
+    // The next song may have changed.
+    this.releasePreloadAudio(true);
+    this.scheduleNextPreload();
+  }
+
+  /** Jumps to a queued song without reshuffling the rest. */
+  playQueueIndex(index: number) {
+    if (this.remote) { this.remote.pick(index); return; }
+    const q = this.queueSubj.value;
+    if (q.tracks[index]) this.advanceToTrack(q.pathId, q.tracks, index);
+  }
+
   private resolveQueueIndex(): number {
     const q = this.queueSubj.value;
     const currentTrackPath = this.mainPlayer.state.currentTrack?.path;
@@ -2414,6 +2631,7 @@ export class MusicService {
   }
 
   playNextMain() {
+    if (this.remote) { this.remote.next(); return; }
     const q = this.queueSubj.value;
     const currentIndex = this.resolveQueueIndex();
     if (this._repeat === 'one') {
@@ -2444,6 +2662,7 @@ export class MusicService {
   }
 
   playPrevMain() {
+    if (this.remote) { this.remote.seek(0); return; }
     const q = this.queueSubj.value;
     const currentIndex = this.resolveQueueIndex();
     const currentTime = this.mainPlayer.state.currentTime ?? 0;

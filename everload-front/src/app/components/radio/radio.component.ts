@@ -413,7 +413,7 @@ export class RadioComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.musicService.mainPlayer.pause();
+    this.musicService.pauseHere();
     this.radioPlayback.playStation(station);
   }
 
@@ -421,7 +421,7 @@ export class RadioComponent implements OnInit, OnDestroy {
     const url = this.directUrl.trim();
     if (!url) return;
 
-    this.musicService.mainPlayer.pause();
+    this.musicService.pauseHere();
     this.radioPlayback.playDirect(url);
   }
 

@@ -1,0 +1,24 @@
+<div class="rc">
+  <div class="rc-scroll" #scroll (scroll)="onScroll()" role="log" [attr.aria-label]="'ROOMS.CHAT' | translate">
+    <p class="rc-empty" *ngIf="!lines.length">{{ 'ROOMS.CHAT_EMPTY' | translate }}</p>
+    <div class="rc-line" *ngFor="let line of lines; trackBy: byId" [class.first]="line.first" [class.mine]="line.sender === rooms.me">
+      <app-room-avatar *ngIf="line.first" [name]="line.sender" [url]="line.avatarUrl"></app-room-avatar>
+      <div class="rc-body">
+        <header *ngIf="line.first"><strong>{{ line.sender }}</strong><time>{{ line.sentAt | date:'HH:mm' }}</time></header>
+        <p *ngIf="line.type === 'TEXT'">{{ line.content }}</p>
+        <ng-container *ngIf="line.sticker as sticker">
+          <button type="button" class="rc-sticker" *ngIf="sticker.sound; else still" [class.playing]="player.playing === line.id" (click)="player.toggle(line.id, sticker.sound)"
+                  [title]="'CHAT.STICKER_PLAY' | translate" [attr.aria-label]="'CHAT.STICKER_PLAY' | translate"><img [src]="sticker.src" [alt]="sticker.label" loading="lazy" /><mat-icon>{{ player.playing === line.id ? 'stop' : 'volume_up' }}</mat-icon></button>
+          <ng-template #still><img class="rc-still" [src]="sticker.src" [alt]="sticker.label" loading="lazy" /></ng-template>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="rc-unread" *ngIf="unread" (click)="toEnd()">↓ {{ 'ROOMS.NEW_MESSAGES' | translate: { count: unread } }}</button>
+  <app-expression-picker-host *ngIf="picking" class="rc-picker" [username]="rooms.me" (emojiSelected)="insert($event)" (stickerSelected)="sendSticker($event)" (closed)="picking = false"></app-expression-picker-host>
+  <form class="rc-write" (ngSubmit)="send()">
+    <button type="button" [class.on]="picking" (click)="picking = !picking" [title]="'ROOMS.STICKERS' | translate" [attr.aria-label]="'ROOMS.STICKERS' | translate" [attr.aria-expanded]="picking"><mat-icon>mood</mat-icon></button>
+    <input #box name="draft" [(ngModel)]="draft" maxlength="500" autocomplete="off" [placeholder]="'ROOMS.WRITE' | translate" [attr.aria-label]="'ROOMS.WRITE' | translate" />
+    <button type="submit" [disabled]="!draft.trim() || sending" [title]="'ROOMS.SEND' | translate" [attr.aria-label]="'ROOMS.SEND' | translate"><mat-icon>send</mat-icon></button>
+  </form>
+</div>

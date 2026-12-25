@@ -1,12 +1,13 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { MusicService, PlayerState, MusicMetadataDto } from '../../../services/music.service';
+import { MusicService, PlayerState, MusicMetadataDto, YTMUSIC_PATH_ID } from '../../../services/music.service';
 import { ModernStateService } from '../modern-state.service';
 import { NotificationService } from '../../../services/notification.service';
 import { NasService } from '../../../services/nas.service';
 import { AuthService } from '../../../services/auth.service';
 import { ModernAppearanceService } from '../modern-appearance.service';
+import { ModernEqualizerService } from '../equalizer/modern-equalizer.service';
 
 @Component({
   selector: 'app-modern-bottombar',
@@ -18,6 +19,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   shuffle = false;
   repeat: 'none' | 'one' | 'all' = 'none';
   showQueue = false;
+  showNowPlaying = false;
 
   // Favorites
   isFav = false;
@@ -40,8 +42,8 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
 
   // EQ panel
   showEq = false;
-  eqBands = [0, 0, 0, 0, 0];
-  readonly eqLabels = ['60', '250', '1k', '4k', '16k'];
+  audioTab: 'curve' | 'effects' | 'playback' = 'curve';
+  readonly audioTabs = ['curve', 'effects', 'playback'] as const;
   crossfade = 0;
   channelMode: 'stereo' | 'mono' | 'left' | 'right' | 'swap' = 'stereo';
   get reduceAnimations() { return this.appearance.value.reducedMotion; }
@@ -59,24 +61,6 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
 
   readonly channelModes: ('stereo' | 'mono' | 'left' | 'right' | 'swap')[] = ['stereo', 'mono', 'left', 'right', 'swap'];
 
-  activeEqPresetKey = 'MUSIC.MODERN_EQ_PRESET_FLAT';
-
-  readonly eqPresets: { labelKey: string; bands: number[] }[] = [
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_FLAT',       bands: [0, 0, 0, 0, 0] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_BASS',       bands: [6, 4, 1, -1, -2] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_TREBLE',     bands: [-2, -1, 1, 4, 6] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_VOCAL',      bands: [-2, 0, 4, 3, -1] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_LOUDNESS',   bands: [5, 2, 0, 2, 5] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_POP',        bands: [-1, 2, 4, 2, -1] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_ROCK',       bands: [5, 3, -1, 3, 5] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_DANCE',      bands: [6, 4, 1, 3, 4] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_CLUB',       bands: [3, 4, 2, 2, 1] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_LIVE',       bands: [-1, 0, 3, 4, 2] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_SOFT',       bands: [2, 1, 0, 1, 3] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_TECHNO',     bands: [5, 3, 0, 3, 6] },
-    { labelKey: 'MUSIC.MODERN_EQ_PRESET_HEADPHONES', bands: [3, 2, 1, 2, 4] },
-  ];
-
   private subs: Subscription[] = [];
   private prevVolume = 1;
 
@@ -87,7 +71,8 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     private notify: NotificationService,
     private nas: NasService,
     private auth: AuthService,
-    private appearance: ModernAppearanceService
+    private appearance: ModernAppearanceService,
+    public eq: ModernEqualizerService
   ) {}
 
   ngOnInit() {
@@ -96,17 +81,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     this.music.setNormalize(this.normalize);
     const step = parseFloat(localStorage.getItem('mpl_vol_scroll_step') ?? '5');
     this.volumeScrollStep = (isFinite(step) && step >= 1 ? step : 5) / 100;
-    const savedEq = localStorage.getItem('mpl_eq_bands');
-    if (savedEq) {
-      try {
-        const bands = JSON.parse(savedEq);
-        if (Array.isArray(bands) && bands.length === 5) {
-          this.eqBands = bands;
-          bands.forEach((dB: number, i: number) => this.music.mainPlayer.setEqBand(i, dB));
-          this.activeEqPresetKey = this.resolvePresetLabelKey(bands);
-        }
-      } catch {}
-    }
+    this.eq.apply();
     const savedCh = localStorage.getItem('mpl_channel_mode') as any;
     if (savedCh) {
       this.channelMode = savedCh;
@@ -119,22 +94,28 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
       this.music.mainPlayer.setVolume(Math.min(1, Math.max(0, savedVol)));
       this.prevVolume = savedVol > 0 ? savedVol : 1;
     }
+    this.subs.push(this.music.favoriteChanges$.subscribe(change => {
+      const track = this.track;
+      if (track && change.trackPath === track.path && change.nasPathId === this.favPathId(track)) this.isFav = change.isFavorite;
+    }));
     this.subs.push(
       this.music.mainPlayer.state$.subscribe(s => {
         this.state = s;
         const path = s?.currentTrack?.path;
         if (path && path !== this.favTrackPath) {
           this.favTrackPath = path;
+          queueMicrotask(() => this.clearLoop()); // The marked part belongs to the previous song.
           this.checkFav(s.currentTrack!);
         }
       }),
       this.music.shuffle$.subscribe(v => this.shuffle = v),
       this.music.repeat$.subscribe(v => this.repeat = v),
       this.modState.showQueue$.subscribe(v => this.showQueue = v),
+      this.modState.showNowPlaying$.subscribe(v => this.showNowPlaying = v),
     );
   }
 
-  ngOnDestroy() { this.clearCoverPreview(); this.subs.forEach(s => s.unsubscribe()); }
+  ngOnDestroy() { this.clearLoop(); this.eq.leave(); this.clearCoverPreview(); this.subs.forEach(s => s.unsubscribe()); }
 
   get track(): MusicMetadataDto | null { return this.state?.currentTrack ?? null; }
   get playing(): boolean { return this.state?.playing ?? false; }
@@ -187,23 +168,54 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   toggleShuffle() { this.music.toggleShuffle(); }
   toggleRepeat() { this.music.toggleRepeat(); }
 
+  // ── A-B repeat ───────────────────────────────────────────────────────────
+
+  /** Second where the part to repeat starts, once marked and until its end is marked too. */
+  loopFrom: number | null = null;
+  get looping(): boolean { return !!this.state?.loopActive; }
+
+  /** One button: mark A, mark B, and back to normal. */
+  markLoop() {
+    if (this.looping || !this.track || !this.duration) return this.clearLoop();
+    if (this.loopFrom === null) { this.loopFrom = this.currentTime; return; }
+    const [start, end] = [this.loopFrom, this.currentTime].sort((a, b) => a - b);
+    if (end - start < 1) return; // Too close to be a part of a song: keep waiting for B.
+    this.loopFrom = null;
+    // The last instant is never reached before the song ends, so leave it a margin.
+    this.music.mainPlayer.setLoop(start, Math.min(end, this.duration - 0.6), true);
+  }
+
+  private clearLoop() {
+    this.loopFrom = null;
+    if (this.looping) this.music.mainPlayer.disableLoop();
+  }
+
+  get loopLabelKey(): string {
+    return this.looping ? 'MUSIC.LOOP_AB_OFF' : this.loopFrom === null ? 'MUSIC.LOOP_AB_START' : 'MUSIC.LOOP_AB_END';
+  }
+  percent(seconds: number): number { return this.duration > 0 ? Math.min(100, seconds / this.duration * 100) : 0; }
+
   // ── Favorites ────────────────────────────────────────────────────────────
 
+  private favPathId(track: MusicMetadataDto): number {
+    return track.source === 'ytmusic' ? YTMUSIC_PATH_ID : this.state?.pathId ?? track.nasPathId ?? 0;
+  }
+
   private checkFav(track: MusicMetadataDto) {
-    const pathId = this.state?.pathId ?? track.nasPathId ?? 0;
-    if (!track.path || pathId < 0) return;
+    this.isFav = false; // Never keep the heart of the previous song.
+    const pathId = this.favPathId(track);
+    if (!track.path || (pathId < 0 && pathId !== YTMUSIC_PATH_ID)) return;
     this.music.checkFavorite(track.path, pathId).subscribe({
-      next: (res: any) => { this.isFav = !!res?.isFavorite; },
-      error: () => { this.isFav = false; }
+      next: (res: any) => { if (this.favTrackPath === track.path) this.isFav = !!res?.isFavorite; },
+      error: () => {}
     });
   }
 
   toggleFav() {
     const t = this.track;
     if (!t) return;
-    const pathId = this.state?.pathId ?? t.nasPathId ?? 0;
-    this.music.toggleFavorite(t.path, t.title || t.name, t.artist || '', t.album || '', pathId)
-      .subscribe({ next: (res: any) => { this.isFav = !!res?.isFavorite; }, error: () => {} });
+    this.music.toggleFavorite(t.path, t.title || t.name, t.artist || '', t.album || '', this.favPathId(t))
+      .subscribe({ error: () => {} }); // favoriteChanges$ paints the heart.
   }
 
   // ── Añadir a playlist ──────────────────────────────────────────────────────
@@ -388,30 +400,6 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     if (newVol > 0) this.prevVolume = newVol;
     this.music.mainPlayer.setVolume(newVol);
     localStorage.setItem('mpl_volume', String(newVol));
-  }
-
-  onEqBand(index: number, e: Event) {
-    const dB = +(e.target as HTMLInputElement).value;
-    this.eqBands[index] = dB;
-    this.music.mainPlayer.setEqBand(index, dB);
-    localStorage.setItem('mpl_eq_bands', JSON.stringify(this.eqBands));
-    this.activeEqPresetKey = this.resolvePresetLabelKey(this.eqBands);
-  }
-
-  resetEq() {
-    this.applyPreset(this.eqPresets[0]);
-  }
-
-  applyPreset(preset: { labelKey: string; bands: number[] }) {
-    this.eqBands = [...preset.bands];
-    preset.bands.forEach((dB, i) => this.music.mainPlayer.setEqBand(i, dB));
-    localStorage.setItem('mpl_eq_bands', JSON.stringify(this.eqBands));
-    this.activeEqPresetKey = preset.labelKey;
-  }
-
-  private resolvePresetLabelKey(bands: number[]): string {
-    const found = this.eqPresets.find(p => p.bands.every((v, i) => Math.abs(v - Number(bands[i] ?? 0)) < 0.01));
-    return found?.labelKey ?? 'MUSIC.MODERN_EQ_PRESET_CUSTOM';
   }
 
   onCrossfade(e: Event) {

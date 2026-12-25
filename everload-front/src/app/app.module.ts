@@ -28,9 +28,9 @@ import { GlobalPlayerComponent } from './components/global-player/global-player.
 import { PwaUpdateBannerComponent } from './components/pwa-update-banner/pwa-update-banner.component';
 import { OfflineBannerComponent } from './components/offline-banner/offline-banner.component';
 import { NowPlayingPanelComponent } from './components/now-playing-panel/now-playing-panel.component';
-import { WinampVisualizerComponent } from './components/now-playing-panel/winamp-visualizer.component';
 import { XpMessengerDirectoryComponent } from './components/now-playing-panel/xp-messenger-directory.component';
-import { XpControlPanelHostComponent } from './components/now-playing-panel/xp-control-panel-host.component';
+import { LazyMountComponent } from './components/now-playing-panel/lazy-mount.component';
+import { XpBalloonComponent } from './components/now-playing-panel/xp-balloon.component';
 import { ChatModule } from './components/chat/chat.module';
 // Interceptors
 import { AuthInterceptor } from './interceptors/auth.interceptor';
@@ -77,8 +77,8 @@ export function initRuntimeConfig(apiBase: ApiBaseService): () => Promise<void> 
   ],
   imports: [
     BrowserModule,
-    XpControlPanelHostComponent,
-    WinampVisualizerComponent,
+    LazyMountComponent,
+    XpBalloonComponent,
     AppRoutingModule,
     FormsModule,
     MatIconModule,

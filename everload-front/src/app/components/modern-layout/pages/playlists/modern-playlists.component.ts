@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { Router, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { smartShuffle } from '../../../../services/smart-shuffle';
+import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { MusicService, MusicMetadataDto } from '../../../../services/music.service';
@@ -37,7 +38,11 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   private actionSub?: Subscription;
   private importSub?: Subscription;
 
-  tab: 'mine' | 'community' | 'shared' = 'mine';
+  tab: 'mine' | 'auto' | 'community' | 'shared' = 'mine';
+  /** Lists that make themselves; they have no owner and cannot be edited. */
+  autoPlaylists: any[] = [];
+  loadingAuto = false;
+  saving = false;
   view: 'list' | 'detail' = 'list';
   selectedPlaylist: any | null = null;
 
@@ -57,7 +62,8 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   private userSearchSub?: Subscription;
   private routerSub?: Subscription;
 
-  constructor(public music: MusicService, public state: ModernStateService, private auth: AuthService, private router: Router, private route: ActivatedRoute) {}
+  constructor(public music: MusicService, public state: ModernStateService, private auth: AuthService, private router: Router, private route: ActivatedRoute,
+    private translate: TranslateService) {}
 
   ngOnInit() {
     this.load();
@@ -96,6 +102,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     this.load();
     if (this.tab === 'community') this.loadPublic();
     if (this.tab === 'shared') this.loadShared();
+    if (this.tab === 'auto') this.loadAuto();
   }
 
   load() {
@@ -122,6 +129,30 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     });
   }
 
+  loadAuto() {
+    this.loadingAuto = !this.autoPlaylists.length;
+    this.music.getAutoPlaylists().subscribe({
+      next: lists => {
+        this.loadingAuto = false;
+        this.autoPlaylists = lists.map(list => ({ id: `auto:${list.id}:${list.detail ?? ''}`, auto: true, tracks: list.tracks,
+          name: this.translate.instant('AUTO.' + list.id.toUpperCase(), { artist: list.detail }) }));
+      },
+      error: () => { this.loadingAuto = false; }
+    });
+  }
+
+  /** Keeps today's version among the person's own playlists. */
+  saveAuto() {
+    const list = this.selectedPlaylist;
+    if (!list?.auto || list.saved || this.saving) return;
+    this.saving = true;
+    this.actionError = '';
+    this.music.savePlaylist(list.name, list.tracks).subscribe({
+      next: () => { this.saving = false; list.saved = true; this.load(); },
+      error: () => { this.saving = false; this.actionError = 'PLAYLISTS.ACTION_ERROR'; }
+    });
+  }
+
   loadShared() {
     this.loadingShared = true;
     this.music.getSharedPlaylists().subscribe({
@@ -130,12 +161,13 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     });
   }
 
-  switchTab(t: 'mine' | 'community' | 'shared') {
+  switchTab(t: 'mine' | 'auto' | 'community' | 'shared') {
     this.tab = t;
     this.view = 'list';
     this.selectedPlaylist = null;
     if (t === 'community' && !this.publicPlaylists.length) this.loadPublic();
     if (t === 'shared' && !this.sharedPlaylists.length) this.loadShared();
+    if (t === 'auto') this.loadAuto();
   }
 
   create() {

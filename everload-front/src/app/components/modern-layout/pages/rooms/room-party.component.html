@@ -1,0 +1,20 @@
+<ng-container *ngIf="rooms.view$ | async as room">
+  <app-room-ambience></app-room-ambience>
+  <header><h1>{{ room.emoji }} {{ room.name }}</h1><span><mat-icon>group</mat-icon>{{ room.members.length }}</span>
+    <button type="button" (click)="closed.emit()" [title]="'ROOMS.CLOSE' | translate" [attr.aria-label]="'ROOMS.CLOSE' | translate"><mat-icon>close_fullscreen</mat-icon></button></header>
+  <app-room-stage [tv]="true"></app-room-stage>
+  <aside>
+    <h2>{{ 'ROOMS.UP_NEXT' | translate }}</h2>
+    <div class="next" *ngFor="let item of room.queue | slice:0:4">
+      <span class="cover">♪<img [src]="cover(item)" alt="" (error)="$any($event.target).hidden = true" /></span>
+      <p><strong>{{ item.track.title }}</strong><small>{{ item.track.artist || '—' }}</small></p>
+    </div>
+    <p class="none" *ngIf="!room.queue.length">{{ (room.radio ? 'ROOMS.RADIO_NEXT' : 'ROOMS.TV_EMPTY') | translate }}</p>
+    <div class="join" *ngIf="room.party && code">
+      <svg [attr.viewBox]="'-3 -3 ' + (size + 6) + ' ' + (size + 6)" role="img" [attr.aria-label]="link"><path [attr.d]="code" /></svg>
+      <p><strong>{{ 'ROOMS.PARTY_SCAN' | translate }}</strong><small>{{ 'ROOMS.PARTY_SCAN_HINT' | translate }}</small></p>
+    </div>
+    <button type="button" class="phones" *ngIf="rooms.isOwner" (click)="rooms.setParty(!room.party)" [title]="'ROOMS.PARTY_HINT' | translate">
+      <mat-icon>{{ room.party ? 'phonelink_off' : 'qr_code_2' }}</mat-icon>{{ (room.party ? 'ROOMS.PARTY_OFF' : 'ROOMS.PARTY_ON') | translate }}</button>
+  </aside>
+</ng-container>

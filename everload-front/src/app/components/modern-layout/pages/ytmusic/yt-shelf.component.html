@@ -1,0 +1,10 @@
+<div class="head"><h3>{{ heading }}</h3>
+  <button type="button" class="more" *ngIf="expanded || visible.length < items.length" (click)="expanded = !expanded" [attr.aria-expanded]="expanded">{{ (expanded ? 'DISCOVER.SHOW_LESS' : 'DISCOVER.SHOW_ALL') | translate:{ count: items.length } }}</button>
+</div>
+<div class="grid" #grid appModernReveal [style.grid-template-columns]="'repeat(' + columns + ', minmax(0, 1fr))'">
+  <button type="button" class="card" *ngFor="let item of visible; trackBy: key" [class.artist]="item.type === 'ARTIST'" [disabled]="!playable(item)" [title]="item.title" (click)="open.emit(item)">
+    <span class="cover"><mat-icon aria-hidden="true">{{ item.type === 'ARTIST' ? 'person' : 'music_note' }}</mat-icon><img *ngIf="image(item)" [ytSrc]="image(item)" alt="" loading="lazy" />
+      <mat-icon class="play" aria-hidden="true" *ngIf="item.type === 'SONG'">play_arrow</mat-icon></span>
+    <strong>{{ item.title }}</strong><small *ngIf="item.subtitle">{{ item.subtitle | ytLabel }}</small>
+  </button>
+</div>

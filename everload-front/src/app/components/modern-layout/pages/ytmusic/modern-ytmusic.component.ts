@@ -1,392 +1,216 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
-import {
-  MusicMetadataDto,
-  MusicService,
-  YtMusicAlbumDto,
-  YtMusicArtistDto,
-  YtMusicDiscoverHomeDto,
-  YtMusicDiscoverItemDto,
-  YtMusicDiscoverShelfDto,
-  YtMusicTrackDto
-} from '../../../../services/music.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { MusicMetadataDto, MusicService, YtMusicArtistDto, YtMusicDiscoverItemDto, YtMusicDiscoverShelfDto } from '../../../../services/music.service';
+import { YtCatalogService, YtDetailRef, detailFromParams, detailOfItem, detailParams } from './yt-catalog.service';
 
-type ViewMode = 'discover' | 'search' | 'artist' | 'album' | 'playlist';
+interface Mood { params: string; id: string; title: string; }
 
-@Component({
-  selector: 'app-modern-ytmusic',
-  templateUrl: './modern-ytmusic.component.html',
-  styleUrls: ['./modern-ytmusic.component.css']
-})
+/** Search of the public catalogue. Charts and new releases live in Discover. */
+@Component({ selector: 'app-modern-ytmusic', templateUrl: './modern-ytmusic.component.html', styleUrls: ['./modern-ytmusic.component.css'] })
 export class ModernYtMusicComponent implements OnInit, OnDestroy {
-  readonly pathId = -20;
-
   query = '';
-  mode: ViewMode = 'discover';
-  discoverTab: 'home' | 'new-releases' | 'charts' | 'moods' = 'home';
-  /** Título de la categoría de mood abierta, o null si se está en el catálogo. */
-  moodCategoryTitle: string | null = null;
-  loading = false;
-  loadingMore = false;
-  error = '';
+  /** The search the page is showing, from its address. */
+  searched = '';
+  detail: YtDetailRef | null = null;
+  mood: Mood | null = null;
 
-  shelves: YtMusicDiscoverShelfDto[] = [];
-  continuation = '';
   results: MusicMetadataDto[] = [];
-  history: MusicMetadataDto[] = [];
+  artist: YtMusicArtistDto | null = null;
   suggestions: string[] = [];
   showSuggestions = false;
+  searching = false;
+  searchError = false;
 
-  album: YtMusicAlbumDto | null = null;
-  artist: YtMusicArtistDto | null = null;
-  playlist: { playlistId: string; title: string; thumbnailUrl?: string; tracks: YtMusicTrackDto[] } | null = null;
+  genres: YtMusicDiscoverShelfDto[] = [];
+  genresError = false;
+  moodShelves: YtMusicDiscoverShelfDto[] = [];
+  loadingMood = false;
+  moodError = false;
 
-  private sub?: Subscription;
-  private routeSub?: Subscription;
+  history: MusicMetadataDto[] = [];
+  allHistory = false;
+  allResults = false;
+  artistMissing = false;
+
+  private pushed = '';
+  private subs = new Subscription();
+  private searchSub?: Subscription;
+  private artistSub?: Subscription;
   private suggestionsSub?: Subscription;
+  private moodSub?: Subscription;
+  private resolveSub?: Subscription;
   private debounce?: ReturnType<typeof setTimeout>;
   private suggestionsDebounce?: ReturnType<typeof setTimeout>;
 
-  constructor(public music: MusicService, private translate: TranslateService, private route: ActivatedRoute) {}
+  constructor(private music: MusicService, private catalog: YtCatalogService, private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
-    this.history = this.music.getYtMusicHistory();
-    this.routeSub = this.route.queryParamMap.subscribe(params => {
-      const playlistId = params.get('playlist'), album = params.get('album'), artist = params.get('artist');
-      if (playlistId) this.loadPlaylist(playlistId);
-      else if (album) this.loadAlbum(album);
-      else if (artist) this.loadArtist(artist);
-      else this.loadDiscover();
-    });
+    this.subs.add(this.route.queryParamMap.subscribe(params => {
+      this.artistMissing = false;
+      this.history = this.music.getYtMusicHistory();
+      this.detail = detailFromParams(params);
+      const query = params.get('q') || '', moodParams = params.get('mood');
+      const mood = moodParams ? { params: moodParams, id: params.get('moodId') || '', title: params.get('title') || '' } : null;
+      if (mood?.params !== this.mood?.params) { this.mood = mood; if (mood) this.loadMood(); }
+      if (query !== this.searched) {
+        this.searched = query;
+        // Do not overwrite what is being typed with our own, slightly older, address.
+        if (query !== this.pushed) this.query = query;
+        this.pushed = query;
+        this.search();
+      }
+      if (!this.genres.length && !this.detail) this.loadGenres();
+    }));
+    this.subs.add(this.music.mainPlayer.state$.pipe(map(s => s.currentTrack?.path), distinctUntilChanged())
+      .subscribe(() => this.history = this.music.getYtMusicHistory()));
   }
 
   ngOnDestroy(): void {
-    this.routeSub?.unsubscribe();
-    this.sub?.unsubscribe();
-    this.suggestionsSub?.unsubscribe();
-    if (this.debounce) clearTimeout(this.debounce);
-    if (this.suggestionsDebounce) clearTimeout(this.suggestionsDebounce);
+    [this.subs, this.searchSub, this.artistSub, this.suggestionsSub, this.moodSub, this.resolveSub].forEach(s => s?.unsubscribe());
+    clearTimeout(this.debounce);
+    clearTimeout(this.suggestionsDebounce);
   }
+
+  // ── Search ──────────────────────────────────────────────────────
 
   onSearchInput(): void {
-    if (this.debounce) clearTimeout(this.debounce);
-    if (this.suggestionsDebounce) clearTimeout(this.suggestionsDebounce);
+    clearTimeout(this.debounce);
+    clearTimeout(this.suggestionsDebounce);
     const q = this.query.trim();
-    if (!q) {
-      this.results = [];
-      this.suggestions = [];
-      this.showSuggestions = false;
-      if (this.mode === 'search') this.mode = 'discover';
-      return;
-    }
-    this.suggestionsDebounce = setTimeout(() => this.loadSuggestions(q), 120);
-    this.debounce = setTimeout(() => this.search(), 250);
+    if (!q) { this.closeSuggestions(); this.pushQuery(''); return; }
+    this.suggestionsDebounce = setTimeout(() => this.loadSuggestions(q), 150);
+    this.debounce = setTimeout(() => this.pushQuery(q), 450);
   }
 
-  onSearchFocus(): void {
-    if (this.suggestions.length) this.showSuggestions = true;
+  submit(value = this.query): void {
+    clearTimeout(this.debounce);
+    clearTimeout(this.suggestionsDebounce);
+    this.closeSuggestions();
+    this.query = value;
+    const q = value.trim();
+    if (q === this.searched && this.searchError) this.search(); else this.pushQuery(q);
   }
 
-  onSearchBlur(): void {
-    setTimeout(() => this.showSuggestions = false, 120);
+  clear(): void { this.submit(''); }
+
+  onSearchBlur(): void { setTimeout(() => this.showSuggestions = false, 120); }
+
+  private pushQuery(q: string): void {
+    if (q === this.searched) return;
+    this.pushed = q;
+    // One step back leaves the search, however many letters were typed.
+    this.router.navigate([], { relativeTo: this.route, queryParams: { q: q || null }, replaceUrl: !!this.searched });
+  }
+
+  private closeSuggestions(): void {
+    this.suggestionsSub?.unsubscribe();
+    this.suggestions = [];
+    this.showSuggestions = false;
   }
 
   search(): void {
-    const q = this.query.trim();
+    this.searchSub?.unsubscribe();
+    this.artistSub?.unsubscribe();
+    this.results = [];
+    this.allResults = false;
+    this.artist = null;
+    this.searchError = this.searching = false;
+    const q = this.searched;
     if (!q) return;
-    this.showSuggestions = false;
-    this.run('search', () => {
-      this.sub = this.music.searchYtMusic(q).subscribe({
-        next: res => {
-          this.results = this.music.toYtMusicQueue(res.items || []);
-          this.loading = false;
-        },
-        error: err => this.fail(err)
-      });
+    this.searching = true;
+    this.searchSub = this.music.searchYtMusic(q).subscribe({
+      next: res => { this.results = this.music.toYtMusicQueue(res.items || []); this.searching = false; },
+      error: () => { this.searchError = true; this.searching = false; }
+    });
+    this.artistSub = this.music.resolveYtMusicArtist(q).pipe(
+      switchMap(res => res.channelId ? this.music.getYtMusicArtist(res.channelId) : of(null)),
+      catchError(() => of(null)) // The songs are enough on their own.
+    ).subscribe(artist => this.artist = artist && this.matches(artist.name, q) ? artist : null);
+  }
+
+  /** The provider always proposes someone; keep only who was actually typed. */
+  private matches(name: string, query: string): boolean {
+    const plain = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const a = plain(name || ''), b = plain(query);
+    return !!a && (a.includes(b) || b.includes(a));
+  }
+
+  get artistAlbums(): YtMusicDiscoverItemDto[] {
+    if (this.albumsOf !== this.artist) {
+      this.albumsOf = this.artist;
+      this.albumItems = (this.artist?.albums || []).map(a => ({ type: 'ALBUM', title: a.title, subtitle: a.year || a.artist, thumbnailUrl: a.thumbnailUrl, browseId: a.browseId }));
+    }
+    return this.albumItems;
+  }
+  private albumsOf: YtMusicArtistDto | null = null;
+  private albumItems: YtMusicDiscoverItemDto[] = [];
+
+  private loadSuggestions(q: string): void {
+    this.suggestionsSub?.unsubscribe();
+    this.suggestionsSub = this.music.suggestYtMusic(q).subscribe({
+      next: res => {
+        if (this.query.trim() !== q) return;
+        this.suggestions = (res.items || []).filter(s => !!s && s !== q).slice(0, 8);
+        this.showSuggestions = this.suggestions.length > 0;
+      },
+      error: () => this.closeSuggestions()
     });
   }
 
-  applySuggestion(value: string): void {
-    this.query = value;
-    this.showSuggestions = false;
-    this.search();
+  // ── Moods and genres ────────────────────────────────────────────
+
+  loadGenres(): void {
+    this.genresError = false;
+    this.subs.add(this.music.discoverYtMusicMoods().subscribe({
+      next: res => this.genres = (res.shelves || []).filter(s => s.items?.length),
+      error: () => this.genresError = true
+    }));
   }
 
-  loadDiscover(): void {
-    this.discoverTab = 'home';
-    this.mode = 'discover';
-    this.moodCategoryTitle = null;
-    this.clearDetails();
-    this.run('discover', () => {
-      this.sub = this.music.discoverYtMusicHome().subscribe({
-        next: res => this.applyDiscover(res),
-        error: err => this.fail(err)
-      });
-    });
-  }
-
-  loadNewReleases(): void {
-    this.discoverTab = 'new-releases';
-    this.moodCategoryTitle = null;
-    this.clearDetails();
-    this.run('discover', () => {
-      this.sub = this.music.discoverYtMusicNewReleases().subscribe({
-        next: res => this.applyDiscover(res),
-        error: err => this.fail(err)
-      });
-    });
-  }
-
-  loadCharts(): void {
-    this.discoverTab = 'charts';
-    this.moodCategoryTitle = null;
-    this.clearDetails();
-    this.run('discover', () => {
-      this.sub = this.music.discoverYtMusicCharts().subscribe({
-        next: res => this.applyDiscover(res),
-        error: err => this.fail(err)
-      });
-    });
-  }
-
-  loadMoods(): void {
-    this.discoverTab = 'moods';
-    this.moodCategoryTitle = null;
-    this.clearDetails();
-    this.run('discover', () => {
-      this.sub = this.music.discoverYtMusicMoods().subscribe({
-        next: res => this.applyDiscover(res),
-        error: err => this.fail(err)
-      });
-    });
-  }
-
-  loadMoodCategory(item: YtMusicDiscoverItemDto): void {
+  openMood(item: YtMusicDiscoverItemDto): void {
     if (!item.moodParams) return;
-    this.discoverTab = 'moods';
-    this.moodCategoryTitle = item.title;
-    this.clearDetails();
-    this.run('discover', () => {
-      this.sub = this.music.getYtMusicMoodCategory(item.moodParams!, item.moodBrowseId).subscribe({
-        next: res => this.applyDiscover(res),
-        error: err => this.fail(err)
-      });
+    this.router.navigate([], { relativeTo: this.route, queryParams: { mood: item.moodParams, moodId: item.moodBrowseId || null, title: item.title } });
+  }
+
+  loadMood(): void {
+    this.moodSub?.unsubscribe();
+    this.moodShelves = [];
+    this.moodError = false;
+    this.loadingMood = true;
+    this.moodSub = this.music.getYtMusicMoodCategory(this.mood!.params, this.mood!.id || undefined).subscribe({
+      next: res => { this.moodShelves = (res.shelves || []).filter(s => s.items?.length); this.loadingMood = false; },
+      error: () => { this.moodError = true; this.loadingMood = false; }
     });
   }
 
-  loadMore(): void {
-    if (!this.continuation || this.loadingMore) return;
-    this.loadingMore = true;
-    this.music.discoverYtMusicContinuation(this.continuation).subscribe({
-      next: res => {
-        this.shelves = [...this.shelves, ...(res.shelves || [])];
-        this.continuation = res.continuation || '';
-        this.loadingMore = false;
-      },
-      error: err => {
-        this.error = this.errorText(err);
-        this.loadingMore = false;
-      }
+  closeMood(): void { this.router.navigate([], { relativeTo: this.route, queryParams: {} }); }
+
+  // ── Opening and playing ─────────────────────────────────────────
+
+  open(item: YtMusicDiscoverItemDto, items: YtMusicDiscoverItemDto[]): void {
+    if (item.type === 'SONG') { this.catalog.playItem(item, items); return; }
+    const ref = detailOfItem(item);
+    if (ref) this.go(ref);
+  }
+
+  openArtistName(name: string): void {
+    this.artistMissing = false;
+    this.resolveSub?.unsubscribe();
+    this.resolveSub = this.music.resolveYtMusicArtist(name).subscribe({
+      next: res => { if (res.channelId) this.go({ kind: 'artist', id: res.channelId }); else this.artistMissing = true; },
+      error: () => this.artistMissing = true
     });
   }
 
-  /** Alto del viewport de scroll virtual: crece con la lista hasta un tope. */
-  vListHeight(count: number): number {
-    return Math.min(count * 58 + 8, 640);
+  go(ref: YtDetailRef): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: detailParams(ref), queryParamsHandling: 'merge' });
   }
 
-  openItem(item: YtMusicDiscoverItemDto): void {
-    if (item.type === 'SONG' && item.track) {
-      this.playTracks([item.track], 0);
-    } else if (item.type === 'ALBUM' && item.browseId) {
-      this.loadAlbum(item.browseId);
-    } else if (item.type === 'ARTIST' && item.channelId) {
-      this.loadArtist(item.channelId);
-    } else if (item.type === 'PLAYLIST' && item.playlistId) {
-      this.loadPlaylist(item.playlistId);
-    } else if (item.type === 'MOOD' && item.moodParams) {
-      this.loadMoodCategory(item);
-    }
-  }
-
-  loadAlbum(browseId: string): void {
-    this.run('album', () => {
-      this.sub = this.music.getYtMusicAlbum(browseId).subscribe({
-        next: album => {
-          this.clearDetails();
-          this.album = album;
-          this.loading = false;
-        },
-        error: err => this.fail(err)
-      });
-    });
-  }
-
-  loadArtist(channelId: string): void {
-    this.run('artist', () => {
-      this.sub = this.music.getYtMusicArtist(channelId).subscribe({
-        next: artist => {
-          this.clearDetails();
-          this.artist = artist;
-          this.loading = false;
-        },
-        error: err => this.fail(err)
-      });
-    });
-  }
-
-  resolveArtist(name: string): void {
-    const value = (name || '').trim();
-    if (!value) return;
-    this.loading = true;
-    this.error = '';
-    this.music.resolveYtMusicArtist(value).subscribe({
-      next: res => {
-        if (res.channelId) {
-          this.loadArtist(res.channelId);
-        } else {
-          this.loading = false;
-          this.error = this.translate.instant('MUSIC.YTMUSIC_ARTIST_NOT_FOUND');
-        }
-      },
-      error: err => this.fail(err)
-    });
-  }
-
-  loadPlaylist(playlistId: string): void {
-    this.run('playlist', () => {
-      this.sub = this.music.getYtMusicPlaylist(playlistId).subscribe({
-        next: playlist => {
-          this.clearDetails();
-          this.playlist = playlist;
-          this.loading = false;
-        },
-        error: err => this.fail(err)
-      });
-    });
-  }
-
-  startMix(track: YtMusicTrackDto | MusicMetadataDto): void {
-    const videoId = 'videoId' in track ? track.videoId : track.path;
-    if (!videoId) return;
-    this.loading = true;
-    this.error = '';
-    this.music.startYtMusicMix(videoId).subscribe({
-      next: res => {
-        const tracks = res.items || [];
-        if (tracks.length) this.playTracks(tracks, 0);
-        this.loading = false;
-      },
-      error: err => this.fail(err)
-    });
-  }
-
-  playTrack(track: MusicMetadataDto, list: MusicMetadataDto[]): void {
-    const i = list.findIndex(t => t.path === track.path);
-    this.music.setQueue(this.pathId, list, Math.max(0, i));
-    this.history = this.music.getYtMusicHistory();
-  }
-
-  playTracks(tracks: YtMusicTrackDto[] | MusicMetadataDto[], index = 0): void {
-    const queue = this.normalizeTracks(tracks);
-    if (!queue.length) return;
-    this.music.setQueue(this.pathId, queue, Math.min(Math.max(index, 0), queue.length - 1));
-    this.history = this.music.getYtMusicHistory();
-  }
-
-  appendTrack(track: MusicMetadataDto | YtMusicTrackDto): void {
-    const item = this.normalizeTracks([track])[0];
-    if (!item) return;
-    const q = this.music.queueSnapshot;
-    const tracks = q.pathId === this.pathId ? [...q.tracks, item] : [item];
-    const index = q.pathId === this.pathId && q.index >= 0 ? q.index : 0;
-    if (q.pathId === this.pathId && q.tracks.length) {
-      this.music.updateQueue(this.pathId, tracks, index);
-    } else {
-      this.music.setQueue(this.pathId, tracks, 0);
-    }
-  }
+  playResults(): void { this.catalog.play(this.results); }
 
   clearHistory(): void {
     this.music.clearYtMusicHistory();
     this.history = [];
-  }
-
-  tracksForCurrentView(): MusicMetadataDto[] {
-    if (this.mode === 'search') return this.results;
-    if (this.mode === 'album' && this.album) return this.music.toYtMusicQueue(this.album.tracks || []);
-    if (this.mode === 'playlist' && this.playlist) return this.music.toYtMusicQueue(this.playlist.tracks || []);
-    if (this.mode === 'artist' && this.artist) return this.music.toYtMusicQueue(this.artist.topSongs || []);
-    return [];
-  }
-
-  cover(track: MusicMetadataDto): string {
-    return this.music.getCoverUrlWithCache(this.pathId, track.path, track.source);
-  }
-
-  itemImage(item: YtMusicDiscoverItemDto): string {
-    return item.thumbnailUrl || item.track?.thumbnailUrl || '';
-  }
-
-  fmt(seconds: number | undefined): string {
-    const s = Number(seconds || 0);
-    if (!s || !isFinite(s)) return '';
-    return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
-  }
-
-  trackByPath(_: number, track: MusicMetadataDto): string {
-    return track.path;
-  }
-
-  private run(mode: ViewMode, start: () => void): void {
-    this.sub?.unsubscribe();
-    this.mode = mode;
-    this.loading = true;
-    this.error = '';
-    start();
-  }
-
-  private applyDiscover(res: YtMusicDiscoverHomeDto): void {
-    this.shelves = res.shelves || [];
-    this.continuation = res.continuation || '';
-    this.loading = false;
-  }
-
-  private loadSuggestions(expectedQuery: string): void {
-    this.suggestionsSub?.unsubscribe();
-    this.suggestionsSub = this.music.suggestYtMusic(expectedQuery).subscribe({
-      next: res => {
-        if (this.query.trim() !== expectedQuery) return;
-        this.suggestions = (res.items || []).filter(s => !!s && s !== expectedQuery).slice(0, 8);
-        this.showSuggestions = this.suggestions.length > 0;
-      },
-      error: () => {
-        this.suggestions = [];
-        this.showSuggestions = false;
-      }
-    });
-  }
-
-  private clearDetails(): void {
-    this.album = null;
-    this.artist = null;
-    this.playlist = null;
-  }
-
-  private normalizeTracks(tracks: Array<YtMusicTrackDto | MusicMetadataDto>): MusicMetadataDto[] {
-    return (tracks || [])
-      .map(t => 'videoId' in t ? this.music.toYtMusicTrack(t) : t)
-      .filter(t => !!t.path);
-  }
-
-  private fail(err: any): void {
-    this.error = this.errorText(err);
-    this.loading = false;
-  }
-
-  private errorText(err: any): string {
-    return err?.error?.error || err?.message || this.translate.instant('MUSIC.YTMUSIC_LOAD_ERROR');
   }
 }

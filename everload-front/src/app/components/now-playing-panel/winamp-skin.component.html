@@ -1,0 +1,108 @@
+<section class="window main" [class.shaded]="panel.waShaded" [style.clip-path]="panel.waShaded ? null : look.shapes.main || null">
+  <i class="s" *ngIf="!panel.waShaded" [ngStyle]="art('main')"></i>
+  <i class="s" [ngStyle]="art(panel.waShaded ? (active ? 'shade' : 'shadeOff') : active ? 'title' : 'titleOff')" (dblclick)="panel.toggleWaShade()"></i>
+  <button type="button" class="s" style="left:6px;top:3px" [ngStyle]="art('options', 'optionsDown')" (click)="skins.emit()" [title]="'WINAMP.SKINS' | translate" [attr.aria-label]="'WINAMP.SKINS' | translate"></button>
+  <button type="button" class="s" style="left:244px;top:3px" [ngStyle]="art('minimize', 'minimizeDown')" (click)="panel.minimizeWindow('player')" [title]="'PLAYER.MINIMIZE' | translate" [attr.aria-label]="'PLAYER.MINIMIZE' | translate"></button>
+  <button type="button" class="s" style="left:254px;top:3px" [ngStyle]="panel.waShaded ? art('unroll', 'unrollDown') : art('roll', 'rollDown')" (click)="panel.toggleWaShade()" [title]="'WINAMP.COMPACT' | translate" [attr.aria-label]="'WINAMP.COMPACT' | translate"></button>
+  <button type="button" class="s" style="left:264px;top:3px" [ngStyle]="art('close', 'closeDown')" (click)="panel.closePlayerWindow()" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate"></button>
+
+  <ng-container *ngIf="panel.waShaded">
+    <canvas #marquee class="mini-title" width="85" height="6"></canvas>
+    <button type="button" class="mini" *ngFor="let item of [['169', 'previous'], ['178', 'play'], ['188', 'pause'], ['197', 'stop'], ['206', 'next'], ['216', 'eject']]" [style.left.px]="item[0]"
+            (click)="press(item[1])" [title]="'WINAMP.KEY_' + item[1] | translate" [attr.aria-label]="'WINAMP.KEY_' + item[1] | translate"></button>
+  </ng-container>
+
+  <ng-container *ngIf="!panel.waShaded">
+    <i class="s" style="left:10px;top:22px" [ngStyle]="art('clutter')"></i>
+    <button type="button" class="clutter" style="top:25px" (click)="skins.emit()" [title]="'WINAMP.SKINS' | translate" [attr.aria-label]="'WINAMP.SKINS' | translate"></button>
+    <button type="button" class="clutter" style="top:41px" *ngIf="panel.canManageNas" (click)="panel.openMusicManager('properties')" [title]="'WINDOWS.MANAGER_TITLE' | translate" [attr.aria-label]="'WINDOWS.MANAGER_TITLE' | translate"></button>
+    <button type="button" class="clutter" style="top:49px" (click)="resizeDouble()" [title]="'WINAMP.DOUBLE' | translate" [attr.aria-label]="'WINAMP.DOUBLE' | translate"></button>
+    <button type="button" class="clutter" style="top:57px" (click)="panel.waVisualizerVisible = !panel.waVisualizerVisible" [title]="'WINAMP.VISUALS' | translate" [attr.aria-label]="'WINAMP.VISUALS' | translate"></button>
+    <i class="s" style="left:26px;top:28px" [ngStyle]="art(panel.state?.playing ? 'playing' : panel.state?.currentTime ? 'paused' : 'stopped')"></i>
+    <button type="button" class="time" (click)="panel.waRemainingTime = !panel.waRemainingTime" [title]="'WINAMP.TIME' | translate" [attr.aria-label]="('WINAMP.TIME' | translate) + ' ' + panel.waTimeLabel">
+      <i class="minus" *ngIf="panel.waRemainingTime && digits.length" [style.background]="look.visualizer[23]"></i>
+      <i class="s" *ngFor="let value of digits; let i = index" [style.left.px]="[12, 24, 42, 54][i]" [ngStyle]="digit(value)"></i>
+    </button>
+    <canvas #scope class="scope" width="76" height="16" (click)="wave = !wave"></canvas>
+    <canvas #marquee class="marquee" width="154" height="6" role="img" [attr.aria-label]="track"></canvas>
+    <i class="s" style="left:212px;top:41px" [ngStyle]="art('monoOff')"></i>
+    <i class="s" style="left:239px;top:41px" [ngStyle]="art(panel.state?.currentTrack ? 'stereo' : 'stereoOff')"></i>
+
+    <div class="s" style="left:107px;top:57px" [ngStyle]="slider('VOLUME', panel.currentVolumePercent / 100)">
+      <input #volume type="range" min="0" max="100" [value]="panel.currentVolumePercent" (input)="panel.setDesktopVolume(volume.value)" [attr.aria-label]="'WINAMP.VOLUME' | translate" />
+      <i class="s thumb" [style.left.px]="panel.currentVolumePercent * .54" [ngStyle]="art('volumeThumb', 'volumeThumbDown')"></i>
+    </div>
+    <div class="s" style="left:177px;top:57px" [ngStyle]="slider('BALANCE', panel.Math.abs(panel.waBalance) / 100)">
+      <input #balance type="range" min="-100" max="100" [value]="panel.waBalance" [disabled]="!panel.musicService.mainPlayer.supportsAudioEffects" (input)="panel.setWaBalance(balance.value)" (dblclick)="panel.setWaBalance(0)" [attr.aria-label]="'WINAMP.BALANCE' | translate" />
+      <i class="s thumb" [style.left.px]="(panel.waBalance + 100) * .12" [ngStyle]="art('balanceThumb', 'balanceThumbDown')"></i>
+    </div>
+    <button type="button" class="s" style="left:219px;top:58px" [ngStyle]="panel.waEqVisible ? art('eqOn', 'eqOnDown') : art('eq', 'eqDown')" (click)="panel.toggleWaWindow('eq')" title="EQ" aria-label="EQ" [attr.aria-pressed]="panel.waEqVisible"></button>
+    <button type="button" class="s" style="left:242px;top:58px" [ngStyle]="panel.waPlVisible ? art('playlistOn', 'playlistOnDown') : art('playlist', 'playlistDown')" (click)="panel.toggleWaWindow('playlist')" title="PL" aria-label="PL" [attr.aria-pressed]="panel.waPlVisible"></button>
+
+    <div class="s seek" style="left:16px;top:72px" [ngStyle]="art('position')">
+      <ng-container *ngIf="panel.state?.duration as duration">
+        <input #seek type="range" min="0" [max]="duration" step="0.1" [value]="panel.state?.currentTime || 0" (input)="panel.seekWa(seek.value)" [attr.aria-label]="'CHAT.PLAYBACK_POSITION' | translate" />
+        <i class="s" [style.left.px]="(panel.state?.currentTime || 0) / duration * 219" [ngStyle]="art('positionThumb', 'positionThumbDown')"></i>
+      </ng-container>
+    </div>
+
+    <button type="button" class="s" style="left:16px;top:88px" [ngStyle]="art('previous', 'previousDown')" (click)="press('previous')" [title]="'WINAMP.KEY_previous' | translate" [attr.aria-label]="'WINAMP.KEY_previous' | translate"></button>
+    <button type="button" class="s" style="left:39px;top:88px" [ngStyle]="art('play', 'playDown')" (click)="press('play')" [title]="'WINAMP.KEY_play' | translate" [attr.aria-label]="'WINAMP.KEY_play' | translate"></button>
+    <button type="button" class="s" style="left:62px;top:88px" [ngStyle]="art('pause', 'pauseDown')" (click)="press('pause')" [title]="'WINAMP.KEY_pause' | translate" [attr.aria-label]="'WINAMP.KEY_pause' | translate"></button>
+    <button type="button" class="s" style="left:85px;top:88px" [ngStyle]="art('stop', 'stopDown')" (click)="press('stop')" [title]="'WINAMP.KEY_stop' | translate" [attr.aria-label]="'WINAMP.KEY_stop' | translate"></button>
+    <button type="button" class="s" style="left:108px;top:88px" [ngStyle]="art('next', 'nextDown')" (click)="press('next')" [title]="'WINAMP.KEY_next' | translate" [attr.aria-label]="'WINAMP.KEY_next' | translate"></button>
+    <button type="button" class="s" style="left:136px;top:89px" [ngStyle]="art('eject', 'ejectDown')" (click)="press('eject')" [title]="'WINAMP.KEY_eject' | translate" [attr.aria-label]="'WINAMP.KEY_eject' | translate"></button>
+    <button type="button" class="s" style="left:164px;top:89px" [ngStyle]="panel.shuffle ? art('shuffleOn', 'shuffleOnDown') : art('shuffle', 'shuffleDown')" (click)="panel.musicService.toggleShuffle()" title="Shuffle" aria-label="Shuffle" [attr.aria-pressed]="panel.shuffle"></button>
+    <button type="button" class="s" style="left:210px;top:89px" [ngStyle]="panel.repeat !== 'none' ? art('repeatOn', 'repeatOnDown') : art('repeat', 'repeatDown')" (click)="panel.musicService.toggleRepeat()" title="Repeat" aria-label="Repeat" [attr.aria-pressed]="panel.repeat !== 'none'"></button>
+  </ng-container>
+</section>
+
+<section class="window" *ngIf="panel.waEqVisible" [style.clip-path]="look.shapes.equalizer || null">
+  <i class="s" [ngStyle]="art('eqMain')"></i>
+  <i class="s" [ngStyle]="art(active ? 'eqTitle' : 'eqTitleOff')"></i>
+  <button type="button" class="s" style="left:264px;top:3px" [ngStyle]="art('eqClose', 'eqCloseDown')" (click)="panel.toggleWaWindow('eq')" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate"></button>
+  <button type="button" class="s" style="left:14px;top:18px" [ngStyle]="panel.waEqOn ? art('eqPowerOn', 'eqPowerOnDown') : art('eqPower', 'eqPowerDown')" (click)="panel.toggleWaEq()" title="ON" aria-label="ON" [attr.aria-pressed]="panel.waEqOn"></button>
+  <button type="button" class="s" style="left:40px;top:18px" [ngStyle]="panel.waEqPreset !== 'custom' ? art('eqAutoOn', 'eqAutoOnDown') : art('eqAuto', 'eqAutoDown')" (click)="panel.resetWaEq()" title="AUTO" aria-label="AUTO"></button>
+  <i class="s" style="left:86px;top:17px" [ngStyle]="art('eqGraph')"></i>
+  <canvas #curve class="curve" width="113" height="19"></canvas>
+  <div class="s" style="left:217px;top:18px" [ngStyle]="art('eqPresets', 'eqPresetsDown')">
+    <select #presets (change)="preset(presets, eqf)" [attr.aria-label]="'WINAMP.PRESETS' | translate">
+      <option value="" selected disabled>{{ 'WINAMP.PRESETS' | translate }}</option>
+      <option *ngFor="let item of panel.waEqPresets" [value]="item.id">{{ item.label }}</option>
+      <option *ngFor="let item of panel.waImportedPresets; let i = index" [value]="'import-' + i">{{ item.name }}</option>
+      <option value="open">{{ 'WINAMP.IMPORT' | translate }}</option><option value="save">{{ 'WINAMP.EXPORT' | translate }}</option>
+    </select>
+  </div>
+  <div class="s band" *ngFor="let index of levels" [style.left.px]="index ? 60 + index * 18 : 21" [ngStyle]="band(level(index))">
+    <input #slide type="range" min="-12" max="12" step="0.1" [value]="level(index)" [disabled]="!panel.musicService.mainPlayer.supportsAudioEffects" (input)="setLevel(index, slide.value)" (dblclick)="setLevel(index, '0')"
+           [attr.aria-label]="index ? panel.waEqBandNames[index - 1] + ' Hz' : ('WINAMP.PREAMP' | translate)" [title]="(index ? panel.waEqBandNames[index - 1] : ('WINAMP.PREAMP' | translate)) + ': ' + level(index) + ' dB'" />
+    <i class="s" style="left:1px" [style.top.px]="(12 - level(index)) / 24 * 52" [ngStyle]="art('eqThumb', 'eqThumbDown')"></i>
+  </div>
+  <input #eqf type="file" accept=".eqf,.q1" hidden (change)="panel.importWaPreset($event)" />
+</section>
+
+<section class="window playlist" *ngIf="panel.waPlVisible" [style.background]="look.playlist.normalbg">
+  <i class="s" *ngFor="let index of levels.slice(0, 9)" [style.left.px]="25 + index * 25" [ngStyle]="art(active ? 'plTop' : 'plTopOff')"></i>
+  <i class="s" [ngStyle]="art(active ? 'plCorner' : 'plCornerOff')"></i>
+  <i class="s" style="left:87px" [ngStyle]="art(active ? 'plTitle' : 'plTitleOff')"></i>
+  <i class="s" style="left:250px" [ngStyle]="art(active ? 'plRight' : 'plRightOff')"></i>
+  <ng-container *ngFor="let index of levels.slice(0, 4)">
+    <i class="s" [style.top.px]="20 + index * 29" [ngStyle]="art('plSideLeft')"></i>
+    <i class="s" style="left:255px" [style.top.px]="20 + index * 29" [ngStyle]="art('plSideRight')"></i>
+  </ng-container>
+  <i class="s" style="top:136px" [ngStyle]="art('plBottomLeft')"></i>
+  <i class="s" style="left:125px;top:136px" [ngStyle]="art('plBottomRight')"></i>
+  <button type="button" class="hot" style="left:264px;top:3px;width:9px;height:9px" (click)="panel.toggleWaWindow('playlist')" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate"></button>
+  <div #list class="list" (scroll)="scrolled()" [style.color]="look.playlist.normal" [style.font-family]="look.playlist.font + ', Arial, sans-serif'">
+    <p *ngIf="!panel.winampQueue.tracks.length">{{ 'WINAMP.EMPTY_LIST' | translate }}</p>
+    <div class="row" *ngFor="let track of panel.winampQueue.tracks; let i = index" tabindex="0" [style.color]="i === panel.winampQueue.index ? look.playlist.current : null" [style.background]="panel.waQueueSelection.has(i) ? look.playlist.selectedbg : null"
+         (click)="panel.toggleWaQueueSelection(i, $event)" (dblclick)="panel.playQueueTrack(i)" (keydown.enter)="panel.playQueueTrack(i)">
+      <span>{{ i + 1 }}. {{ track.artist ? track.artist + ' - ' : '' }}{{ track.title || track.name }}</span><b>{{ panel.fmt(track.duration) }}</b>
+    </div>
+  </div>
+  <i class="s handle" style="left:260px" [style.top.px]="20 + handleTop" [ngStyle]="art('plHandle', 'plHandleDown')" (pointerdown)="dragHandle($event)" (pointermove)="dragHandle($event)"></i>
+  <button type="button" class="hot" style="left:14px" (click)="panel.openExplorerWindow()" title="ADD" aria-label="ADD"></button>
+  <button type="button" class="hot" style="left:43px" (click)="panel.removeWaQueueSelection()" title="REM" aria-label="REM"></button>
+  <button type="button" class="hot" style="left:72px" (click)="panel.selectAllWaQueue()" title="SEL" aria-label="SEL"></button>
+  <button type="button" class="hot" style="left:101px" (click)="panel.sortWaQueue()" title="SORT" aria-label="SORT"></button>
+</section>

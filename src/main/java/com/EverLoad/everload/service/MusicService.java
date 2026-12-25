@@ -509,7 +509,8 @@ public class MusicService {
         List<File> audioFiles;
         // A full index must finish traversal before pruning, without the search sampling limit.
         try (var paths = Files.walk(base)) {
-            audioFiles = paths.filter(Files::isRegularFile).map(Path::toFile)
+            audioFiles = paths.filter(path -> !NasTrashService.isTrash(base.relativize(path)))
+                    .filter(Files::isRegularFile).map(Path::toFile)
                     .filter(this::isAudio).toList();
         }
         Map<String, TrackMetadataCache> cacheMap = batchFetchCacheChunked(pathId, audioFiles, base);
@@ -541,6 +542,7 @@ public class MusicService {
 
         for (File f : files) {
             if (out.size() >= maxFiles) break;
+            if (NasTrashService.FOLDER.equals(f.getName())) continue;
             if (f.isDirectory()) {
                 collectAudioFiles(f, pathId, base, out, maxDepth - 1, maxFiles);
             } else if (f.isFile() && isAudio(f)) {
@@ -739,7 +741,7 @@ public class MusicService {
     }
 
     private byte[] findCoverInSubfolder(Long pathId, String relativePath, File subfolder) {
-        if (!subfolder.isDirectory() || !subfolder.canRead()) return NO_COVER_ART;
+        if (!subfolder.isDirectory() || !subfolder.canRead() || NasTrashService.FOLDER.equals(subfolder.getName())) return NO_COVER_ART;
         byte[] explicit = readCoverImageFile(subfolder);
         if (explicit.length > 0) return explicit;
         File[] files = subfolder.listFiles();
@@ -1509,6 +1511,7 @@ public class MusicService {
         Arrays.sort(files, Comparator.comparing(f -> f.getName().toLowerCase()));
         for (File f : files) {
             if (results.size() >= limit) break;
+            if (NasTrashService.FOLDER.equals(f.getName())) continue;
             if (f.isDirectory()) {
                 collectAudioFilesForSearch(f, results, limit);
             } else if (f.isFile() && isAudio(f)) {
@@ -1872,7 +1875,7 @@ public class MusicService {
         }
 
         List<File> dirs = Arrays.stream(files)
-                .filter(File::isDirectory)
+                .filter(f -> f.isDirectory() && !NasTrashService.FOLDER.equals(f.getName()))
                 .sorted(Comparator.comparing(f -> f.getName().toLowerCase(Locale.ROOT)))
                 .toList();
 

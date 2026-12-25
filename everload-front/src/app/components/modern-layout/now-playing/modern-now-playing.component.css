@@ -1,0 +1,93 @@
+/*
+ * Framed "Now Playing" player. The frames, bevels and glow are its own; every colour is
+ * derived from the active Modern theme. --np-strong mixes the accent with the text colour,
+ * so it is lighter on dark themes and darker on light ones and always contrasts with --ml-bg.
+ */
+:host {
+  display: block; flex: 0 0 auto; padding: 10px;
+  --np-strong: color-mix(in srgb, var(--ml-accent) 70%, var(--ml-text));
+  --np-soft: color-mix(in srgb, var(--ml-accent) 45%, var(--ml-bg));
+  --np-line: color-mix(in srgb, var(--ml-accent) 32%, transparent);
+  --np-surface: color-mix(in srgb, var(--ml-text) 5%, var(--ml-bg));
+  --np-raised: color-mix(in srgb, var(--ml-accent) 20%, var(--ml-bg));
+  --np-sunken: color-mix(in srgb, var(--ml-accent) 10%, var(--ml-bg));
+}
+
+.mnp-shell {
+  overflow: hidden; border: 1px solid var(--np-line); border-radius: var(--np-radius, 18px);
+  background: var(--np-surface); color: var(--ml-text); box-shadow: 0 14px 30px rgba(0,0,0,.2);
+}
+
+/* ── Title bar ── */
+.mnp-titlebar {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: var(--ml-bg);
+  background: linear-gradient(180deg, var(--np-strong), var(--ml-accent));
+  border-bottom: 1px solid var(--np-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+}
+.mnp-orb { width: 10px; height: 10px; flex-shrink: 0; margin-right: 2px; border-radius: 50%; background: var(--ml-bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ml-bg) 30%, transparent); }
+.mnp-title { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.mnp-box { width: 16px; height: 16px; flex-shrink: 0; box-sizing: border-box; padding: 2px; border: 1px solid color-mix(in srgb, var(--ml-bg) 65%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--ml-bg) 18%, transparent); }
+button.mnp-box { position: relative; display: grid; place-items: center; cursor: pointer; }
+button.mnp-box::after { content: ""; position: absolute; inset: -9px -4px; } /* larger hit area */
+button.mnp-box:focus-visible { outline: 2px solid var(--ml-bg); outline-offset: 2px; }
+.mnp-box svg { width: 100%; height: 100%; fill: none; stroke: var(--ml-bg); stroke-width: 1.8; }
+.mnp-box.active, .mnp-close { background: var(--ml-bg); }
+.mnp-box.active svg, .mnp-close svg { stroke: var(--ml-accent); }
+.mnp-close:hover svg { stroke: var(--ml-danger); }
+
+.mnp-body {
+  display: flex; flex-direction: column; gap: 14px; padding: 14px;
+  background: radial-gradient(circle at top, color-mix(in srgb, var(--ml-accent) 14%, transparent), transparent 45%);
+}
+
+/* ── Cover stage ── */
+.mnp-stage {
+  position: relative; overflow: hidden; padding: 14px; border: 1px solid var(--np-line); border-radius: 20px;
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--ml-accent) 24%, transparent), transparent 60%), var(--np-sunken);
+}
+.mnp-halo { position: absolute; inset: 20px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ml-accent) 30%, transparent), transparent 70%); filter: blur(12px); }
+.mnp-frame {
+  position: relative; z-index: 2; box-sizing: border-box; width: min(76%, 180px); aspect-ratio: 1; margin: 0 auto; padding: 9px; border-radius: 24px;
+  background: linear-gradient(180deg, var(--np-strong), var(--ml-accent) 20%, var(--np-soft));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.18), 0 16px 32px rgba(0,0,0,.3);
+}
+.mnp-frame::before { content: ""; position: absolute; inset: 7px; border: 1px solid color-mix(in srgb, var(--ml-bg) 55%, transparent); border-radius: 18px; pointer-events: none; }
+.mnp-frame img, .mnp-fallback { display: block; width: 100%; height: 100%; border-radius: 16px; }
+.mnp-frame img { object-fit: cover; }
+.mnp-fallback { display: grid; place-items: center; background: linear-gradient(135deg, var(--np-surface), var(--np-raised)); color: var(--ml-accent); font-size: 60px; }
+.mnp-frame.is-playing { animation: mnp-float 5s ease-in-out infinite; }
+
+.mnp-visualizer {
+  position: absolute; inset: auto 16px 16px; height: 70px; box-sizing: border-box; padding: 12px 12px 10px;
+  display: flex; align-items: flex-end; gap: 5px; border: 1px solid var(--np-line); border-radius: 14px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ml-accent) 20%, transparent));
+}
+.mnp-visualizer span { flex: 1; height: 100%; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, var(--np-strong), var(--ml-accent)); opacity: .5; transform: scaleY(.1); transform-origin: bottom; }
+.mnp-visualizer.active span { animation: mnp-bars 1.2s ease-in-out infinite; }
+.mnp-visualizer.active span:nth-child(2n) { animation-duration: 1.45s; }
+.mnp-visualizer.active span:nth-child(3n) { animation-duration: .95s; }
+.mnp-visualizer.active span:nth-child(4n) { animation-delay: .18s; }
+.mnp-particles span { position: absolute; bottom: 76px; width: 8px; height: 8px; border-radius: 50%; background: var(--np-strong); opacity: 0; animation: mnp-orbit 4.8s ease-in-out infinite; }
+.mnp-particles span:nth-child(1) { left: 10%; }
+.mnp-particles span:nth-child(2) { left: 20%; animation-delay: 1.2s; }
+.mnp-particles span:nth-child(3) { left: 78%; animation-delay: 2.1s; }
+.mnp-particles span:nth-child(4) { left: 88%; animation-delay: 3.2s; }
+
+/* ── Track ── */
+.mnp-meta { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.mnp-source { color: var(--ml-accent); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.mnp-track {
+  margin: 0; color: var(--ml-text); font-size: 21px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.mnp-artist, .mnp-album { margin: 0; overflow: hidden; color: var(--ml-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.mnp-artist { color: var(--ml-text); font-weight: 600; }
+.mnp-idle { margin: 0; color: var(--ml-muted); font-size: 13px; text-align: center; }
+
+@keyframes mnp-float { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
+@keyframes mnp-bars { 0%, 100% { transform: scaleY(.2); opacity: .5; } 50% { transform: scaleY(1); opacity: 1; } }
+@keyframes mnp-orbit { 0% { transform: translateY(0) scale(.5); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-150px) scale(1.2); opacity: 0; } }
+
+/* Leave room for the queue on short screens */
+@media (max-height: 860px) { .mnp-frame { width: min(60%, 140px); } .mnp-body { gap: 10px; } .mnp-track { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .mnp-frame, .mnp-visualizer.active span, .mnp-particles span { animation: none; } }

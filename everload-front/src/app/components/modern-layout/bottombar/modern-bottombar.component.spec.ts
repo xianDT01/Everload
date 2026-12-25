@@ -1,3 +1,4 @@
+import { ModernSleepTimerComponent } from '../sleep-timer/modern-sleep-timer.component';
 import { ModernBottombarComponent } from './modern-bottombar.component';
 import { MusicService } from '../../../services/music.service';
 import { AuthService } from '../../../services/auth.service';
@@ -7,20 +8,23 @@ import { TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { Router } from '@angular/router';
+import { ModernEqualizerService } from '../equalizer/modern-equalizer.service';
 import { ModernStateService } from '../modern-state.service';
 import { NotificationService } from '../../../services/notification.service';
 import { NasService } from '../../../services/nas.service';
+
+const eqStub = { apply() {}, leave() {}, state: { effect: 'none' } } as any;
 
 describe('Modern slider handles', () => {
   it('positions volume and playback handles with their fills, not at a fixed right edge', async () => {
     spyOn(ModernBottombarComponent.prototype,'ngOnInit');
     await TestBed.configureTestingModule({
-      declarations:[ModernBottombarComponent], imports:[CommonModule,TranslateModule.forRoot()],
+      declarations:[ModernBottombarComponent,ModernSleepTimerComponent], imports:[CommonModule,TranslateModule.forRoot()],
       providers:[
         {provide:MusicService,useValue:{}}, {provide:ModernStateService,useValue:{}},
         {provide:Router,useValue:{}}, {provide:NotificationService,useValue:{}},
         {provide:NasService,useValue:{}}, {provide:AuthService,useValue:{canManageNas:()=>false}},
-        ModernAppearanceService
+        ModernAppearanceService, {provide:ModernEqualizerService,useValue:eqStub}
       ]
     }).compileComponents();
     const fixture=TestBed.createComponent(ModernBottombarComponent);
@@ -50,7 +54,7 @@ describe('Modern metadata permissions', () => {
     nas.updateMetadata.and.returnValue(of({}));
     nas.uploadTrackCover.and.returnValue(of({}));
     component = new ModernBottombarComponent({} as any, { invalidateOverview: () => {} } as any,
-      {} as any, { showToast: () => {} } as any, nas, auth, new ModernAppearanceService());
+      {} as any, { showToast: () => {} } as any, nas, auth, new ModernAppearanceService(), eqStub);
     component.state = { pathId: 1, currentTrack: { path: 'song.mp3', name: 'Song', source: 'nas' } } as any;
   });
 
@@ -124,7 +128,7 @@ describe('ModernBottombarComponent — stream quality selector', () => {
   afterEach(() => localStorage.clear());
 
   function createComponent(): ModernBottombarComponent {
-    return new ModernBottombarComponent(musicSpy as any, {} as any, {} as any, {} as any, {} as any, { canManageNas: () => false } as any, new ModernAppearanceService());
+    return new ModernBottombarComponent(musicSpy as any, {} as any, {} as any, {} as any, {} as any, { canManageNas: () => false } as any, new ModernAppearanceService(), eqStub);
   }
 
   it('exposes MusicService.QUALITY_OPTIONS as the selectable presets', () => {
@@ -154,5 +158,45 @@ describe('ModernBottombarComponent — stream quality selector', () => {
 
     expect(musicSpy.setStreamQuality).toHaveBeenCalledWith('high');
     expect(component.streamQuality).toBe('high');
+  });
+});
+
+describe('Modern heart', () => {
+  it('checks YouTube Music songs and never keeps the heart of the previous one', () => {
+    const answers: any = { liked: true, other: false };
+    const music = { checkFavorite: jasmine.createSpy().and.callFake((path: string) => of({ isFavorite: answers[path] })) };
+    const bar: any = new ModernBottombarComponent(music as any, {} as any, {} as any, {} as any, {} as any, {} as any, new ModernAppearanceService(), eqStub);
+    const play = (track: any) => { bar.state = { pathId: 3, currentTrack: track }; bar.favTrackPath = track.path; bar.checkFav(track); };
+    play({ path: 'liked', source: 'ytmusic' });
+    expect(music.checkFavorite).toHaveBeenCalledWith('liked', -20); expect(bar.isFav).toBeTrue();
+    play({ path: 'other', source: 'ytmusic' }); expect(bar.isFav).toBeFalse();
+    play({ path: 'liked', source: 'nas' }); expect(music.checkFavorite).toHaveBeenCalledWith('liked', 3);
+  });
+});
+
+describe('Modern A-B repeat', () => {
+  function create(currentTime = 0) {
+    const player = jasmine.createSpyObj('player', ['setLoop', 'disableLoop']);
+    const bar: any = new ModernBottombarComponent({ mainPlayer: player } as any, {} as any, {} as any, {} as any, {} as any, {} as any, new ModernAppearanceService(), eqStub);
+    bar.state = { currentTrack: { path: 'a' }, currentTime, duration: 100, loopActive: false };
+    return { bar, player };
+  }
+
+  it('marks the start, the end and then goes back to normal', () => {
+    const { bar, player } = create(20);
+    bar.markLoop();
+    expect(bar.loopFrom).toBe(20);
+    bar.state.currentTime = 20.4; bar.markLoop();
+    expect(player.setLoop).not.toHaveBeenCalled(); // Double click: still waiting for the end.
+    bar.state.currentTime = 35; bar.markLoop();
+    expect(player.setLoop).toHaveBeenCalledWith(20, 35, true);
+    bar.state.loopActive = true; bar.markLoop();
+    expect(player.disableLoop).toHaveBeenCalled();
+  });
+
+  it('accepts an end marked before the start and never waits for the very end of the song', () => {
+    const { bar, player } = create(100);
+    bar.markLoop(); bar.state.currentTime = 60; bar.markLoop();
+    expect(player.setLoop).toHaveBeenCalledWith(60, 99.4, true);
   });
 });

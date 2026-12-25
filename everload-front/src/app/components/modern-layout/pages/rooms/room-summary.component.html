@@ -1,0 +1,31 @@
+<div class="su-veil" (click)="close()">
+  <section class="su" role="dialog" aria-modal="true" [attr.aria-label]="'ROOMS.SUMMARY' | translate" (click)="$event.stopPropagation()">
+    <header><span>{{ summary.emoji }}</span><div><small>{{ 'ROOMS.SUMMARY' | translate }}</small><h2>{{ summary.name }}</h2></div>
+      <button type="button" (click)="close()" [attr.aria-label]="'ROOMS.CLOSE' | translate"><mat-icon>close</mat-icon></button></header>
+    <div class="su-numbers">
+      <p><b>{{ summary.songs.length }}</b>{{ 'ROOMS.SUM_SONGS' | translate }}</p>
+      <p><b>{{ minutes }}</b>{{ 'ROOMS.SUM_MINUTES' | translate }}</p>
+      <p><b>{{ summary.people.length }}</b>{{ 'ROOMS.SUM_PEOPLE' | translate }}</p>
+      <p><b>{{ summary.messages }}</b>{{ 'ROOMS.SUM_MESSAGES' | translate }}</p>
+    </div>
+    <div class="su-people"><app-room-avatar *ngFor="let person of summary.people" [name]="person.username" [url]="person.avatarUrl" [title]="person.username"></app-room-avatar></div>
+    <div class="su-highlights" *ngIf="highlights.length">
+      <article *ngFor="let item of highlights">
+        <span class="su-cover">♪<img [src]="cover(item.song.track)" alt="" (error)="$any($event.target).hidden = true" /></span>
+        <div><small>{{ item.label | translate }}</small><strong>{{ item.song.track.title }}</strong><em>{{ item.detail }}</em></div>
+      </article>
+    </div>
+    <ng-container *ngIf="ranking.length">
+      <h3>{{ 'ROOMS.SUM_RANKING' | translate }}</h3>
+      <ol class="su-ranking"><li *ngFor="let row of ranking; let i = index"><span>{{ ['🥇', '🥈', '🥉'][i] || i + 1 }}</span>{{ row.name }}<b>{{ row.points }}</b></li></ol>
+    </ng-container>
+    <h3>{{ 'ROOMS.SUM_ALL' | translate }}</h3>
+    <ol class="su-songs">
+      <li *ngFor="let song of summary.songs" [class.skipped]="song.skipped"><span><strong>{{ song.track.title }}</strong><small>{{ song.track.artist || '—' }}</small></span><em>{{ by(song) }}</em></li>
+      <li *ngIf="!summary.songs.length">{{ 'ROOMS.SUM_NONE' | translate }}</li>
+    </ol>
+    <footer>
+      <button type="button" class="su-save" *ngIf="summary.songs.length" [disabled]="saving || saved" (click)="save()"><mat-icon>{{ saved ? 'check' : 'playlist_add' }}</mat-icon>{{ (saved ? 'ROOMS.SUM_SAVED' : 'ROOMS.SUM_SAVE') | translate }}</button>
+    </footer>
+  </section>
+</div>

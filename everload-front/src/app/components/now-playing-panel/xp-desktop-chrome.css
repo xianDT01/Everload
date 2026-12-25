@@ -64,3 +64,19 @@
 .np-window-system-menu > div { height: 1px; margin: 3px 4px; background: #c6cdd6; }
 @keyframes xp-menu-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .np-window-system-menu { animation: none; } }
+
+.np-balloon { position: fixed; right: 20px; z-index: 11900; }
+.np-dock-preview { position: fixed; box-sizing: border-box; border: 2px solid #316ac5; border-radius: 4px; background: #316ac540; pointer-events: none; transition: left .1s, width .1s; }
+.np-switcher { position: fixed; left: 50%; top: 45%; z-index: 12500; transform: translate(-50%, -50%); box-sizing: border-box; max-width: min(460px, 92vw); padding: 12px; background: #ece9d8; border: 1px solid; border-color: #fff #716f64 #716f64 #fff; box-shadow: 2px 3px 9px #0007; color: #000; font: 12px Tahoma, Verdana, sans-serif; }
+.np-switcher > div { display: flex; flex-wrap: wrap; }
+.np-switcher button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 2px solid transparent; background: none; cursor: pointer; }
+.np-switcher button.on { border-color: #316ac5; }
+.np-switcher button .np-task-icon { transform: scale(1.5); }
+.np-switcher strong { display: block; overflow: hidden; margin-top: 9px; padding: 4px 6px; border: 1px solid; border-color: #716f64 #fff #fff #716f64; font-weight: normal; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.np-skin-drop { position: fixed; left: 50%; top: 40%; z-index: 12600; display: flex; gap: 8px; align-items: center; transform: translateX(-50%); padding: 14px 20px; border: 2px dashed #316ac5; border-radius: 6px; background: #ece9d8; color: #000; font: 13px Tahoma, Verdana, sans-serif; pointer-events: none; }
+:is(.np-desktop-icon-glyph, .np-start-item-icon, .np-task-icon).paint { position: relative; border-radius: 3px; background: radial-gradient(circle at 30% 32%, #e33 0 11%, transparent 12%), radial-gradient(circle at 62% 24%, #fc2 0 11%, transparent 12%), radial-gradient(circle at 76% 54%, #2b2 0 11%, transparent 12%), radial-gradient(circle at 34% 68%, #36f 0 11%, transparent 12%), radial-gradient(ellipse at 50% 50%, #e8c795 0 66%, transparent 68%); }
+.wa-imported { position: relative; width: 275px; transform-origin: top left; pointer-events: auto; }
+:is(.np-desktop-icon-glyph, .np-start-item-icon, .np-task-icon).rooms { border-radius: 22%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 18a12 12 0 0 1 24 0' fill='none' stroke='%23e8f1ff' stroke-width='3.4' stroke-linecap='round'/%3E%3Crect x='2.6' y='16' width='7.4' height='11' rx='3' fill='%23ffb52e' stroke='%23fff' stroke-width='1.2'/%3E%3Crect x='22' y='16' width='7.4' height='11' rx='3' fill='%23ffb52e' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") center/78% no-repeat, linear-gradient(#6fa6f7, #1f55c4); }
+:is(.np-desktop-icon-glyph, .np-start-item-icon, .np-task-icon).recycle { position: relative; background: linear-gradient(90deg, #cfe3f2 0 12%, #f6fbff 24%, #b5d0e4 60%, #8fb2cb); clip-path: polygon(6% 14%, 94% 14%, 82% 100%, 18% 100%); }
+:is(.np-desktop-icon-glyph, .np-task-icon).recycle::after { content: '♻'; position: absolute; inset: 18% 0 0; display: grid; place-items: center; color: #2c8a3c; font: 60%/1 'Segoe UI Symbol', sans-serif; }
+.np-desktop-icon-glyph.recycle.full { background: radial-gradient(circle at 34% 22%, #fff 0 13%, transparent 14%), radial-gradient(circle at 60% 20%, #f2f2f2 0 14%, transparent 15%), linear-gradient(90deg, #cfe3f2 0 12%, #f6fbff 24%, #b5d0e4 60%, #8fb2cb); clip-path: polygon(6% 14%, 22% 0, 40% 9%, 60% 0, 78% 6%, 94% 14%, 82% 100%, 18% 100%); }

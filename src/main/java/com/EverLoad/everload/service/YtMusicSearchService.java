@@ -183,7 +183,7 @@ public class YtMusicSearchService {
         Set<String> seenIds = new LinkedHashSet<>();
         for (JsonNode shelf : shelves) {
             collectCardTracks(shelf.get("musicCardShelfRenderer"), out, seenIds);
-            collectTracks(at(shelf, "musicShelfRenderer", CONTENTS_NODE), out, seenIds);
+            collectTracks(at(shelf, "musicShelfRenderer", CONTENTS_NODE), out, seenIds, null);
         }
         return out;
     }
@@ -191,13 +191,17 @@ public class YtMusicSearchService {
     private void collectCardTracks(JsonNode card, List<YtTrackDto> out, Set<String> seenIds) {
         if (card == null) return;
         emit(parseCardShelf(card), out, seenIds);
-        collectTracks(card.get(CONTENTS_NODE), out, seenIds);
+        // Rows under an artist's card only say "Song • 4:18": the artist is the card itself.
+        String browseId = textAt(card, "onTap", "browseEndpoint", "browseId");
+        String cardArtist = browseId != null && browseId.startsWith("UC")
+                ? textAt(card, "title", "runs", "0", "text") : null;
+        collectTracks(card.get(CONTENTS_NODE), out, seenIds, cardArtist);
     }
 
-    private void collectTracks(JsonNode items, List<YtTrackDto> out, Set<String> seenIds) {
+    private void collectTracks(JsonNode items, List<YtTrackDto> out, Set<String> seenIds, String cardArtist) {
         if (items == null || !items.isArray()) return;
         for (JsonNode item : items) {
-            emit(parseRow(item), out, seenIds);
+            emit(parseRow(item, cardArtist), out, seenIds);
         }
     }
 
@@ -241,7 +245,7 @@ public class YtMusicSearchService {
         return buildTrack(videoId, title, artist, album, null, 0, thumbnail);
     }
 
-    private YtTrackDto parseRow(JsonNode item) {
+    private YtTrackDto parseRow(JsonNode item, String cardArtist) {
         JsonNode row = item.get("musicResponsiveListItemRenderer");
         if (row == null) {
             return null;
@@ -263,7 +267,7 @@ public class YtMusicSearchService {
         if (row.has("fixedColumns")) {
             return parsePlaylistTrackRow(row, videoId, title, mvt, thumbnail);
         }
-        return parseSearchRow(row, videoId, title, mvt, thumbnail);
+        return parseSearchRow(row, videoId, title, mvt, thumbnail, cardArtist);
     }
 
     private YtTrackDto parsePlaylistTrackRow(JsonNode row, String videoId, String title, String mvt, String thumbnail) {
@@ -282,7 +286,8 @@ public class YtMusicSearchService {
         return buildTrack(videoId, title, artist, album, albumBrowseId, duration, thumbnail);
     }
 
-    private YtTrackDto parseSearchRow(JsonNode row, String videoId, String title, String mvt, String thumbnail) {
+    private YtTrackDto parseSearchRow(JsonNode row, String videoId, String title, String mvt, String thumbnail,
+                                      String cardArtist) {
         // flex[1] runs (separators stripped):
         //   has-album rows:  [artist..., album, duration]
         //   video rows:      [artist..., view-count, duration]
@@ -290,6 +295,9 @@ public class YtMusicSearchService {
         // depending on mvt — we dispatch on mvt rather than sniffing the text.
         List<String> tokens = new ArrayList<>(pickAllRuns(row, 1));
         int duration = tokens.isEmpty() ? 0 : parseMmSs(tokens.remove(tokens.size() - 1));
+        if (cardArtist != null && !tokens.isEmpty() && ("Song".equals(tokens.get(0)) || "Video".equals(tokens.get(0)))) {
+            return buildTrack(videoId, title, cardArtist, null, null, duration, thumbnail);
+        }
         String secondLast = tokens.isEmpty() ? null : tokens.remove(tokens.size() - 1);
         String album = musicVideoTypeHasAlbum(mvt) && secondLast != null && !secondLast.isBlank() ? secondLast : null;
         String artist = tokens.isEmpty() ? "" : tokens.get(0);

@@ -1,0 +1,33 @@
+/* Same frame as the player above; colours come from the active Modern theme. */
+:host { display: flex; flex: 1 1 0; min-height: 220px; padding: 0 10px 10px; --np-line: color-mix(in srgb, var(--ml-accent) 32%, transparent); --np-surface: color-mix(in srgb, var(--ml-text) 5%, var(--ml-bg)); }
+
+.mne-shell {
+  flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--np-line); border-radius: var(--np-radius, 18px);
+  background: var(--np-surface); color: var(--ml-text);
+}
+.mne-bar { display: flex; flex-shrink: 0; gap: 4px; padding: 8px; border-bottom: 1px solid var(--np-line); background: color-mix(in srgb, var(--ml-accent) 10%, var(--ml-bg)); }
+.mne-bar > * { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 6px; border: 0; border-radius: 10px; background: none; color: var(--ml-muted); font: inherit; font-size: 12px; font-weight: 700; text-align: center; }
+.mne-bar button { cursor: pointer; }
+.mne-bar button:hover { color: var(--ml-text); }
+.mne-bar button.active { background: var(--ml-accent); color: var(--ml-bg); }
+.mne-bar span.active { color: var(--ml-text); }
+
+.mne-content { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 8px; scrollbar-width: thin; scrollbar-color: var(--np-line) transparent; }
+
+.mne-line { display: block; width: 100%; padding: 7px 8px; border: 0; background: none; color: var(--ml-muted); font: inherit; font-size: calc(15px * var(--lyric-scale, 1)); font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
+.mne-line.sung { opacity: .6; }
+.mne-line.active { color: var(--ml-accent); font-size: calc(17px * var(--lyric-scale, 1)); font-weight: 700; }
+.mne-line:hover { color: var(--ml-text); opacity: 1; }
+.mne-plain { margin: 0; padding: 6px 8px; color: var(--ml-text); font-size: calc(14px * var(--lyric-scale, 1)); line-height: 1.6; white-space: pre-wrap; }
+.mne-controls { border-top: 1px solid var(--np-line); }
+.mne-empty { margin: 0; padding: 28px 12px; color: var(--ml-muted); font-size: 13px; text-align: center; }
+
+.mne-song { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mne-song:hover { background: color-mix(in srgb, var(--ml-accent) 14%, transparent); }
+.mne-cover { position: relative; display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; overflow: hidden; border: 1px solid var(--np-line); border-radius: 8px; background: color-mix(in srgb, var(--ml-accent) 14%, var(--ml-bg)); color: var(--ml-accent); }
+.mne-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mne-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.mne-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mne-text strong { font-size: 13px; font-weight: 600; }
+.mne-text small { color: var(--ml-muted); font-size: 11px; }
