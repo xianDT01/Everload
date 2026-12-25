@@ -2,11 +2,16 @@ package com.everload.everload.service;
 
 import com.everload.everload.dto.RoomDto.*;
 import com.everload.everload.dto.SendMessageRequest;
+import com.everload.everload.dto.YtTrackDto;
 import com.everload.everload.model.MusicRoom;
+import com.everload.everload.model.NasPath;
+import com.everload.everload.model.TrackMetadataCache;
 import com.everload.everload.model.User;
 import com.everload.everload.model.UserStatus;
 import com.everload.everload.repository.MusicRoomRepository;
+import com.everload.everload.repository.NasPathRepository;
 import com.everload.everload.repository.PersonalChatStickerRepository;
+import com.everload.everload.repository.TrackMetadataCacheRepository;
 import com.everload.everload.repository.UserRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,6 +19,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -22,6 +28,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,6 +66,11 @@ public class RoomService {
     private final PersonalChatStickerRepository stickers;
     private final ChatService chat;
     private final ObjectMapper mapper;
+    private final RoomRadio radio;
+    private final NotificationService notifications;
+    private final NasPathRepository nasPaths;
+    private final TrackMetadataCacheRepository library;
+    private final YtMusicService ytMusic;
 
     private final Map<String, ListeningRoom> rooms = new ConcurrentHashMap<>();
     private final Map<String, Set<Client>> clients = new ConcurrentHashMap<>();
@@ -109,18 +123,58 @@ public class RoomService {
                 connected.forEach(client -> room.seen(client.username));
                 boolean changed = room.tick();
                 for (String user : room.absentFor(ABSENT_MS)) changed |= room.leave(user);
+                List<String> toCall = room.peopleToCall();
+                if (!toCall.isEmpty()) {
+                    String text = room.emoji() + " " + room.name();
+                    long at = room.startsAt();
+                    senders.execute(() -> call(toCall, room.id, text, at));
+                }
+                if (room.wantsMusic()) senders.execute(() -> fillSilence(room));
                 if (changed) broadcastState(room);
                 else if (ping) connected.forEach(client -> client.send("ping", String.valueOf(System.currentTimeMillis())));
-                if (!room.isPermanent() && room.emptyFor(TEMPORARY_EMPTY_MS)) close(room);
+                if (!room.isKept() && room.emptyFor(TEMPORARY_EMPTY_MS)) close(room);
             }
         }
         if (ticks % SAVE_SECONDS == 0) saveChanged();
     }
 
+    private void call(List<String> people, String id, String room, long at) {
+        String time = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()));
+        for (String person : people) {
+            try {
+                users.findByUsername(person).ifPresent(user -> notifications.createNotification(user, "ROOM", room,
+                        "La sala empieza a las " + time, "/modern/rooms?room=" + id));
+            } catch (RuntimeException e) {
+                log.warn("Could not call somebody to room {}: {}", id, e.getMessage());
+            }
+        }
+    }
+
+    /** Looks for the song outside the room's monitor: the database must not stop the music. */
+    private void fillSilence(ListeningRoom room) {
+        List<String> people;
+        Set<String> recent;
+        synchronized (room) { people = room.usernames(); recent = room.recentSongs(); }
+        try {
+            Track track = radio.pick(people, recent).map(RoomService::clean).orElse(null);
+            if (track == null) return;
+            synchronized (room) {
+                room.addAuto(newId(), track);
+                broadcastState(room);
+            }
+        } catch (RuntimeException e) {
+            log.warn("No song found for room {}: {}", room.id, e.getMessage());
+        }
+    }
+
     private void saveChanged() {
         for (ListeningRoom room : rooms.values()) {
             synchronized (room) {
-                if (!room.isPermanent() || Objects.equals(savedRevisions.get(room.id), room.revision())) continue;
+                if (!room.isKept()) {
+                    if (savedRevisions.remove(room.id) != null) repository.deleteById(room.id);
+                    continue;
+                }
+                if (Objects.equals(savedRevisions.get(room.id), room.revision())) continue;
                 if (users.existsById(room.ownerId)) save(room); else close(room);
             }
         }
@@ -147,7 +201,7 @@ public class RoomService {
     public List<Card> list(User user) {
         List<Card> cards = new ArrayList<>();
         for (ListeningRoom room : rooms.values()) {
-            synchronized (room) { if (room.canEnter(user.getUsername())) cards.add(room.card()); }
+            synchronized (room) { if (room.canEnter(user.getUsername())) cards.add(room.card(user.getUsername())); }
         }
         cards.sort(Comparator.comparingInt((Card card) -> -card.members().size()).thenComparing(Card::name, String.CASE_INSENSITIVE_ORDER));
         return cards;
@@ -161,11 +215,12 @@ public class RoomService {
         }
         ListeningRoom room = new ListeningRoom(newId(), user.getId(), user.getUsername(), System::currentTimeMillis);
         room.settings(new Settings(settings.name(), settings.emoji() == null ? "🎧" : settings.emoji(),
-                Boolean.TRUE.equals(settings.permanent()), !Boolean.FALSE.equals(settings.open())));
+                Boolean.TRUE.equals(settings.permanent()), !Boolean.FALSE.equals(settings.open()),
+                settings.turns(), settings.guess(), settings.radio(), settings.startsAt(), settings.weekly()));
         synchronized (room) {
-            if (room.isPermanent()) save(room);
+            if (room.isKept()) save(room);
             rooms.put(room.id, room);
-            return room.card();
+            return room.card(user.getUsername());
         }
     }
 
@@ -174,7 +229,7 @@ public class RoomService {
         synchronized (room) {
             requireOwner(room, user);
             room.settings(settings);
-            if (room.isPermanent()) save(room);
+            if (room.isKept()) save(room);
             else if (savedRevisions.remove(id) != null) repository.deleteById(id);
             broadcastState(room);
         }
@@ -184,6 +239,7 @@ public class RoomService {
         ListeningRoom room = room(id);
         synchronized (room) {
             requireOwner(room, user);
+            broadcast(room, "summary", room.summary());
             close(room);
         }
     }
@@ -203,15 +259,35 @@ public class RoomService {
                     : "/api/user/avatar/img/" + user.getAvatarFilename();
             room.enter(new Member(username, avatar));
             broadcastState(room);
-            view = room.view();
+            view = room.view(username);
         }
         for (ListeningRoom other : rooms.values()) if (other != room) leave(username, other);
         return view;
     }
 
-    public void leave(String username, String id) {
+    /** Whoever leaves takes the summary of the evening along. */
+    public Summary leave(String username, String id) {
         ListeningRoom room = rooms.get(id);
-        if (room != null) leave(username, room);
+        if (room == null) return null;
+        synchronized (room) {
+            if (!room.isInside(username)) return null;
+            Summary summary = room.summary();
+            leave(username, room);
+            return summary;
+        }
+    }
+
+    public Summary summary(String username, String id) {
+        ListeningRoom room = room(id);
+        synchronized (room) {
+            room.requireInside(username);
+            return room.summary();
+        }
+    }
+
+    public boolean remind(User user, String id) {
+        ListeningRoom room = room(id);
+        synchronized (room) { return room.remind(user.getUsername()); }
     }
 
     private void leave(String username, ListeningRoom room) {
@@ -254,6 +330,8 @@ public class RoomService {
     public void playback(String username, String id, Playback change) { act(username, id, room -> room.playback(username, change)); }
     public void length(String username, String id, Length length) { act(username, id, room -> room.length(username, length)); }
 
+    public void guess(String username, String id, Guess answer) { act(username, id, room -> room.guess(username, answer)); }
+
     public void say(User user, String id, Post post) {
         String content = content(user, post, 500);
         ListeningRoom room = room(id);
@@ -266,7 +344,7 @@ public class RoomService {
         String content = content(user, post, 16);
         ListeningRoom room = room(id);
         synchronized (room) {
-            if (room.react(user.getUsername())) broadcast(room, "reaction", new Reaction(user.getUsername(), post.type(), content));
+            if (room.react(user.getUsername(), post.type(), content)) broadcast(room, "reaction", new Reaction(user.getUsername(), post.type(), content));
         }
     }
 
@@ -326,6 +404,83 @@ public class RoomService {
         }
     }
 
+    // ── Party ────────────────────────────────────────────────────────────────
+
+    /** Opens or closes the door to phones without an account. Each time with a different code. */
+    public void party(User user, String id, boolean open) {
+        act(user.getUsername(), id, room -> {
+            requireOwner(room, user);
+            if (open == (room.party() != null)) return;
+            room.party(open ? newId() + newId() : null);
+        });
+    }
+
+    private ListeningRoom partyOf(String code) {
+        return rooms.values().stream().filter(room -> {
+            synchronized (room) { return code.equals(room.party()); }
+        }).findFirst().orElseThrow(() -> ListeningRoom.refuse(HttpStatus.NOT_FOUND, "This party is over"));
+    }
+
+    public GuestPass enterParty(String code, String name) {
+        ListeningRoom room = partyOf(code);
+        synchronized (room) { return room.welcome(newId() + newId(), name); }
+    }
+
+    public GuestView partyView(String code, String token) {
+        ListeningRoom room = partyOf(code);
+        synchronized (room) { return room.viewFor(token); }
+    }
+
+    /** Songs of the library and of YouTube Music. A phone never sees where the files are. */
+    public List<GuestSong> partySearch(String code, String token, String text, boolean online) {
+        String query = text == null ? "" : text.strip();
+        if (query.length() < 2 || query.length() > 80) throw ListeningRoom.refuse(HttpStatus.BAD_REQUEST, "Write something longer");
+        ListeningRoom room = partyOf(code);
+        synchronized (room) { room.searching(token); }
+        Map<String, Track> found = new LinkedHashMap<>();
+        for (Track track : online ? searchOnline(query) : searchLibrary(query)) found.put(newId(), track);
+        synchronized (room) { room.offer(token, found); }
+        return found.entrySet().stream().map(entry -> new GuestSong(entry.getKey(), entry.getValue().title(), entry.getValue().artist(),
+                entry.getValue().coverUrl(), 0, false, false)).toList();
+    }
+
+    private List<Track> searchLibrary(String query) {
+        List<Track> tracks = new ArrayList<>();
+        for (NasPath path : nasPaths.findAll()) {
+            for (TrackMetadataCache song : library.findLibraryPage(path.getId(), query.toLowerCase(Locale.ROOT), PageRequest.of(0, 15))) {
+                if (tracks.size() < 15) tracks.add(RoomRadio.fromLibrary(song));
+            }
+        }
+        return tracks;
+    }
+
+    private List<Track> searchOnline(String query) {
+        List<Track> tracks = new ArrayList<>();
+        for (YtTrackDto song : ytMusic.search(query)) {
+            if (tracks.size() >= 12) break;
+            tracks.add(clean(new Track(song.getVideoId(), song.getTitle(), song.getArtist(), song.getAlbum(), song.getDurationSeconds(),
+                    "ytmusic", null, song.getThumbnailUrl())));
+        }
+        return tracks;
+    }
+
+    public GuestView partyAdd(String code, String token, String offered) {
+        return actAsGuest(code, token, room -> room.addAsGuest(token, newId(), offered));
+    }
+
+    public GuestView partyVote(String code, String token, String item) {
+        return actAsGuest(code, token, room -> room.voteAsGuest(token, item));
+    }
+
+    private GuestView actAsGuest(String code, String token, Consumer<ListeningRoom> action) {
+        ListeningRoom room = partyOf(code);
+        synchronized (room) {
+            action.accept(room);
+            broadcastState(room);
+            return room.viewFor(token);
+        }
+    }
+
     // ── Live connections ─────────────────────────────────────────────────────
 
     public ResponseBodyEmitter connect(String username, String id) {
@@ -340,7 +495,8 @@ public class RoomService {
             client.emitter.onError(error -> gone.run());
             connected.add(client);
             room.seen(username);
-            client.send("state", json(room.view()));
+            client.send("state", json(room.view(username)));
+            client.send("echoes", json(room.echoes()));
             client.send("messages", json(room.messages()));
             return client.emitter;
         }
@@ -352,7 +508,11 @@ public class RoomService {
         for (Client client : clientsOf(id)) if (client.username.equals(username)) client.finish(reason);
     }
 
-    private void broadcastState(ListeningRoom room) { broadcast(room, "state", room.view()); }
+    private void broadcastState(ListeningRoom room) {
+        room.notices().forEach(notice -> broadcast(room, notice.event(), notice.body()));
+        if (room.isGuessing()) clientsOf(room.id).forEach(client -> client.send("state", json(room.view(client.username))));
+        else broadcast(room, "state", room.view());
+    }
 
     private void broadcast(ListeningRoom room, String event, Object body) {
         Set<Client> connected = clientsOf(room.id);

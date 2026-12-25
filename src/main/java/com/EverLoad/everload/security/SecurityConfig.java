@@ -70,6 +70,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/setup/admin").permitAll()
                     .requestMatchers("/api/setup/**").hasRole("ADMIN")
                     .requestMatchers("/api/maintenance/status").permitAll()
+                    // Phones at a party: the code of the room, that only its creator can open, is the key.
+                    .requestMatchers("/api/party/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/public/auth-hero-images").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/app-release/android", "/api/app-release/android/download").permitAll()
                     .requestMatchers("/actuator/health").permitAll()

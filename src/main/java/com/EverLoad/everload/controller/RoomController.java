@@ -50,7 +50,28 @@ public class RoomController {
     public View join(@AuthenticationPrincipal UserDetails me, @PathVariable String id) { return rooms.join(user(me), id); }
 
     @PostMapping("/{id}/leave")
-    public void leave(@AuthenticationPrincipal UserDetails me, @PathVariable String id) { rooms.leave(me.getUsername(), id); }
+    public Summary leave(@AuthenticationPrincipal UserDetails me, @PathVariable String id) { return rooms.leave(me.getUsername(), id); }
+
+    /** What this evening has been like so far. */
+    @GetMapping("/{id}/summary")
+    public Summary summary(@AuthenticationPrincipal UserDetails me, @PathVariable String id) { return rooms.summary(me.getUsername(), id); }
+
+    /** Asks for a call when the room's appointment comes, or stops asking. */
+    @PostMapping("/{id}/remind")
+    public Map<String, Boolean> remind(@AuthenticationPrincipal UserDetails me, @PathVariable String id) {
+        return Map.of("reminded", rooms.remind(user(me), id));
+    }
+
+    @PostMapping("/{id}/guess")
+    public void guess(@AuthenticationPrincipal UserDetails me, @PathVariable String id, @RequestBody Guess guess) {
+        rooms.guess(me.getUsername(), id, guess);
+    }
+
+    @PostMapping("/{id}/party")
+    public void openParty(@AuthenticationPrincipal UserDetails me, @PathVariable String id) { rooms.party(user(me), id, true); }
+
+    @DeleteMapping("/{id}/party")
+    public void closeParty(@AuthenticationPrincipal UserDetails me, @PathVariable String id) { rooms.party(user(me), id, false); }
 
     /** Does not touch the database: the connection stays open for hours. */
     @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

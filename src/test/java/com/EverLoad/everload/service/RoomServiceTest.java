@@ -19,10 +19,15 @@ class RoomServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final PersonalChatStickerRepository stickers = mock(PersonalChatStickerRepository.class);
     private final ChatService chat = mock(ChatService.class);
+    private final RoomRadio radio = mock(RoomRadio.class);
+    private final NotificationService notifications = mock(NotificationService.class);
+    private final NasPathRepository nasPaths = mock(NasPathRepository.class);
+    private final TrackMetadataCacheRepository library = mock(TrackMetadataCacheRepository.class);
+    private final YtMusicService ytMusic = mock(YtMusicService.class);
     private final RoomService service = service();
     private final User ana = user(1L, "ana"), bea = user(2L, "bea");
 
-    private RoomService service() { return new RoomService(repository, users, stickers, chat, new ObjectMapper()); }
+    private RoomService service() { return new RoomService(repository, users, stickers, chat, new ObjectMapper(), radio, notifications, nasPaths, library, ytMusic); }
     @AfterEach void stop() { service.stop(); }
 
     private User user(Long id, String name) {
@@ -113,6 +118,53 @@ class RoomServiceTest {
         for (Post bad : List.of(new Post("TEXT", " "), new Post("TEXT", "x".repeat(501)), new Post("STICKER", "custom-2"), new Post("HTML", "x"), new Post(null, "x")))
             assertThrows(ResponseStatusException.class, () -> service.say(ana, id, bad));
         assertThrows(ResponseStatusException.class, () -> service.react(ana, id, new Post("TEXT", "x".repeat(17))));
+    }
+
+    @Test void onlyTheCreatorOpensThePartyAndClosingItLocksThePhonesOut() {
+        String id = service.create(ana, new Settings("Fiesta", "🎉", null, null)).id();
+        service.join(ana, id); service.join(bea, id);
+        assertThrows(ResponseStatusException.class, () -> service.party(bea, id, true));
+        service.party(ana, id, true);
+        String code = service.join(ana, id).party();
+        assertTrue(code.length() >= 20);
+        assertThrows(ResponseStatusException.class, () -> service.enterParty("guess", "Marta"));
+        String token = service.enterParty(code, "Marta").token();
+        NasPath music = new NasPath(); music.setId(7L);
+        when(nasPaths.findAll()).thenReturn(List.of(music));
+        when(library.findLibraryPage(eq(7L), eq("queen"), any())).thenReturn(new org.springframework.data.domain.SliceImpl<>(List.of(
+                TrackMetadataCache.builder().nasPathId(7L).relativePath("privado/one.mp3").title("One").artist("Queen").duration(100).build())));
+        List<GuestSong> found = service.partySearch(code, token, " Queen ", false);
+        assertEquals("One", found.get(0).title());
+        assertFalse(new ObjectMapper().valueToTree(found).toString().contains("privado"));
+        assertEquals("One", service.partyAdd(code, token, found.get(0).id()).current().title());
+        service.party(ana, id, false);
+        assertThrows(ResponseStatusException.class, () -> service.partyView(code, token));
+    }
+
+    @Test void leavingReturnsTheSummaryOnce() {
+        String id = service.create(ana, new Settings("S", null, null, null)).id();
+        service.join(ana, id); service.add("ana", id, nas("a.mp3"));
+        service.skip("ana", id, new Skip(service.join(ana, id).current().id(), false));
+        assertEquals(1, service.leave("ana", id).songs().size());
+        assertNull(service.leave("ana", id));
+        assertThrows(ResponseStatusException.class, () -> service.summary("ana", id));
+    }
+
+    @Test void callsPeopleBeforeTheAppointmentAndNeverGoesSilentWithRadio() {
+        long soon = System.currentTimeMillis() + 5 * 60_000;
+        String id = service.create(ana, new Settings("Viernes", "🌙", false, true, null, null, true, soon, false)).id();
+        verify(repository).save(any()); // It has to survive a restart although it is temporary.
+        assertTrue(service.remind(bea, id));
+        when(radio.pick(any(), any())).thenReturn(Optional.of(nas("elegida.mp3")));
+        service.join(ana, id);
+        service.tick(); service.tick();
+        verify(notifications, timeout(2000).times(1)).createNotification(eq(bea), eq("ROOM"), contains("Viernes"), anyString(), eq("/modern/rooms?room=" + id));
+        verify(radio, timeout(2000).times(1)).pick(eq(List.of("ana")), any());
+        long limit = System.currentTimeMillis() + 2000;
+        while (service.join(ana, id).current() == null && System.currentTimeMillis() < limit) Thread.onSpinWait();
+        assertEquals("", service.join(ana, id).current().addedBy());
+        service.change(ana, id, new Settings(null, null, null, null, null, null, null, 0L, null));
+        verify(repository).deleteById(id);
     }
 
     @Test void limitsRoomsPerPerson() {
