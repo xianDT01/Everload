@@ -48,6 +48,7 @@ El proyecto comenzó como un descargador de vídeo y ha crecido hasta convertirs
 | **Salas** | Escuchar juntos la misma canción al mismo segundo: cola compartida con votos, chat, reacciones, juegos, citas y fiesta con QR para quien no tiene cuenta. |
 | **Descubrir** | Lo más escuchado por la comunidad del servidor y novedades por país. |
 | **Playlists** | Creación, importación desde YouTube o Spotify, duplicación, orden aleatorio inteligente, enlaces compartidos y colaboración entre usuarios. |
+| **Tu año y recomendaciones** | Resumen anual de escucha y playlists que se hacen solas: lo que más suena, favoritas olvidadas, sin estrenar o mezclas por artista. |
 | **YouTube Music** | Búsqueda, novedades, charts, álbumes, artistas, mixes, radio automática y streaming bajo demanda. |
 | **Biblioteca NAS** | Exploración, subida, streaming con rangos HTTP, ZIP, copiar, mover, renombrar, borrar y edición de metadatos ID3. |
 | **Descargas** | Vídeo y audio desde YouTube, X/Twitter, Facebook, Instagram y TikTok al dispositivo; incorporación de música al NAS desde Modern. |
@@ -70,6 +71,7 @@ Modern (`/modern`) es la interfaz musical principal: biblioteca, artistas, álbu
 - Indexación en segundo plano, caché del catálogo y carga progresiva del inicio para reducir las esperas al consultar bibliotecas grandes.
 - Reproducción con cola que se reordena arrastrando, favoritos, repetición (también de un trozo A‑B), mezcla aleatoria, crossfade, temporizador para dormir y letras cuando estén disponibles.
 - Ecualizador con efectos, minirreproductor flotante y temas propios que se pueden exportar e importar. Más detalles en [personalización](docs/modern-personalizacion.md).
+- Búsqueda rápida con `Ctrl + K`: canciones, páginas, playlists, salas y acciones desde el teclado.
 - Menú lateral que se encoge y biblioteca en lista, compacta o en carátulas.
 - Panel lateral «Now Playing» con carátula, progreso, volumen y visualizador, que se muestra u oculta desde la barra del reproductor.
 - Para administradores y usuarios NAS, identificación de canciones por huella de audio desde la biblioteca y cambio de la portada de carpeta desde el álbum.
@@ -90,6 +92,8 @@ Reglas y seguridad en [docs/salas.md](docs/salas.md).
 
 ### Playlists y descargas al servidor
 
+- Pestaña **Para ti** con listas automáticas según lo que se escucha, que se pueden guardar.
+- Resumen del año con minutos, canciones, artistas y horas de escucha, desde Actividad.
 - Importación de playlists accesibles de YouTube y Spotify; las pistas de Spotify se resuelven mediante YouTube, no como audio descargado desde Spotify.
 - Duplicación, reproducción con orden aleatorio inteligente, playlists públicas y compartidas, y gestión de colaboradores.
 - Enlaces a playlists dentro de EverLoad: compartir el enlace no elimina los requisitos de sesión ni los permisos de acceso.
@@ -99,6 +103,8 @@ Reglas y seguridad en [docs/salas.md](docs/salas.md).
 El descargador independiente está orientado a guardar archivos en el **dispositivo**. La incorporación de música a la biblioteca del **servidor/NAS** se realiza desde el reproductor Modern.
 
 ### Organización y propiedades
+
+**Limpiar la biblioteca** encuentra canciones repetidas, sin datos o sin portada. Se elige la copia que se queda y las demás van a la papelera; playlists, favoritos e historial pasan a la elegida. Está disponible para administradores y usuarios NAS. Más en [docs/biblioteca.md](docs/biblioteca.md).
 
 El explorador NAS permite trabajar con archivos y carpetas. En el modo Windows, Music Manager y las propiedades de las pistas reúnen la gestión musical: edición de título, artista, álbum y año, búsqueda de metadatos y subida de una carátula desde el equipo, según los permisos del usuario.
 
@@ -118,7 +124,7 @@ La disponibilidad de las emisoras depende de sus proveedores. EverLoad no evita 
 
 ## Escritorio y administración
 
-El modo Windows recrea una experiencia de escritorio inspirada en XP: menú Inicio con usuario y avatar, iconos organizados, ventanas con foco y tamaño ajustables, Winamp, explorador NAS, papelera y utilidades ([detalles](docs/windows-escritorio.md)). La bandeja incluye volumen y calendario; la información de red es una recreación visual, no un administrador de la conexión del equipo.
+El modo Windows recrea una experiencia de escritorio inspirada en XP: menú Inicio con usuario y avatar, iconos organizados, ventanas con foco y tamaño ajustables, Winamp, explorador NAS, salas, papelera y utilidades ([detalles](docs/windows-escritorio.md)). La bandeja incluye volumen y calendario; la información de red es una recreación visual, no un administrador de la conexión del equipo.
 
 Las ventanas se activan al pulsarlas y Winamp puede desplazarse dejando accesible su barra de título. Los permisos del explorador se comprueban también en el backend: `BASIC_USER` puede explorar, escuchar y descargar a su dispositivo, pero no subir ni modificar archivos del NAS; `NAS_USER` y `ADMIN` pueden gestionarlos. Solo `ADMIN` configura las rutas NAS.
 

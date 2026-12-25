@@ -9,6 +9,7 @@ El estado de cada ventana sigue en `now-playing-panel.component.ts`; lo nuevo vi
 | Paint | `xp-paint.component.*`, `xp-paint-tools.ts` | al abrirlo |
 | Snake | `xp-snake.component.*`, `snake-game.ts` (reglas) | al abrirlo |
 | Papelera | `xp-recycle-bin.component.*`, `xp-recycle-notes.ts`, `NasTrashService.java` | al abrirla |
+| Salas | `xp-rooms.component.ts` (la página de Modern con los colores del escritorio) | al abrirla |
 | Skins de Winamp | `winamp-skin*.ts`, `winamp-skins.component.ts` | al usarlas |
 
 `lazy-mount.component.ts` descarga un componente la primera vez que hace falta y le pasa entradas y salidas.
@@ -60,6 +61,10 @@ El explorador del NAS y el Bloc de notas envían a la papelera; el explorador cl
   se restaura con un número.
 - **Notas:** quedan en este navegador, en `everload.windows.papelera.<usuario>`.
 - Nada se vacía solo: lo borrado sigue ocupando disco, y entra en las copias de seguridad, hasta vaciarla.
+
+## Salas
+
+Es la misma página que en Modern ([salas](salas.md)). Cerrar la ventana no saca de la sala: la música sigue.
 
 ## Teclado
 

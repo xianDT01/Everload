@@ -33,6 +33,11 @@ Botón **AB** de la barra: primera pulsación, inicio; segunda, final; tercera, 
 
 Botón en la cabecera del panel «Now Playing». Es una ventana siempre visible (Document Picture-in-Picture), por lo que solo aparece en Chrome, Edge u Opera de escritorio, y con HTTPS o `localhost`.
 
+## Búsqueda rápida
+
+`Ctrl + K` (`quick-find.component`) abre páginas, acciones, temas, salas y playlists, y busca canciones en la biblioteca y en YouTube Music.
+`Intro` abre o reproduce; `Mayús + Intro` añade a la cola. Dentro de una sala, las canciones van a la suya.
+
 ## Vistas de la biblioteca
 
 Lista, compacta y carátulas, con tamaño ajustable en esta última. Se recuerda en este navegador (`modern_library_view`).
