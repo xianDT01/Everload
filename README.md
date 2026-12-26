@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/everload-home.png" alt="Pantalla principal de EverLoad" width="900">
+  <img src="docs/assets/everload-modern-player.png" alt="Reproductor Modern con música sonando y la cola a la derecha" width="900">
 </p>
 
 ## Qué es EverLoad
@@ -55,16 +55,101 @@ El proyecto comenzó como un descargador de vídeo y ha crecido hasta convertirs
 | **Radio online** | Emisoras nacionales e internacionales, búsqueda global, filtros, URL directa, soporte HLS y alternativas ante enlaces caídos. |
 | **Cabina DJ** | Dos decks, mezclador, pitch, crossfader, EQ, filtros, hot cues, VU meters y carga desde NAS o YouTube. |
 | **Herramientas de audio** | Conversión, compresión, recorte e inspección de MP3, M4A, WAV, OGG, AAC, FLAC, OPUS y WMA. |
-| **Modo Windows** | Escritorio inspirado en Windows XP con explorador NAS, Winamp, Music Manager, ventanas redimensionables, papelera, Paint, BPM Studio (mezclas a dos platos), utilidades, juegos y Messenger. |
+| **Modo Windows** | Escritorio inspirado en Windows XP con explorador NAS, cinco reproductores, Music Manager, BPM Studio (mezclas a dos platos), Messenger, salas, papelera, Paint, utilidades y juegos. |
 | **Chat y presencia** | Conversaciones privadas, grupos, canales de anuncios, presencia de usuarios, avisos de mensajes, contenido de YouTube compartido, zumbidos y packs de stickers propios, también con sonido. |
 | **Usuarios y administración** | JWT, roles, aprobación y reactivación de cuentas, perfiles, avatares, métricas de recursos, historial de descargas por usuario, auditoría, backups y mantenimiento. |
 | **Experiencia instalada** | PWA, distribución de la APK Android, traducciones ES/EN/GL, avisos offline, notificaciones y controles multimedia del sistema. |
+
+## Galería
+
+La música, las portadas y las personas de las capturas son inventadas, salvo en radio, YouTube Music y el descargador.
+
+### Salas
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/everload-rooms.webp" alt="Sala con cinco personas, cola votada, chat y reacciones"></td>
+    <td width="50%"><img src="docs/assets/everload-rooms-list.webp" alt="Lista de salas con la gente que hay en cada una"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Una canción, una cola y un chat para todos</strong></td>
+    <td align="center"><strong>Quién está dentro y qué suena en cada sala</strong></td>
+  </tr>
+</table>
+
+### Modern y YouTube Music
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/everload-modern-albums.webp" alt="Álbumes de la biblioteca en Modern"></td>
+    <td width="50%"><img src="docs/assets/everload-youtube-music.png" alt="Búsqueda en YouTube Music"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Biblioteca personal por álbumes</strong></td>
+    <td align="center"><strong>YouTube Music dentro del reproductor</strong></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/everload-recap.webp" alt="Resumen anual con minutos, artista y álbum del año"></td>
+    <td width="50%"><img src="docs/assets/everload-radio.png" alt="Radio online reproduciendo una emisora"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Tu año en música</strong></td>
+    <td align="center"><strong>Radio nacional, mundial y por URL directa</strong></td>
+  </tr>
+</table>
+
+### Modo Windows
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/everload-windows.webp" alt="Escritorio con NAS Explorer y Media Player reproduciendo"></td>
+    <td width="50%"><img src="docs/assets/everload-windows-mac.webp" alt="Reproductor con aspecto de Mac dentro del escritorio"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>NAS Explorer y Media Player</strong></td>
+    <td align="center"><strong>El mismo reproductor con aspecto de Mac</strong></td>
+  </tr>
+</table>
+
+### Mezclas
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/everload-dj.webp" alt="Cabina DJ con dos canciones sonando"></td>
+    <td width="50%"><img src="docs/assets/everload-bpm-studio.webp" alt="BPM Studio con dos platos, listas y mezclador"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Cabina DJ</strong></td>
+    <td align="center"><strong>BPM Studio, en el modo Windows</strong></td>
+  </tr>
+</table>
+
+### Descargas y herramientas
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/everload-youtube-downloader.png" alt="Descargador de YouTube con varias descargas en cola"></td>
+    <td width="50%"><img src="docs/assets/everload-audio-tools.png" alt="Recorte de una canción"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Vídeo y audio al dispositivo, con cola</strong></td>
+    <td align="center"><strong>Convertir, comprimir y recortar audio</strong></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/everload-home.png" alt="Pantalla principal de EverLoad" width="760"><br>
+  <strong>Pantalla principal</strong>
+</p>
 
 ## Música y biblioteca
 
 ### Modern
 
-Modern (`/modern`) es la interfaz musical principal: biblioteca, artistas, álbumes, playlists, favoritos, salas y actividad. El **modo Windows** es la experiencia de escritorio, y **Winamp** uno de los estilos de su reproductor.
+Modern (`/modern`) es la interfaz musical principal: biblioteca, artistas, álbumes, playlists, favoritos, salas y actividad. El **modo Windows** es la experiencia de escritorio, con un reproductor que cambia de aspecto.
 
 - Inicio personalizable y recomendaciones basadas en la actividad del usuario. Las cuentas nuevas pueden descubrir lo más escuchado por la comunidad mientras construyen sus propios gustos.
 - Biblioteca completa paginada, con búsqueda y ordenación por título, artista o fecha, sin limitar la colección a una muestra inicial.
@@ -124,9 +209,20 @@ La disponibilidad de las emisoras depende de sus proveedores. EverLoad no evita 
 
 ## Escritorio y administración
 
-El modo Windows recrea una experiencia de escritorio inspirada en XP: menú Inicio con usuario y avatar, iconos organizados, ventanas con foco y tamaño ajustables, Winamp, explorador NAS, salas, papelera y utilidades ([detalles](docs/windows-escritorio.md)). La bandeja incluye volumen y calendario; la información de red es una recreación visual, no un administrador de la conexión del equipo.
+### Modo Windows
 
-Las ventanas se activan al pulsarlas y Winamp puede desplazarse dejando accesible su barra de título. **Inicio → Skins de Winamp** abre un catálogo con más de 100.000 skins clásicas, con buscador ([detalles](docs/windows-winamp.md)). Los permisos del explorador se comprueban también en el backend: `BASIC_USER` puede explorar, escuchar y descargar a su dispositivo, pero no subir ni modificar archivos del NAS; `NAS_USER` y `ADMIN` pueden gestionarlos. Solo `ADMIN` configura las rutas NAS.
+Un escritorio inspirado en XP: menú Inicio con usuario y avatar, iconos que se colocan, ventanas que se acoplan a los lados y una sesión que se recupera al volver ([detalles](docs/windows-escritorio.md)). La bandeja incluye volumen y calendario; la información de red es una recreación visual, no un administrador de la conexión del equipo.
+
+- **Reproductores**: Media Player, macOS Music, foobar2000 y dos versiones de Winamp. Se cambia en **Media Player → Selector de aspectos** y todos comparten la misma biblioteca, cola y playlists.
+- **Skins de Winamp**: **Inicio → Skins de Winamp** abre un catálogo con más de 100.000 skins clásicas, con buscador ([detalles](docs/windows-winamp.md)).
+- **NAS Explorer**: vistas en miniatura, mosaicos, lista y detalles, árbol de carpetas, búsqueda, atajos de teclado y arrastrar para mover, copiar o subir.
+- **Music Manager**: gestión de la música y sus etiquetas, para quien puede gestionar el NAS.
+- **BPM Studio**: dos platos con onda, tempo y bucles, listas, efectos, mezclador y mezcla automática.
+- **Programas y juegos**: Messenger, salas, YouTube, Internet Explorer, Bloc de notas, Paint, calculadora, ecualizador, papelera, Snake y Buscaminas.
+
+Los permisos del explorador se comprueban también en el backend: `BASIC_USER` puede explorar, escuchar y descargar a su dispositivo, pero no subir ni modificar archivos del NAS; `NAS_USER` y `ADMIN` pueden gestionarlos. Solo `ADMIN` configura las rutas NAS.
+
+### Administración
 
 El panel de administración incorpora:
 
@@ -143,40 +239,6 @@ El panel de administración incorpora:
 La web puede instalarse como PWA en navegadores compatibles. EverLoad también dispone de un cliente Android complementario, cuyo código se mantiene por separado; este repositorio incluye los servicios y la página para distribuir su APK.
 
 La instalación como PWA no implica descargar automáticamente la biblioteca NAS para escucharla sin conexión. La reproducción desde el servidor necesita acceso a él. El aspecto y los controles de las notificaciones multimedia dependen del navegador y del sistema operativo; la web no puede imponer sus colores o diseño nativo.
-
-## Galería
-
-### Modern y YouTube Music
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/everload-modern-player.png" alt="Inicio del reproductor Modern"></td>
-    <td width="50%"><img src="docs/assets/everload-youtube-music.png" alt="Exploración de YouTube Music"></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Biblioteca personal y reproductor moderno</strong></td>
-    <td align="center"><strong>Descubrimiento y streaming musical</strong></td>
-  </tr>
-</table>
-
-### Descargas y radio
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/everload-youtube-downloader.png" alt="Descargador de YouTube"></td>
-    <td width="50%"><img src="docs/assets/everload-radio.png" alt="Radio online de EverLoad"></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Descargas de vídeo y audio al dispositivo</strong></td>
-    <td align="center"><strong>Catálogo nacional, búsqueda mundial y URL directa</strong></td>
-  </tr>
-</table>
-
-### Herramientas de audio
-
-<p align="center">
-  <img src="docs/assets/everload-audio-tools.png" alt="Conversión y recorte de audio" width="760">
-</p>
 
 ## Automatización con Telegram
 
@@ -205,7 +267,7 @@ flowchart LR
 | Capa | Tecnología |
 | --- | --- |
 | Frontend | Angular 17.3, Angular Material/CDK, RxJS, ngx-translate, HLS.js, Web Audio API |
-| Backend | Java 17, Spring Boot 3.5, Spring Security, Spring Data JPA, WebSocket |
+| Backend | Java 17 (la imagen Docker usa Java 21), Spring Boot 3.5, Spring Security, Spring Data JPA, WebSocket |
 | Multimedia | yt-dlp, FFmpeg, Chromaprint, jaudiotagger y RustyPipe BotGuard |
 | Persistencia | H2 en volumen persistente, biblioteca NAS y backups en el host |
 | Operación | Docker Compose, Caddy, HTTPS automático y health checks |
@@ -260,22 +322,15 @@ La aplicación estará disponible en `https://localhost`. Caddy utilizará un ce
 
 ### Primera puesta en marcha
 
-Una instancia nueva abre un asistente con idioma, alta del administrador protegida
-por un codigo de un solo uso y configuracion opcional de biblioteca e integraciones.
-No hay credenciales predeterminadas y se puede entrar al Home sin NAS ni claves externas.
+Una instancia nueva abre un asistente con idioma, alta del administrador protegida por un código de un solo uso y configuración opcional de biblioteca e integraciones. No hay credenciales predeterminadas y se puede entrar sin NAS ni claves externas.
 
 ```bash
 docker compose exec everload cat /app/data/setup-code
 ```
 
-El codigo solo se obtiene desde el servidor y queda invalidado al crear la cuenta.
-Las instalaciones existentes no vuelven a abrir el alta inicial. Para arrancar una
-instancia portable sin carpetas del host, consulta [la guia del asistente](docs/first-run.md)
-y `compose.first-run.yml`. No uses otro proyecto Compose para actualizar una instalacion existente.
+El código solo se obtiene desde el servidor y queda invalidado al crear la cuenta. Las instalaciones existentes no vuelven a abrir el alta inicial. Para arrancar una instancia portable sin carpetas del host, consulta [la guía del asistente](docs/first-run.md) y `compose.first-run.yml`. No uses otro proyecto Compose para actualizar una instalación existente.
 
-Para la beta distribuida como imagen, consulta [Docker beta](docs/docker-beta.md).
-`compose.beta.yml` usa una imagen versionada de Docker Hub y volumenes independientes;
-la publicacion queda condicionada a pruebas y comprobaciones de seguridad.
+Para la beta distribuida como imagen, consulta [Docker beta](docs/docker-beta.md). `compose.beta.yml` usa una imagen versionada de Docker Hub y volúmenes independientes; la publicación queda condicionada a pruebas y comprobaciones de seguridad.
 
 ### Producción
 
@@ -300,6 +355,8 @@ Caddy solicitará y renovará automáticamente el certificado TLS cuando los pue
 | `APP_CONFIG_PATH` | Configuración persistente de integraciones y APIs. |
 | `APP_BACKUP_PATH` | Directorio persistente de backups. |
 | `APP_MAINTENANCE_FLAG` | Archivo que controla el modo mantenimiento. |
+| `APP_ANDROID_RELEASE_PATH` | Carpeta persistente con la APK publicada. |
+| `MUSIC_HLS_CACHE_DIR` | Caché del audio preparado para HLS. |
 
 Consulta [`.env.example`](.env.example) y [`docker-compose.yml`](docker-compose.yml) para ver la configuración completa.
 
@@ -347,17 +404,20 @@ npm test -- --watch=false --browsers=ChromeHeadless
 
 | Recurso | Base path |
 | --- | --- |
+| Primera puesta en marcha | `/api/setup` |
 | Autenticación | `/api/auth` |
 | Descargas | `/api/downloadVideo`, `/api/downloadMusic` y proveedores específicos |
 | YouTube y YouTube Music | `/api/youtube`, `/api/ytmusic` |
 | Spotify | `/api/spotify` |
 | NAS y streaming | `/api/nas`, `/api/music` |
 | Biblioteca personal | `/api/library` |
+| Limpieza de la biblioteca | `/api/library/care/{pathId}` |
 | Playlists | `/api/playlists` |
 | Salas y fiestas | `/api/rooms`, `/api/party` |
 | Audio | `/api/audio` |
 | Chat y presencia | `/api/chat`, `/api/presence` |
 | Notificaciones | `/api/notifications` |
+| Récords de Snake | `/api/snake` |
 | Distribución Android | `/api/app-release/android` |
 | Administración | `/api/admin/*` |
 
@@ -368,12 +428,24 @@ Everload/
 ├── everload-front/                 Angular SPA
 ├── src/main/java/com/EverLoad/     Backend Spring Boot
 ├── src/main/resources/             Configuración y frontend compilado
+├── docs/                           Documentación técnica
 ├── docs/assets/                    Capturas y recursos del README
 ├── Dockerfile                      Build multi-stage de producción
 ├── docker-compose.yml              Aplicación y proxy HTTPS
 ├── Caddyfile                       Reverse proxy y TLS
 └── pom.xml                         Build Maven
 ```
+
+## Documentación
+
+| Tema | Documentos |
+| --- | --- |
+| Instalación | [Primera puesta en marcha](docs/first-run.md), [Docker beta](docs/docker-beta.md) |
+| Operación | [Mantenimiento y actualizaciones](docs/maintenance-updates.md), [Memoria](docs/memory-tuning.md), [Seguridad de la beta](docs/security-beta.md) |
+| Modern | [Personalización](docs/modern-personalizacion.md), [Descubrir](docs/modern-discover.md), [Resumen anual, listas automáticas y limpieza](docs/biblioteca.md) |
+| Escuchar y hablar | [Salas](docs/salas.md), [Chat y reproductor flotante](docs/chat-design.md) |
+| Modo Windows | [Escritorio](docs/windows-escritorio.md), [Winamp](docs/windows-winamp.md), [Panel de control](docs/xp-control-panel.md) |
+| Cabina DJ | [Consola](docs/dj-console.md) |
 
 ## Idiomas
 
