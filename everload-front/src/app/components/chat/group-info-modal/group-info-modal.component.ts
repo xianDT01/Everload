@@ -36,9 +36,9 @@ export class GroupInfoModalComponent implements OnInit, OnChanges {
   addMemberLoading = false;
 
   constructor(
-    private chatService: ChatService,
-    private authService: AuthService,
-    private notificationService: NotificationService
+    private readonly chatService: ChatService,
+    private readonly authService: AuthService,
+    private readonly notificationService: NotificationService
   ) {}
 
   ngOnInit(): void {

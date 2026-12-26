@@ -30,9 +30,9 @@ export class ModernAlbumsComponent implements OnInit, OnDestroy {
   pathId: number | null = null;
   private sub!: Subscription;
 
-  constructor(public music: MusicService, private state: ModernStateService,
-    private nas: NasService, private auth: AuthService,
-    private notify: NotificationService, private translate: TranslateService) {}
+  constructor(public music: MusicService, private readonly state: ModernStateService,
+    private readonly nas: NasService, private readonly auth: AuthService,
+    private readonly notify: NotificationService, private readonly translate: TranslateService) {}
 
   ngOnInit() {
     this.sub = this.state.pathId$.subscribe(pid => {
@@ -174,7 +174,7 @@ export class ModernAlbumsComponent implements OnInit, OnDestroy {
 
   fmt(seconds: number | undefined): string {
     const s = Number(seconds || 0);
-    if (!s || !isFinite(s)) return '';
+    if (!s || !Number.isFinite(s)) return '';
     return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
   }
 

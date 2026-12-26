@@ -14,8 +14,8 @@ export class AndroidAppComponent implements OnInit {
   error = '';
 
   constructor(
-    private androidReleaseService: AndroidReleaseService,
-    private translate: TranslateService
+    private readonly androidReleaseService: AndroidReleaseService,
+    private readonly translate: TranslateService
   ) {}
 
   ngOnInit(): void {

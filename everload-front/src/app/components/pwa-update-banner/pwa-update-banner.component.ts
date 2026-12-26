@@ -11,7 +11,7 @@ export class PwaUpdateBannerComponent implements OnInit, OnDestroy {
   prompt: AppUpdatePrompt | null = null;
   private sub?: Subscription;
 
-  constructor(private pwaUpdate: PwaUpdateService) {}
+  constructor(private readonly pwaUpdate: PwaUpdateService) {}
 
   ngOnInit(): void {
     this.sub = this.pwaUpdate.updatePrompt$.subscribe(prompt => {

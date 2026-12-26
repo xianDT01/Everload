@@ -53,7 +53,7 @@ export class StickerLibraryComponent implements OnInit, OnChanges, OnDestroy {
   private generation = 0;
   private destroyed = false;
 
-  constructor(private library: PersonalStickersService) {}
+  constructor(private readonly library: PersonalStickersService) {}
 
   ngOnInit(): void { void this.load(); }
   ngOnDestroy(): void { this.destroyed = true; this.generation++; stickerPlayer.stop(); }

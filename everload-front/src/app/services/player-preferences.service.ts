@@ -19,7 +19,7 @@ export class PlayerPreferencesService implements OnDestroy {
   private readonly authSub: Subscription;
   private revision = 0;
 
-  constructor(private http: HttpClient, private apiBase: ApiBaseService, private auth: AuthService) {
+  constructor(private readonly http: HttpClient, private readonly apiBase: ApiBaseService, private readonly auth: AuthService) {
     this.authSub = this.auth.currentUser$.pipe(
       map(user => user?.username || null),
       distinctUntilChanged(),

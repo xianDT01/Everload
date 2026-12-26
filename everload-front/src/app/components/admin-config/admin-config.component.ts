@@ -206,12 +206,12 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
   androidMsg = '';
 
   constructor(
-    private http: HttpClient,
-    private translate: TranslateService,
-    private nasService: NasService,
-    private apiBase: ApiBaseService,
-    private authService: AuthService,
-    private androidReleaseService: AndroidReleaseService
+    private readonly http: HttpClient,
+    private readonly translate: TranslateService,
+    private readonly nasService: NasService,
+    private readonly apiBase: ApiBaseService,
+    private readonly authService: AuthService,
+    private readonly androidReleaseService: AndroidReleaseService
   ) {
     translate.setDefaultLang('gl');
     const savedLang = localStorage.getItem('language');

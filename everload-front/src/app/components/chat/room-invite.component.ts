@@ -25,7 +25,7 @@ export class RoomInviteComponent {
   @Input() stay = false;
   busy = false;
 
-  constructor(public rooms: RoomsService, private router: Router) {}
+  constructor(public rooms: RoomsService, private readonly router: Router) {}
 
   async enter(): Promise<void> {
     this.busy = true;

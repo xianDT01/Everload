@@ -45,15 +45,15 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
   shuffle = false;
   isLiked = false;
 
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
 
   constructor(
     public musicService: MusicService,
-    private router: Router,
-    private host: ElementRef<HTMLElement>,
-    private zone: NgZone,
-    private changeDetector: ChangeDetectorRef,
-    private notifications: NotificationService
+    private readonly router: Router,
+    private readonly host: ElementRef<HTMLElement>,
+    private readonly zone: NgZone,
+    private readonly changeDetector: ChangeDetectorRef,
+    private readonly notifications: NotificationService
   ) {}
 
   ngOnInit(): void {

@@ -17,7 +17,7 @@ export class YtShelfComponent implements AfterViewInit, OnDestroy {
   expanded = false;
   private observer?: ResizeObserver;
 
-  constructor(private zone: NgZone) {}
+  constructor(private readonly zone: NgZone) {}
 
   ngAfterViewInit(): void {
     if (typeof ResizeObserver === 'undefined' || !this.grid) return;

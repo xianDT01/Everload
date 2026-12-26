@@ -22,7 +22,7 @@ export class AndroidReleaseService {
     return `${this.apiBase.backendUrl || ''}/api/app-release/android`;
   }
 
-  constructor(private http: HttpClient, private apiBase: ApiBaseService) {}
+  constructor(private readonly http: HttpClient, private readonly apiBase: ApiBaseService) {}
 
   getRelease(): Observable<AndroidRelease> {
     return this.http.get<AndroidRelease>(this.baseUrl);

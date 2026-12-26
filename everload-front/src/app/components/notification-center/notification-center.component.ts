@@ -12,9 +12,9 @@ export class NotificationCenterComponent implements OnInit, OnDestroy {
   isOpen = false;
   private pollInterval: any;
   private lastUnreadCount = 0;
-  private toastedIds = new Set<number>();
+  private readonly toastedIds = new Set<number>();
 
-  constructor(private notificationService: NotificationService) {}
+  constructor(private readonly notificationService: NotificationService) {}
 
   ngOnInit(): void {
     this.loadUnreadCount();

@@ -331,14 +331,14 @@ export class RadioComponent implements OnInit, OnDestroy {
 
   private sub?: Subscription;
   private playbackSub?: Subscription;
-  private brokenLogos = new Set<string>();
+  private readonly brokenLogos = new Set<string>();
 
   constructor(
-    private http: HttpClient,
-    private router: Router,
-    private musicService: MusicService,
-    private translate: TranslateService,
-    private radioPlayback: RadioPlaybackService
+    private readonly http: HttpClient,
+    private readonly router: Router,
+    private readonly musicService: MusicService,
+    private readonly translate: TranslateService,
+    private readonly radioPlayback: RadioPlaybackService
   ) {}
 
   ngOnInit(): void {

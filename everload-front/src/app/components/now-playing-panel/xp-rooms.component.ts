@@ -17,6 +17,6 @@ import { ModernRoomsComponent } from '../modern-layout/pages/rooms/modern-rooms.
   `]
 })
 export class XpRoomsComponent implements OnInit {
-  constructor(private rooms: RoomsService) {}
+  constructor(private readonly rooms: RoomsService) {}
   ngOnInit(): void { this.rooms.resume(); }
 }

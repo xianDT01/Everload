@@ -11,7 +11,7 @@ export class ModernSleepTimerComponent {
   readonly options = [5, 10, 15, 30, 45, 60];
   open = false;
 
-  constructor(public timer: SleepTimerService, private host: ElementRef<HTMLElement>) {}
+  constructor(public timer: SleepTimerService, private readonly host: ElementRef<HTMLElement>) {}
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {

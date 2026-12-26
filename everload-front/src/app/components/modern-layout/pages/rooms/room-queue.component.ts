@@ -25,7 +25,7 @@ export class RoomQueueComponent implements OnInit, OnDestroy {
   readonly search$ = new Subject<string>();
   private sub?: Subscription;
 
-  constructor(public rooms: RoomsService, private music: MusicService, private state: ModernStateService) {}
+  constructor(public rooms: RoomsService, private readonly music: MusicService, private readonly state: ModernStateService) {}
 
   ngOnInit(): void {
     this.sub = this.search$.pipe(

@@ -63,7 +63,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   private imageRetryTimer?: ReturnType<typeof setTimeout>;
   private pendingArtistName = '';
 
-  constructor(public music: MusicService, private state: ModernStateService, private auth: AuthService) {}
+  constructor(public music: MusicService, private readonly state: ModernStateService, private readonly auth: AuthService) {}
 
   get canManageNas(): boolean {
     return this.auth.canManageNas();

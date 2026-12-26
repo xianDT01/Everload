@@ -36,10 +36,10 @@ export class NotificationService {
       : '';
   })();
 
-  private toastsSubject = new BehaviorSubject<ToastNotification[]>([]);
+  private readonly toastsSubject = new BehaviorSubject<ToastNotification[]>([]);
   toasts$ = this.toastsSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
 
   getNotifications(): Observable<NotificationDto[]> {
     return this.http.get<NotificationDto[]>(`${this.BASE}/api/notifications`);

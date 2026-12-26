@@ -42,7 +42,7 @@ export class NasService {
       : '';
   })();
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
 
   // Rutas NAS
   getPaths(): Observable<NasPath[]> {

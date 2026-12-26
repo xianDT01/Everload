@@ -19,11 +19,11 @@ export class LoginComponent implements OnInit {
   showPassword = false;
 
   constructor(
-    private authService: AuthService,
-    private router: Router,
-    private translate: TranslateService,
-    private http: HttpClient,
-    private apiBase: ApiBaseService
+    private readonly authService: AuthService,
+    private readonly router: Router,
+    private readonly translate: TranslateService,
+    private readonly http: HttpClient,
+    private readonly apiBase: ApiBaseService
   ) {
     if (this.authService.isLoggedIn() && !this.authService.isPending()) {
       this.router.navigate(['/']);

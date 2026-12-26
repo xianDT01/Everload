@@ -14,13 +14,13 @@ const HOME_OVERVIEW_LIMIT = 400;
 @Injectable({ providedIn: 'root' })
 export class ModernStateService {
   paths: NasPath[] = [];
-  private _pathId = new BehaviorSubject<number | null>(null);
+  private readonly _pathId = new BehaviorSubject<number | null>(null);
   pathId$ = this._pathId.asObservable();
 
-  private _showQueue = new BehaviorSubject<boolean>(false);
-  private _showNowPlaying = new BehaviorSubject<boolean>(this.readNowPlaying());
-  private _showFullscreen = new BehaviorSubject<boolean>(false);
-  private _selectedArtistName = new BehaviorSubject<string>('');
+  private readonly _showQueue = new BehaviorSubject<boolean>(false);
+  private readonly _showNowPlaying = new BehaviorSubject<boolean>(this.readNowPlaying());
+  private readonly _showFullscreen = new BehaviorSubject<boolean>(false);
+  private readonly _selectedArtistName = new BehaviorSubject<string>('');
   showQueue$ = this._showQueue.asObservable();
   showNowPlaying$ = this._showNowPlaying.asObservable();
   showFullscreen$ = this._showFullscreen.asObservable();
@@ -31,9 +31,9 @@ export class ModernStateService {
   get showFullscreen(): boolean { return this._showFullscreen.value; }
   get selectedArtistName(): string { return this._selectedArtistName.value; }
 
-  private overviewCache = new Map<string, OverviewEntry>();
+  private readonly overviewCache = new Map<string, OverviewEntry>();
 
-  constructor(private nas: NasService, private music: MusicService) {
+  constructor(private readonly nas: NasService, private readonly music: MusicService) {
     this.nas.getPaths().subscribe(paths => {
       this.paths = paths.filter(p => p.readable);
       if (this.paths.length) {

@@ -23,11 +23,11 @@ export class RegisterComponent implements OnInit {
   showConfirmPassword = false;
 
   constructor(
-    private authService: AuthService,
-    private router: Router,
-    private translate: TranslateService,
-    private http: HttpClient,
-    private apiBase: ApiBaseService
+    private readonly authService: AuthService,
+    private readonly router: Router,
+    private readonly translate: TranslateService,
+    private readonly http: HttpClient,
+    private readonly apiBase: ApiBaseService
   ) {}
 
   ngOnInit(): void {

@@ -33,7 +33,7 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
   private centered = false;
   private sub!: Subscription;
 
-  constructor(public music: MusicService, public state: ModernStateService, private zone: NgZone) {}
+  constructor(public music: MusicService, public state: ModernStateService, private readonly zone: NgZone) {}
 
   ngOnInit() {
     // The shuffled order is rebuilt right after the queue is emitted, so read it on the next tick.
@@ -131,7 +131,7 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
   }
 
   fmt(s: number): string {
-    if (!s || !isFinite(s)) return '';
+    if (!s || !Number.isFinite(s)) return '';
     return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
   }
 }

@@ -72,8 +72,8 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
     this.viewportResize.observe(element);
   }
 
-  constructor(public music: MusicService, private state: ModernStateService, private nas: NasService, private auth: AuthService,
-    private notify: NotificationService, private translate: TranslateService) {}
+  constructor(public music: MusicService, private readonly state: ModernStateService, private readonly nas: NasService, private readonly auth: AuthService,
+    private readonly notify: NotificationService, private readonly translate: TranslateService) {}
 
   get canEdit(): boolean { return this.auth.canManageNas(); }
 
@@ -315,7 +315,7 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
   }
 
   fmt(s: number): string {
-    if (!s || !isFinite(s)) return '';
+    if (!s || !Number.isFinite(s)) return '';
     return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
   }
 

@@ -91,7 +91,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   messengerAppearance: MessengerAppearance = { accent: '#245db5', background: '#f4f8ff' };
   private desktopHiddenWindows: DesktopWindowTarget[] = [];
   private messengerAccount: string | null = null;
-  private messengerBuzzTimers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly messengerBuzzTimers = new Set<ReturnType<typeof setTimeout>>();
 
   state: PlayerState | null = null;
   shuffle = false;
@@ -251,7 +251,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   artistReviewItems: ArtistReviewItem[] = [];
   artistReviewLoading = false;
   artistReviewStatus = '';
-  private rejectedArtistImageKeys = new Set<string>();
+  private readonly rejectedArtistImageKeys = new Set<string>();
 
   // ── Playlists ─────────────────────────────────────────────────────────────
   playlists: any[] = [];
@@ -568,7 +568,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     startScale: number;
   } | null = null;
 
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
   private wasOpen = false;
   private readonly wallpaperStorageKey = 'everload.windows.wallpaper';
   private readonly customWallpaperStorageKey = 'everload.windows.customWallpaper';
@@ -584,15 +584,15 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   constructor(
     public musicService: MusicService,
-    private nasService: NasService,
-    private chatService: ChatService,
-    private authService: AuthService,
-    private http: HttpClient,
-    private cdr: ChangeDetectorRef,
-    private apiBase: ApiBaseService,
-    private sanitizer: DomSanitizer,
-    private translate: TranslateService,
-    private host: ElementRef<HTMLElement>
+    private readonly nasService: NasService,
+    private readonly chatService: ChatService,
+    private readonly authService: AuthService,
+    private readonly http: HttpClient,
+    private readonly cdr: ChangeDetectorRef,
+    private readonly apiBase: ApiBaseService,
+    private readonly sanitizer: DomSanitizer,
+    private readonly translate: TranslateService,
+    private readonly host: ElementRef<HTMLElement>
   ) {}
 
   ngOnInit(): void {
@@ -1888,9 +1888,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const re = /\[(\d{2}):(\d{2})\.(\d{1,3})\](.*)/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(lrc)) !== null) {
-      const min = parseInt(m[1], 10);
-      const sec = parseInt(m[2], 10);
-      const ms  = parseInt(m[3].padEnd(3, '0'), 10);
+      const min = Number.parseInt(m[1], 10);
+      const sec = Number.parseInt(m[2], 10);
+      const ms  = Number.parseInt(m[3].padEnd(3, '0'), 10);
       const text = m[4].trim();
       lines.push({ time: min * 60 + sec + ms / 1000, text });
     }
@@ -4104,16 +4104,16 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   calcOperation(op: string): void {
-    const cur = parseFloat(this.calcDisplay);
+    const cur = Number.parseFloat(this.calcDisplay);
     if (this.calcPendingOp && !this.calcNewInput) this.calcEquals();
-    this.calcPendingVal = parseFloat(this.calcDisplay);
+    this.calcPendingVal = Number.parseFloat(this.calcDisplay);
     this.calcPendingOp = op;
     this.calcNewInput = true;
   }
 
   calcEquals(): void {
     if (!this.calcPendingOp) return;
-    const cur = parseFloat(this.calcDisplay);
+    const cur = Number.parseFloat(this.calcDisplay);
     let result = 0;
     switch (this.calcPendingOp) {
       case '+': result = this.calcPendingVal + cur; break;
@@ -4121,7 +4121,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case '*': result = this.calcPendingVal * cur; break;
       case '/': result = cur !== 0 ? this.calcPendingVal / cur : 0; break;
     }
-    this.calcDisplay = parseFloat(result.toPrecision(10)).toString();
+    this.calcDisplay = Number.parseFloat(result.toPrecision(10)).toString();
     this.calcPendingOp = '';
     this.calcNewInput = true;
   }
@@ -4129,9 +4129,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   calcClear(): void { this.calcDisplay = '0'; this.calcPendingOp = ''; this.calcPendingVal = 0; this.calcNewInput = true; }
   calcClearEntry(): void { this.calcDisplay = '0'; this.calcNewInput = true; }
   calcBackspace(): void { if (this.calcNewInput) return; this.calcDisplay = this.calcDisplay.length > 1 ? this.calcDisplay.slice(0, -1) : '0'; }
-  calcPlusMinus(): void { this.calcDisplay = (parseFloat(this.calcDisplay) * -1).toString(); }
-  calcPercent(): void { this.calcDisplay = (parseFloat(this.calcDisplay) / 100).toString(); this.calcNewInput = true; }
-  calcSqrt(): void { this.calcDisplay = Math.sqrt(parseFloat(this.calcDisplay)).toString(); this.calcNewInput = true; }
+  calcPlusMinus(): void { this.calcDisplay = (Number.parseFloat(this.calcDisplay) * -1).toString(); }
+  calcPercent(): void { this.calcDisplay = (Number.parseFloat(this.calcDisplay) / 100).toString(); this.calcNewInput = true; }
+  calcSqrt(): void { this.calcDisplay = Math.sqrt(Number.parseFloat(this.calcDisplay)).toString(); this.calcNewInput = true; }
 
   // ── Notepad ───────────────────────────────────────────────────────────────
   openNotepad(): void {
@@ -4335,7 +4335,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   setEqBand(index: number, value: string | number): void {
-    const dB = parseFloat(value as string);
+    const dB = Number.parseFloat(value as string);
     this.eqBands[index] = dB;
     this.musicService.mainPlayer.setEqBand(index, dB);
   }

@@ -29,7 +29,7 @@ export class ModernNowPlayingExtrasComponent implements OnInit, OnDestroy {
   private pathId = 0;
   private followAfter = 0;
   private readonly lyricsRequest = new Subject<PlayerState | null>();
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
 
   constructor(public music: MusicService, public lyricsSettings: ModernLyricsSettingsService) {}
 

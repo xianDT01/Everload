@@ -12,8 +12,8 @@ export class ModernMiniPlayerService {
   readonly open$ = this.openState.asObservable();
   private window?: Window;
 
-  constructor(private app: ApplicationRef, private injector: EnvironmentInjector, private zone: NgZone,
-    private appearance: ModernAppearanceService) {}
+  constructor(private readonly app: ApplicationRef, private readonly injector: EnvironmentInjector, private readonly zone: NgZone,
+    private readonly appearance: ModernAppearanceService) {}
 
   get supported(): boolean { return 'documentPictureInPicture' in window; }
 

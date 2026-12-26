@@ -36,9 +36,9 @@ export class WinampVisualizerComponent implements AfterViewInit, OnDestroy {
   private frame = 0;
   private lastFrame = 0;
   private destroyed = false;
-  private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(public music: MusicService, private zone: NgZone) {}
+  constructor(public music: MusicService, private readonly zone: NgZone) {}
 
   async ngAfterViewInit(): Promise<void> {
     try {

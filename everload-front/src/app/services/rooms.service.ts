@@ -34,8 +34,8 @@ export class RoomsService implements PlaybackRemote {
   private own: { queue: MusicService['queueSnapshot']; track: MusicMetadataDto | null; pathId: number | null; time: number } | null = null;
   private resumed = false;
 
-  constructor(private http: HttpClient, private auth: AuthService, private music: MusicService,
-    private notify: NotificationService, private translate: TranslateService, private zone: NgZone) {
+  constructor(private readonly http: HttpClient, private readonly auth: AuthService, private readonly music: MusicService,
+    private readonly notify: NotificationService, private readonly translate: TranslateService, private readonly zone: NgZone) {
     this.sync = new RoomSync(music, {
       blocked: () => this.view$.next(this.view),
       failed: itemId => this.post('/skip', { itemId, failed: true }).subscribe(),

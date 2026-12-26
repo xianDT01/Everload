@@ -4,7 +4,7 @@ import { AuthService } from '../services/auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthGuard  {
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(private readonly authService: AuthService, private readonly router: Router) {}
 
   canActivate(_route?: ActivatedRouteSnapshot, state?: RouterStateSnapshot): boolean {
     if (!this.authService.isLoggedIn()) {

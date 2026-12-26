@@ -31,10 +31,10 @@ export class AuthService {
     return this.apiBase.backendUrl;
   }
 
-  private currentUserSubject = new BehaviorSubject<AuthResponse | null>(this.loadFromStorage());
+  private readonly currentUserSubject = new BehaviorSubject<AuthResponse | null>(this.loadFromStorage());
   currentUser$ = this.currentUserSubject.asObservable();
 
-  constructor(private http: HttpClient, private apiBase: ApiBaseService) {}
+  constructor(private readonly http: HttpClient, private readonly apiBase: ApiBaseService) {}
 
   register(request: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.BASE}/api/auth/register`, request);

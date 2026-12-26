@@ -216,9 +216,9 @@ function ensureYouTubeAPI(): Promise<void> {
 // ── DeckPlayer (unified NAS + YouTube) ────────────────────────────────────────
 
 export class DeckPlayer {
-  private audio: HTMLAudioElement;
+  private readonly audio: HTMLAudioElement;
   private ytPlayer: any = null;
-  private ytContainerId: string;
+  private readonly ytContainerId: string;
   private ytReady = false;
   private ytPlayRequested = false;
   private ytInterval: any = null;
@@ -269,7 +269,7 @@ export class DeckPlayer {
   private loopStart = 0;
   private loopEnd = 0;
 
-  private stateSubj = new BehaviorSubject<PlayerState>({
+  private readonly stateSubj = new BehaviorSubject<PlayerState>({
     playing: false, currentTime: 0, duration: 0,
     volume: 1, currentTrack: null, pathId: null, loading: false, error: null,
     playbackRate: 1, loopActive: false, loopStart: 0, loopEnd: 0
@@ -298,7 +298,7 @@ export class DeckPlayer {
     this.patch({ currentTrack: track, pathId, currentTime: time, duration: track?.duration || 0, playing: false, loading: false, error: null });
   }
 
-  constructor(private musicService: MusicService, private deckId: string) {
+  constructor(private readonly musicService: MusicService, private readonly deckId: string) {
     this.ytContainerId = 'yt-player-' + deckId;
     this.audio = new Audio();
     this.audio.preload = 'metadata';
@@ -1119,7 +1119,7 @@ export class MusicService {
   public deckBPlayer: DeckPlayer;
 
   // Library queue
-  private queueSubj = new BehaviorSubject<{ tracks: MusicMetadataDto[]; pathId: number; index: number }>({
+  private readonly queueSubj = new BehaviorSubject<{ tracks: MusicMetadataDto[]; pathId: number; index: number }>({
     tracks: [], pathId: 0, index: -1
   });
   public queue$ = this.queueSubj.asObservable();
@@ -1132,9 +1132,9 @@ export class MusicService {
   private _repeat: 'none' | 'one' | 'all' = 'none';
   private _ytMusicAutomix = true;
   private shuffleOrder: number[] = [];
-  private shuffleSubj  = new BehaviorSubject<boolean>(false);
-  private repeatSubj   = new BehaviorSubject<'none' | 'one' | 'all'>('none');
-  private ytMusicAutomixSubj = new BehaviorSubject<boolean>(true);
+  private readonly shuffleSubj  = new BehaviorSubject<boolean>(false);
+  private readonly repeatSubj   = new BehaviorSubject<'none' | 'one' | 'all'>('none');
+  private readonly ytMusicAutomixSubj = new BehaviorSubject<boolean>(true);
   public shuffle$ = this.shuffleSubj.asObservable();
   public repeat$  = this.repeatSubj.asObservable();
   public ytMusicAutomix$ = this.ytMusicAutomixSubj.asObservable();
@@ -1150,14 +1150,14 @@ export class MusicService {
 
   coverOverrideMap = new Map<string, string>();
   private readonly trackCoverBust = new Map<string, number>();
-  private artistImageCache = new Map<string, string | null>();
+  private readonly artistImageCache = new Map<string, string | null>();
   /** Emite el trackPath cada vez que se guarda una portada nueva (iTunes o manual) */
   readonly coverReady$ = new Subject<string>();
   /** Términos ya buscados esta sesión (evita duplicados en memoria) */
-  private itunesFetchedTerms = new Set<string>();
+  private readonly itunesFetchedTerms = new Set<string>();
   /** Paths de canciones que iTunes confirmó que no tiene (persistido en localStorage) */
-  private itunesNotFoundPaths = new Set<string>();
-  private folderCoverBust = new Map<string, number>();
+  private readonly itunesNotFoundPaths = new Set<string>();
+  private readonly folderCoverBust = new Map<string, number>();
   private static readonly COVER_CACHE_KEY = 'ev_covers_v2';
   private static readonly COVER_NOT_FOUND_KEY = 'ev_covers_nf_v1';
   private static readonly ARTIST_IMAGE_CACHE_KEY = 'ev_artist_images_v1';
@@ -1177,12 +1177,12 @@ export class MusicService {
   private nativeAudioListenerReady = false;
   private nativeAudioLastSync = 0;
   private nativeAudioLastKey = '';
-  private browseCache = new Map<string, { result: PagedMusicResult; timestamp: number }>();
+  private readonly browseCache = new Map<string, { result: PagedMusicResult; timestamp: number }>();
   private readonly browseCacheTtlMs = 15_000;
   private ytMusicMixLoadingFor: string | null = null;
-  private ytMusicMixLoadedSeeds = new Set<string>();
+  private readonly ytMusicMixLoadedSeeds = new Set<string>();
 
-  constructor(private http: HttpClient, private auth: AuthService, private apiBase: ApiBaseService) {
+  constructor(private readonly http: HttpClient, private readonly auth: AuthService, private readonly apiBase: ApiBaseService) {
     this.mainPlayer  = new DeckPlayer(this, 'main');
     this.deckAPlayer = new DeckPlayer(this, 'deckA');
     this.deckBPlayer = new DeckPlayer(this, 'deckB');
@@ -2069,7 +2069,7 @@ export class MusicService {
 
   // ── Favorites & History API ───────────────────────────────────────────────
 
-  private favoriteChanges = new Subject<FavoriteChange>();
+  private readonly favoriteChanges = new Subject<FavoriteChange>();
   /** Every like or unlike the server has accepted, whichever screen it came from. */
   readonly favoriteChanges$ = this.favoriteChanges.asObservable();
 

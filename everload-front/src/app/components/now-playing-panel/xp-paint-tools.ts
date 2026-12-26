@@ -22,7 +22,7 @@ export function ellipsePoints(from: Pixel, to: Pixel): Pixel[] {
 export function floodFill({data, width, height}: {data: Uint8ClampedArray; width: number; height: number}, {x, y}: Pixel, color: string): void {
   if (x < 0 || y < 0 || x >= width || y >= height) return;
   const pixels = new Uint32Array(data.buffer, data.byteOffset, width * height);
-  const rgb = parseInt(color.slice(1), 16);
+  const rgb = Number.parseInt(color.slice(1), 16);
   const ink = new Uint32Array(new Uint8Array([rgb >> 16, rgb >> 8 & 255, rgb & 255, 255]).buffer)[0];
   const old = pixels[y * width + x];
   if (old === ink) return;

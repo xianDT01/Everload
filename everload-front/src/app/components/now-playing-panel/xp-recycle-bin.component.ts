@@ -28,7 +28,7 @@ export class XpRecycleBinComponent implements OnChanges, OnDestroy {
   error = '';
   private request?: Subscription;
 
-  constructor(private service: NasService, private translate: TranslateService) {}
+  constructor(private readonly service: NasService, private readonly translate: TranslateService) {}
 
   get chosen(): Row[] { return this.rows.filter(row => this.selected.has(row.key)); }
   get total(): number { return this.rows.reduce((sum, row) => sum + row.size, 0); }

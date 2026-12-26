@@ -20,9 +20,9 @@ export interface AppUpdatePrompt {
 
 @Injectable({ providedIn: 'root' })
 export class PwaUpdateService implements OnDestroy {
-  private _updateAvailable = new BehaviorSubject<boolean>(false);
+  private readonly _updateAvailable = new BehaviorSubject<boolean>(false);
   readonly updateAvailable$ = this._updateAvailable.asObservable();
-  private _updatePrompt = new BehaviorSubject<AppUpdatePrompt | null>(null);
+  private readonly _updatePrompt = new BehaviorSubject<AppUpdatePrompt | null>(null);
   readonly updatePrompt$ = this._updatePrompt.asObservable();
   private androidCheckInFlight = false;
   private checkTimer?: number;
@@ -36,9 +36,9 @@ export class PwaUpdateService implements OnDestroy {
   };
 
   constructor(
-    private swUpdate: SwUpdate,
-    private androidRelease: AndroidReleaseService,
-    private apiBase: ApiBaseService
+    private readonly swUpdate: SwUpdate,
+    private readonly androidRelease: AndroidReleaseService,
+    private readonly apiBase: ApiBaseService
   ) {}
 
   init(): void {

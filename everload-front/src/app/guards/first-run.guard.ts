@@ -5,7 +5,7 @@ import { SetupService } from '../services/setup.service';
 
 @Injectable({ providedIn: 'root' })
 export class FirstRunGuard {
-  constructor(private setup: SetupService, private router: Router) {}
+  constructor(private readonly setup: SetupService, private readonly router: Router) {}
   canActivate() {
     return this.setup.status().pipe(
       map(status => status.required ? this.router.parseUrl('/setup') : true),

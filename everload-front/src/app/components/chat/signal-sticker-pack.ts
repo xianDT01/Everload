@@ -15,7 +15,7 @@ export function parseSignalPackLink(link: string): {id: string; key: string} | n
 export async function openSignalPack(link: string): Promise<StickerPackSource> {
   const pack = parseSignalPackLink(link);
   if (!pack) throw new Error('STICKER_LINK');
-  const raw = Uint8Array.from(pack.key.match(/../g)!, byte => parseInt(byte, 16));
+  const raw = Uint8Array.from(pack.key.match(/../g)!, byte => Number.parseInt(byte, 16));
   const base = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveBits']);
   const keys = await crypto.subtle.deriveBits({name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32),
     info: new TextEncoder().encode('Sticker Pack')}, base, 512);

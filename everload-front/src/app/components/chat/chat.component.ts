@@ -141,11 +141,11 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   constructor(
     public chatService: ChatService,
-    private notificationService: NotificationService,
+    private readonly notificationService: NotificationService,
     public authService: AuthService,
-    private router: Router,
-    private route: ActivatedRoute,
-    private translate: TranslateService,
+    private readonly router: Router,
+    private readonly route: ActivatedRoute,
+    private readonly translate: TranslateService,
     public musicService: MusicService,
     public playerPreferences: PlayerPreferencesService
   ) {}

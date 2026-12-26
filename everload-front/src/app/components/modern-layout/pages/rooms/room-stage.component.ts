@@ -40,10 +40,10 @@ export class RoomStageComponent implements OnInit, OnDestroy {
   private sequence = 0;
   private echoedUntil = 0;
   private revealTimer?: ReturnType<typeof setTimeout>;
-  private timers = new Set<ReturnType<typeof setTimeout>>();
-  private subs = new Subscription();
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly subs = new Subscription();
 
-  constructor(public rooms: RoomsService, private music: MusicService, private lyricsSettings: ModernLyricsSettingsService) {}
+  constructor(public rooms: RoomsService, private readonly music: MusicService, private readonly lyricsSettings: ModernLyricsSettingsService) {}
 
   ngOnInit(): void {
     this.subs.add(this.rooms.view$.pipe(

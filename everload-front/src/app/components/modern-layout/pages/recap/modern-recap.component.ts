@@ -28,9 +28,9 @@ export class ModernRecapComponent implements OnInit, OnDestroy {
   /** How many of the songs are shown. */
   shown = 10;
   private request?: Subscription;
-  private navigation: Subscription;
+  private readonly navigation: Subscription;
 
-  constructor(private music: MusicService, private translate: TranslateService, private notify: NotificationService, router: Router) {
+  constructor(private readonly music: MusicService, private readonly translate: TranslateService, private readonly notify: NotificationService, router: Router) {
     // The page stays alive behind the others: on returning it must count the latest songs.
     this.navigation = router.events.pipe(filter(event => event instanceof NavigationEnd && event.url.startsWith('/modern/recap')))
       .subscribe(() => { if (this.recap) this.load(this.recap.year); });

@@ -61,17 +61,17 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
 
   readonly channelModes: ('stereo' | 'mono' | 'left' | 'right' | 'swap')[] = ['stereo', 'mono', 'left', 'right', 'swap'];
 
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
   private prevVolume = 1;
 
   constructor(
     public music: MusicService,
     public modState: ModernStateService,
-    private router: Router,
-    private notify: NotificationService,
-    private nas: NasService,
-    private auth: AuthService,
-    private appearance: ModernAppearanceService,
+    private readonly router: Router,
+    private readonly notify: NotificationService,
+    private readonly nas: NasService,
+    private readonly auth: AuthService,
+    private readonly appearance: ModernAppearanceService,
     public eq: ModernEqualizerService
   ) {}
 
@@ -79,8 +79,8 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     this.crossfade = this.music.crossfadeDuration;
     this.normalize = localStorage.getItem('mpl_normalize') === 'true';
     this.music.setNormalize(this.normalize);
-    const step = parseFloat(localStorage.getItem('mpl_vol_scroll_step') ?? '5');
-    this.volumeScrollStep = (isFinite(step) && step >= 1 ? step : 5) / 100;
+    const step = Number.parseFloat(localStorage.getItem('mpl_vol_scroll_step') ?? '5');
+    this.volumeScrollStep = (Number.isFinite(step) && step >= 1 ? step : 5) / 100;
     this.eq.apply();
     const savedCh = localStorage.getItem('mpl_channel_mode') as any;
     if (savedCh) {
@@ -89,8 +89,8 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     } else {
       this.channelMode = (this.music.mainPlayer.channelMode as any) || 'stereo';
     }
-    const savedVol = parseFloat(localStorage.getItem('mpl_volume') ?? '1');
-    if (isFinite(savedVol)) {
+    const savedVol = Number.parseFloat(localStorage.getItem('mpl_volume') ?? '1');
+    if (Number.isFinite(savedVol)) {
       this.music.mainPlayer.setVolume(Math.min(1, Math.max(0, savedVol)));
       this.prevVolume = savedVol > 0 ? savedVol : 1;
     }
@@ -134,7 +134,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   }
 
   fmt(s: number): string {
-    if (!s || !isFinite(s)) return '0:00';
+    if (!s || !Number.isFinite(s)) return '0:00';
     return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
   }
 

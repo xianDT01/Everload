@@ -44,12 +44,12 @@ export class SpotifyDownloadsComponent {
   }
 
   constructor(
-    private http: HttpClient,
-    private ngZone: NgZone,
-    private translate: TranslateService,
-    private authService: AuthService,
-    private apiBase: ApiBaseService,
-    private notificationService: NotificationService
+    private readonly http: HttpClient,
+    private readonly ngZone: NgZone,
+    private readonly translate: TranslateService,
+    private readonly authService: AuthService,
+    private readonly apiBase: ApiBaseService,
+    private readonly notificationService: NotificationService
   ) {}
 
   changeLanguage(lang: string) {

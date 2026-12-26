@@ -24,9 +24,9 @@ export class RoomPartyComponent implements AfterViewInit, OnDestroy {
   private home: Node | null = null;
   private entered = false;
   private wake?: { release(): Promise<void> };
-  private sub: Subscription;
+  private readonly sub: Subscription;
 
-  constructor(public rooms: RoomsService, private music: MusicService, private host: ElementRef<HTMLElement>) {
+  constructor(public rooms: RoomsService, private readonly music: MusicService, private readonly host: ElementRef<HTMLElement>) {
     this.sub = rooms.view$.pipe(map(view => view?.party ?? null), distinctUntilChanged()).subscribe(party => this.draw(party));
     this.sub.add(rooms.view$.subscribe(view => { if (!view) this.closed.emit(); }));
   }

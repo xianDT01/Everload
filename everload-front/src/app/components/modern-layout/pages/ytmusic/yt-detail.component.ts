@@ -23,16 +23,16 @@ export class YtDetailComponent implements OnChanges, OnDestroy {
   error = false;
   artistMissing = false;
   fullText = false;
-  private cache = new Map<string, { view: DetailView; top: number }>();
+  private readonly cache = new Map<string, { view: DetailView; top: number }>();
   private shownKey = '';
   private readonly scroller = document.querySelector<HTMLElement>('.ml-main');
   /** Read before the list behind is hidden, which would reset it. */
-  private listTop = this.scroller?.scrollTop || 0;
+  private readonly listTop = this.scroller?.scrollTop || 0;
   private sub?: Subscription;
   private artistSub?: Subscription;
 
-  constructor(private music: MusicService, private catalog: YtCatalogService, private router: Router,
-              private route: ActivatedRoute, private location: Location) {}
+  constructor(private readonly music: MusicService, private readonly catalog: YtCatalogService, private readonly router: Router,
+              private readonly route: ActivatedRoute, private readonly location: Location) {}
 
   ngOnChanges(): void {
     const previous = this.cache.get(this.shownKey);

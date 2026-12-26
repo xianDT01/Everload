@@ -62,8 +62,8 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   private userSearchSub?: Subscription;
   private routerSub?: Subscription;
 
-  constructor(public music: MusicService, public state: ModernStateService, private auth: AuthService, private router: Router, private route: ActivatedRoute,
-    private translate: TranslateService) {}
+  constructor(public music: MusicService, public state: ModernStateService, private readonly auth: AuthService, private readonly router: Router, private readonly route: ActivatedRoute,
+    private readonly translate: TranslateService) {}
 
   ngOnInit() {
     this.load();
@@ -443,7 +443,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   }
 
   fmtDur(s: number): string {
-    if (!s || !isFinite(s)) return '';
+    if (!s || !Number.isFinite(s)) return '';
     return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
   }
 }

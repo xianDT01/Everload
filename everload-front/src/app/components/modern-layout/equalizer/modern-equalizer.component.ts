@@ -29,8 +29,8 @@ export class ModernEqualizerComponent implements AfterViewInit, OnDestroy {
   private drawnFor: readonly number[] = [];
   private path = '';
 
-  constructor(public eq: ModernEqualizerService, private music: MusicService,
-    private appearance: ModernAppearanceService, private zone: NgZone) {}
+  constructor(public eq: ModernEqualizerService, private readonly music: MusicService,
+    private readonly appearance: ModernAppearanceService, private readonly zone: NgZone) {}
 
   ngAfterViewInit(): void {
     if (this.spectrum) this.zone.runOutsideAngular(() => this.draw());
@@ -100,7 +100,7 @@ export class ModernEqualizerComponent implements AfterViewInit, OnDestroy {
 
   // ── Live spectrum behind the curve ────────────────────────────────────────
 
-  private draw = (): void => {
+  private readonly draw = (): void => {
     this.frame = requestAnimationFrame(this.draw);
     const canvas = this.spectrum?.nativeElement;
     if (!canvas) return;

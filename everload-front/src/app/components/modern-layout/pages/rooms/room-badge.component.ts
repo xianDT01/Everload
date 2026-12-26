@@ -36,7 +36,7 @@ import { RoomsService } from '../../../../services/rooms.service';
   `]
 })
 export class RoomBadgeComponent {
-  constructor(public rooms: RoomsService, private router: Router) {}
+  constructor(public rooms: RoomsService, private readonly router: Router) {}
 
   leave(): void {
     // The summary of the evening is shown on the page of the rooms.

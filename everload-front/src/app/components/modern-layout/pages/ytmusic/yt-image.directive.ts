@@ -7,7 +7,7 @@ export class YtImageDirective implements OnChanges, OnDestroy {
   private tries = 0;
   private timer?: ReturnType<typeof setTimeout>;
 
-  constructor(private image: ElementRef<HTMLImageElement>) {}
+  constructor(private readonly image: ElementRef<HTMLImageElement>) {}
 
   ngOnChanges(): void { clearTimeout(this.timer); this.tries = 0; this.image.nativeElement.src = this.ytSrc; }
   ngOnDestroy(): void { clearTimeout(this.timer); }

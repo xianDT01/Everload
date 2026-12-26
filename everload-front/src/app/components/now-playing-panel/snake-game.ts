@@ -26,7 +26,7 @@ export class SnakeGame {
   eaten = 0;
   over = false;
   readonly blocks: Cell[];
-  private turns: Direction[] = [];
+  private readonly turns: Direction[] = [];
 
   constructor(readonly mode: SnakeMode = 'open', private readonly random: () => number = Math.random) {
     this.blocks = mode === 'maze' ? MAZE : [];

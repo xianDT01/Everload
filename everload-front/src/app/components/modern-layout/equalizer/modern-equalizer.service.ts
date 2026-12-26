@@ -77,7 +77,7 @@ export class ModernEqualizerService {
   /** Songs that play inside the YouTube player never go through the browser's audio filters. */
   get available(): boolean { return this.music.mainPlayer.supportsAudioEffects; }
 
-  constructor(private music: MusicService) {}
+  constructor(private readonly music: MusicService) {}
 
   /** Sends the stored settings to the player. */
   apply(): void {

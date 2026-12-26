@@ -74,10 +74,10 @@ export class AudioToolsComponent implements OnInit, OnDestroy {
   })();
 
   constructor(
-    private http: HttpClient,
-    private translate: TranslateService,
-    private authService: AuthService,
-    private router: Router
+    private readonly http: HttpClient,
+    private readonly translate: TranslateService,
+    private readonly authService: AuthService,
+    private readonly router: Router
   ) {
     translate.setDefaultLang('gl');
     const lang = localStorage.getItem('language');
@@ -389,7 +389,7 @@ export class AudioToolsComponent implements OnInit, OnDestroy {
   }
 
   formatTime(sec: number): string {
-    if (!isFinite(sec) || sec < 0) return '0:00';
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
     return `${m}:${s.toString().padStart(2, '0')}`;
@@ -403,9 +403,9 @@ export class AudioToolsComponent implements OnInit, OnDestroy {
 
   private parseTimeInput(value: string): number | null {
     const [minStr, secStr] = value.split(':');
-    const min = parseInt(minStr, 10);
-    const sec = parseFloat(secStr ?? '0');
-    if (isNaN(min) || isNaN(sec)) return null;
+    const min = Number.parseInt(minStr, 10);
+    const sec = Number.parseFloat(secStr ?? '0');
+    if (Number.isNaN(min) || Number.isNaN(sec)) return null;
     return min * 60 + sec;
   }
 

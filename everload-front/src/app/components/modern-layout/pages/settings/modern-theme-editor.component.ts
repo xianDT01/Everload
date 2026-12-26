@@ -18,7 +18,7 @@ export class ModernThemeEditorComponent {
   readonly colours = THEME_COLOURS;
   confirming = '';
 
-  constructor(public appearance: ModernAppearanceService, private host: ElementRef<HTMLElement>, private translate: TranslateService) {}
+  constructor(public appearance: ModernAppearanceService, private readonly host: ElementRef<HTMLElement>, private readonly translate: TranslateService) {}
 
   create(): void {
     const label = this.translate.instant('MUSIC.THEMES.DEFAULT_NAME');

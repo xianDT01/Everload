@@ -11,7 +11,7 @@ export interface StickerPack { id: number; name: string; shared: boolean; sticke
 
 @Injectable({providedIn:'root'})
 export class PersonalStickersService {
-  constructor(private http: HttpClient, private api: ApiBaseService) {}
+  constructor(private readonly http: HttpClient, private readonly api: ApiBaseService) {}
   private get url(): string { return this.api.withBackend('/api/chat/stickers'); }
 
   async list(): Promise<ChatSticker[]> {

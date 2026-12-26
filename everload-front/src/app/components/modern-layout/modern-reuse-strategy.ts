@@ -8,7 +8,7 @@ import { ActivatedRouteSnapshot, DetachedRouteHandle, RouteReuseStrategy } from 
  */
 @Injectable({ providedIn: 'root' })
 export class ModernReuseStrategy implements RouteReuseStrategy {
-  private stored = new Map<string, DetachedRouteHandle>();
+  private readonly stored = new Map<string, DetachedRouteHandle>();
 
   private key(route: ActivatedRouteSnapshot): string {
     const segments = route.pathFromRoot.flatMap(r => r.url).map(s => s.path);

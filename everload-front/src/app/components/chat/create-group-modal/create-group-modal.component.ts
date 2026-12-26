@@ -23,10 +23,10 @@ export class CreateGroupModalComponent implements OnInit {
   isLoading = false;
 
   constructor(
-    private chatService: ChatService,
-    private notificationService: NotificationService,
+    private readonly chatService: ChatService,
+    private readonly notificationService: NotificationService,
     public authService: AuthService,
-    private translate: TranslateService
+    private readonly translate: TranslateService
   ) {}
 
   ngOnInit(): void {

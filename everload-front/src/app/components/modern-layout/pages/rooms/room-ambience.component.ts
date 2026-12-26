@@ -28,9 +28,9 @@ export class RoomAmbienceComponent implements OnInit, OnDestroy {
   private average = 0;
   private last = 0;
   private frame = 0;
-  private subs = new Subscription();
+  private readonly subs = new Subscription();
 
-  constructor(private rooms: RoomsService, private music: MusicService, private host: ElementRef<HTMLElement>, private zone: NgZone) {}
+  constructor(private readonly rooms: RoomsService, private readonly music: MusicService, private readonly host: ElementRef<HTMLElement>, private readonly zone: NgZone) {}
 
   ngOnInit(): void {
     this.subs.add(this.rooms.view$.pipe(map(view => view?.current ?? null), distinctUntilChanged((a, b) => a?.id === b?.id)).subscribe(item => {

@@ -29,8 +29,8 @@ export class NasBrowserComponent implements OnInit {
     this.loadPaths();
   }
 
-  private nasService: NasService;
-  constructor(nasService: NasService, private translate: TranslateService) {
+  private readonly nasService: NasService;
+  constructor(nasService: NasService, private readonly translate: TranslateService) {
     this.nasService = nasService;
   }
 

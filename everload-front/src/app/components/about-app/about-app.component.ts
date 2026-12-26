@@ -15,7 +15,7 @@ type Lang = 'es'|'gl'|'en';
 })
 export class AboutAppComponent implements AfterViewInit {
 
-  constructor(private translate: TranslateService, private cdr: ChangeDetectorRef) {
+  constructor(private readonly translate: TranslateService, private readonly cdr: ChangeDetectorRef) {
     const supported: Lang[] = ['es','gl','en'];
     this.translate.addLangs(supported);
     this.translate.setDefaultLang('es');

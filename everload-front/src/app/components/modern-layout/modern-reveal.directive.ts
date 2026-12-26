@@ -8,8 +8,8 @@ export class ModernRevealDirective implements AfterViewInit, OnDestroy {
   private timer?: ReturnType<typeof setTimeout>;
   private listeners: (() => void)[] = [];
   private items: HTMLElement[] = [];
-  constructor(private host: ElementRef<HTMLElement>, private renderer: Renderer2,
-    private zone: NgZone, private appearance: ModernAppearanceService) {}
+  constructor(private readonly host: ElementRef<HTMLElement>, private readonly renderer: Renderer2,
+    private readonly zone: NgZone, private readonly appearance: ModernAppearanceService) {}
 
   ngAfterViewInit(): void {
     if (typeof IntersectionObserver === 'undefined' || this.appearance.value.reducedMotion

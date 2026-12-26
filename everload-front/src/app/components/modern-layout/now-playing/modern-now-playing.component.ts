@@ -16,7 +16,7 @@ export class ModernNowPlayingComponent implements OnInit, OnDestroy {
   private failedCover = '';
   private sub?: Subscription;
 
-  constructor(private music: MusicService, public modState: ModernStateService,
+  constructor(private readonly music: MusicService, public modState: ModernStateService,
     public mini: ModernMiniPlayerService) {}
 
   ngOnInit() {

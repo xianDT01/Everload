@@ -48,11 +48,11 @@ export class RadioPlaybackService {
   private hls: Hls | null = null;
   private streamTimer?: ReturnType<typeof setTimeout>;
   private readonly streamTimeoutMs = 12000;
-  private stateSubject = new BehaviorSubject<RadioPlaybackState>(this.initialState);
+  private readonly stateSubject = new BehaviorSubject<RadioPlaybackState>(this.initialState);
 
   readonly state$ = this.stateSubject.asObservable();
 
-  constructor(private translate: TranslateService) {}
+  constructor(private readonly translate: TranslateService) {}
 
   get snapshot(): RadioPlaybackState {
     return this.stateSubject.value;

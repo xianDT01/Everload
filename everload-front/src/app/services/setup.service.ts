@@ -11,7 +11,7 @@ export type SetupPlatform = 'spotify' | 'youtube' | 'acoustid';
 
 @Injectable({ providedIn: 'root' })
 export class SetupService {
-  constructor(private http: HttpClient, private api: ApiBaseService) {}
+  constructor(private readonly http: HttpClient, private readonly api: ApiBaseService) {}
   private get base(): string { return `${this.api.backendUrl}/api/setup`; }
   status() { return this.http.get<{ required: boolean }>(`${this.base}/status`); }
   configuration() {

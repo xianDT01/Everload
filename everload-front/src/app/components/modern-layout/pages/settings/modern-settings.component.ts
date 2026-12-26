@@ -70,7 +70,7 @@ export class ModernSettingsComponent implements OnInit {
     ytmusic: 'Explore', downloads: 'Downloads', settings: 'Settings',
   };
 
-  constructor(public music: MusicService, private translate: TranslateService) {}
+  constructor(public music: MusicService, private readonly translate: TranslateService) {}
 
   ngOnInit() { this.load(); }
 
@@ -78,11 +78,11 @@ export class ModernSettingsComponent implements OnInit {
     this.backBehavior      = (localStorage.getItem(LS.BACK_BEHAVIOR) as BackBehavior) || 'rewind-then-prev';
     this.crossfade         = Number(localStorage.getItem(LS.CROSSFADE) ?? '0');
     this.sortOrder         = (localStorage.getItem(LS.SORT_ORDER) as SortOrder) || 'title';
-    this.volume            = parseFloat(localStorage.getItem(LS.VOLUME) ?? '1');
-    if (!isFinite(this.volume)) this.volume = 1;
+    this.volume            = Number.parseFloat(localStorage.getItem(LS.VOLUME) ?? '1');
+    if (!Number.isFinite(this.volume)) this.volume = 1;
     this.artistView        = (localStorage.getItem(LS.ARTIST_VIEW) as any) || 'tracks';
-    this.volumeScrollStep  = parseFloat(localStorage.getItem(LS.VOL_SCROLL_STEP) ?? '5');
-    if (!isFinite(this.volumeScrollStep) || this.volumeScrollStep < 1) this.volumeScrollStep = 5;
+    this.volumeScrollStep  = Number.parseFloat(localStorage.getItem(LS.VOL_SCROLL_STEP) ?? '5');
+    if (!Number.isFinite(this.volumeScrollStep) || this.volumeScrollStep < 1) this.volumeScrollStep = 5;
     this.artistPhotoSource = (localStorage.getItem(LS.ARTIST_PHOTO) as ArtistPhotoSource) || 'deezer';
     this.language          = localStorage.getItem(LS.LANGUAGE) || 'es';
     this.channelMode       = (localStorage.getItem(LS.CHANNEL_MODE) as ChannelMode) || 'stereo';

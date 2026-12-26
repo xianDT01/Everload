@@ -82,8 +82,8 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   @ViewChild('exploreRow') exploreRowRef?: ElementRef<HTMLElement>;
   @ViewChild('ytPlaylistsRow') ytPlaylistsRowRef?: ElementRef<HTMLElement>;
 
-  constructor(public music: MusicService, private state: ModernStateService, private router: Router,
-    private auth: AuthService, public appearance: ModernAppearanceService) {}
+  constructor(public music: MusicService, private readonly state: ModernStateService, private readonly router: Router,
+    private readonly auth: AuthService, public appearance: ModernAppearanceService) {}
 
   get ambientSelection(): { track: MusicMetadataDto; pathId: number } | null {
     const player = this.music.mainPlayer?.state;

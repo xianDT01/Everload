@@ -10,7 +10,7 @@ export class ModernActivityComponent implements OnInit {
   stats: any = null;
   loading = false;
 
-  constructor(private music: MusicService) {}
+  constructor(private readonly music: MusicService) {}
 
   ngOnInit() { this.load(); }
 

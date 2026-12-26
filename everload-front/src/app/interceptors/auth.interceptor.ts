@@ -10,9 +10,9 @@ import { Router } from '@angular/router';
 export class AuthInterceptor implements HttpInterceptor {
 
   constructor(
-    private authService: AuthService,
-    private apiBase: ApiBaseService,
-    private router: Router
+    private readonly authService: AuthService,
+    private readonly apiBase: ApiBaseService,
+    private readonly router: Router
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {

@@ -28,7 +28,7 @@ export class ModernLibraryGridComponent implements OnChanges, AfterViewInit, OnD
   private frame = 0;
   private observer?: ResizeObserver;
 
-  constructor(private music: MusicService, private host: ElementRef<HTMLElement>, private zone: NgZone) {}
+  constructor(private readonly music: MusicService, private readonly host: ElementRef<HTMLElement>, private readonly zone: NgZone) {}
 
   ngOnChanges(): void { this.layout(); }
   ngAfterViewInit(): void {

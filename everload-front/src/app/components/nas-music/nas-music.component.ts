@@ -7,7 +7,7 @@ import { Router } from '@angular/router';
   styleUrls: ['./nas-music.component.css']
 })
 export class NasMusicComponent {
-  constructor(private router: Router) {}
+  constructor(private readonly router: Router) {}
 
   goBack() {
     this.router.navigate(['/']);

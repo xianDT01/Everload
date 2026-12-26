@@ -10,9 +10,9 @@ const OLD_MS = 3_600_000;
 @Injectable({ providedIn: 'root' })
 export class RoomCallsService {
   private timer?: ReturnType<typeof setInterval>;
-  private seen = new Set<number>();
+  private readonly seen = new Set<number>();
 
-  constructor(private notifications: NotificationService, private router: Router) {}
+  constructor(private readonly notifications: NotificationService, private readonly router: Router) {}
 
   start(): void {
     this.stop();

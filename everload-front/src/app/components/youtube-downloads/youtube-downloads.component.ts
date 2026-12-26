@@ -84,16 +84,16 @@ export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
   }
 
   constructor(
-    private http: HttpClient,
-    private ngZone: NgZone,
-    private translate: TranslateService,
-    private sanitizer: DomSanitizer,
-    private route: ActivatedRoute,
-    private authService: AuthService,
-    private notificationService: NotificationService,
-    private chatService: ChatService,
-    private apiBase: ApiBaseService,
-    private nas: NasService
+    private readonly http: HttpClient,
+    private readonly ngZone: NgZone,
+    private readonly translate: TranslateService,
+    private readonly sanitizer: DomSanitizer,
+    private readonly route: ActivatedRoute,
+    private readonly authService: AuthService,
+    private readonly notificationService: NotificationService,
+    private readonly chatService: ChatService,
+    private readonly apiBase: ApiBaseService,
+    private readonly nas: NasService
   ) {
     translate.setDefaultLang('gl');
     const savedLang = localStorage.getItem('language');

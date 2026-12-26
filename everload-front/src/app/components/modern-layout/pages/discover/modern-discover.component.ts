@@ -32,18 +32,18 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
   private releasesAt = 0;
   private newSub?: Subscription;
   private songsSub?: Subscription;
-  private songsCache = new Map<string, RegionalSongs>();
+  private readonly songsCache = new Map<string, RegionalSongs>();
   private actionSub?: Subscription;
   private communitySub?: Subscription;
   private worldSub?: Subscription;
   private routeSub?: Subscription;
   private profilesSub?: Subscription;
-  private artistPhotos = new Map<string, string>();
-  private failedArtistPhotos = new Set<string>();
-  private regionalCache = new Map<string, RegionalDiscovery>();
+  private readonly artistPhotos = new Map<string, string>();
+  private readonly failedArtistPhotos = new Set<string>();
+  private readonly regionalCache = new Map<string, RegionalDiscovery>();
 
-  constructor(public music: MusicService, private router: Router, private route: ActivatedRoute,
-              private translate: TranslateService, private state: ModernStateService, private catalog: YtCatalogService) {}
+  constructor(public music: MusicService, private readonly router: Router, private readonly route: ActivatedRoute,
+              private readonly translate: TranslateService, private readonly state: ModernStateService, private readonly catalog: YtCatalogService) {}
 
   ngOnInit(): void {
     try { const saved = localStorage.getItem('modern_discover_country'); if (saved && this.countries.includes(saved)) this.country = saved; } catch {}

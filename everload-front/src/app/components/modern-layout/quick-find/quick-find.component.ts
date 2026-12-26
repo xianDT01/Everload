@@ -51,12 +51,12 @@ export class QuickFindComponent implements OnInit, AfterViewInit, OnDestroy {
   private playlists: Entry[] = [];
   private library: Entry[] = [];
   private online: Entry[] = [];
-  private subs = new Subscription();
-  private before = document.activeElement as HTMLElement | null;
+  private readonly subs = new Subscription();
+  private readonly before = document.activeElement as HTMLElement | null;
 
-  constructor(private music: MusicService, public rooms: RoomsService, private state: ModernStateService, private appearance: ModernAppearanceService,
-    private sleep: SleepTimerService, private auth: AuthService, private notify: NotificationService, private translate: TranslateService,
-    private router: Router, private host: ElementRef<HTMLElement>) {}
+  constructor(private readonly music: MusicService, public rooms: RoomsService, private readonly state: ModernStateService, private readonly appearance: ModernAppearanceService,
+    private readonly sleep: SleepTimerService, private readonly auth: AuthService, private readonly notify: NotificationService, private readonly translate: TranslateService,
+    private readonly router: Router, private readonly host: ElementRef<HTMLElement>) {}
 
   get entries(): Entry[] { return this.sections.flatMap(section => section.entries); }
 

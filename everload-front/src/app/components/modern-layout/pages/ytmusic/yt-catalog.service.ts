@@ -36,12 +36,12 @@ export function detailOfItem(item: YtMusicDiscoverItemDto): YtDetailRef | null {
 @Injectable({ providedIn: 'root' })
 export class YtCatalogService {
   readonly pathId = YTMUSIC_PATH_ID;
-  private liked = new Set<string>();
+  private readonly liked = new Set<string>();
   private likesWanted = false;
   private likesSub?: Subscription;
-  private saving = new Set<string>();
+  private readonly saving = new Set<string>();
 
-  constructor(private music: MusicService, auth: AuthService) {
+  constructor(private readonly music: MusicService, auth: AuthService) {
     music.favoriteChanges$.subscribe(change => {
       if (change.nasPathId !== this.pathId) return;
       if (change.isFavorite) this.liked.add(change.trackPath); else this.liked.delete(change.trackPath);
@@ -94,7 +94,7 @@ export class YtCatalogService {
 /** YouTube Music is always asked in English; this translates the fixed words it answers with. */
 @Pipe({ name: 'ytLabel', standalone: true, pure: false })
 export class YtLabelPipe implements PipeTransform {
-  constructor(private translate: TranslateService) {}
+  constructor(private readonly translate: TranslateService) {}
 
   transform(value: string | null | undefined): string {
     if (!value) return '';

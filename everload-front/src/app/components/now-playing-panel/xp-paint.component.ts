@@ -50,7 +50,7 @@ export class XpPaintComponent implements AfterViewInit, OnDestroy {
   private spraying?: ReturnType<typeof setInterval>;
   private draftTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(private chat: ChatService, private stickers: PersonalStickersService) {}
+  constructor(private readonly chat: ChatService, private readonly stickers: PersonalStickersService) {}
 
   ngAfterViewInit(): void {
     this.context = this.canvas.nativeElement.getContext('2d', {willReadFrequently: true})!;

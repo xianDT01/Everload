@@ -78,11 +78,11 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   private readonly subscriptions = new Subscription();
 
   constructor(
-    private http: HttpClient,
+    private readonly http: HttpClient,
     public authService: AuthService,
-    private apiBase: ApiBaseService,
-    private router: Router,
-    private translate: TranslateService,
+    private readonly apiBase: ApiBaseService,
+    private readonly router: Router,
+    private readonly translate: TranslateService,
     public playerPreferences: PlayerPreferencesService,
     public musicService: MusicService
   ) {}

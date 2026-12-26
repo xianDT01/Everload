@@ -17,10 +17,10 @@ export class MaintenanceService implements OnDestroy {
     if (!document.hidden) this.checkStatus();
   };
 
-  private state$ = new BehaviorSubject<MaintenanceState>({ active: false, message: '' });
+  private readonly state$ = new BehaviorSubject<MaintenanceState>({ active: false, message: '' });
   readonly maintenance$ = this.state$.asObservable();
 
-  constructor(private http: HttpClient, private apiBase: ApiBaseService) {}
+  constructor(private readonly http: HttpClient, private readonly apiBase: ApiBaseService) {}
 
   /** Called on app startup to fetch initial maintenance state. */
   checkInitial(): void {

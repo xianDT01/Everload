@@ -34,7 +34,7 @@ export class ModernYtMusicComponent implements OnInit, OnDestroy {
   artistMissing = false;
 
   private pushed = '';
-  private subs = new Subscription();
+  private readonly subs = new Subscription();
   private searchSub?: Subscription;
   private artistSub?: Subscription;
   private suggestionsSub?: Subscription;
@@ -43,7 +43,7 @@ export class ModernYtMusicComponent implements OnInit, OnDestroy {
   private debounce?: ReturnType<typeof setTimeout>;
   private suggestionsDebounce?: ReturnType<typeof setTimeout>;
 
-  constructor(private music: MusicService, private catalog: YtCatalogService, private route: ActivatedRoute, private router: Router) {}
+  constructor(private readonly music: MusicService, private readonly catalog: YtCatalogService, private readonly route: ActivatedRoute, private readonly router: Router) {}
 
   ngOnInit(): void {
     this.subs.add(this.route.queryParamMap.subscribe(params => {

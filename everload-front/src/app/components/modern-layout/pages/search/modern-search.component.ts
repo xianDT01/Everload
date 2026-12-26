@@ -17,7 +17,7 @@ export class ModernSearchComponent implements OnInit, OnDestroy {
   private searchSub?: Subscription;
   private debounce: any;
 
-  constructor(public music: MusicService, private state: ModernStateService) {}
+  constructor(public music: MusicService, private readonly state: ModernStateService) {}
 
   ngOnInit() {
     this.sub = this.state.pathId$.subscribe(pid => { this.pathId = pid; });
@@ -51,7 +51,7 @@ export class ModernSearchComponent implements OnInit, OnDestroy {
   }
 
   fmt(s: number): string {
-    if (!s || !isFinite(s)) return '';
+    if (!s || !Number.isFinite(s)) return '';
     return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
   }
 

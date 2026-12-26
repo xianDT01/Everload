@@ -25,11 +25,11 @@ export class FacebookDownloadsComponent {
   get hasNasAccess(): boolean { return this.auth.hasNasAccess(); }
 
   constructor(
-    private http: HttpClient,
-    private translate: TranslateService,
-    private auth: AuthService,
-    private nas: NasService,
-    private music: MusicService
+    private readonly http: HttpClient,
+    private readonly translate: TranslateService,
+    private readonly auth: AuthService,
+    private readonly nas: NasService,
+    private readonly music: MusicService
   ) {
     const savedLang = localStorage.getItem('language');
     if (savedLang) translate.use(savedLang);

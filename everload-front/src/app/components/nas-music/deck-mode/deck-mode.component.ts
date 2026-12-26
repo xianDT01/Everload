@@ -52,7 +52,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly beatJumpOptions = [1, 2, 4, 8, 16];
   jumpBeats = 4;
   private lastVisualFrame = 0;
-  private translate = inject(TranslateService);
+  private readonly translate = inject(TranslateService);
 
   paths: NasPath[] = [];
   selectedPathId: number | null = null;
@@ -132,7 +132,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   private resizeStartY = 0;
   private resizeStartPct = 0;
 
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
 
   midiDevices: MidiDevice[] = [];
   activeMidiDeviceId: string | null = null;
@@ -184,11 +184,11 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     public musicService: MusicService,
-    private nasService: NasService,
-    private http: HttpClient,
-    private auth: AuthService,
+    private readonly nasService: NasService,
+    private readonly http: HttpClient,
+    private readonly auth: AuthService,
     public midiService: MidiService,
-    private ngZone: NgZone
+    private readonly ngZone: NgZone
   ) {}
 
   ngOnInit(): void {
@@ -198,7 +198,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch { /* A blocked preference store must not prevent playback. */ }
     const saved = localStorage.getItem(DeckModeComponent.DECK_HEIGHT_KEY);
     if (saved) {
-      const n = parseFloat(saved);
+      const n = Number.parseFloat(saved);
       if (n >= 20 && n <= 80) this.deckHeightPct = n;
     }
     this.applyVolumes();
@@ -274,7 +274,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
     document.body.style.userSelect = 'none';
   }
 
-  private onResizeMove = (e: MouseEvent): void => {
+  private readonly onResizeMove = (e: MouseEvent): void => {
     if (!this.resizeDragging) return;
     const layout = this.vdjLayoutRef?.nativeElement;
     if (!layout) return;
@@ -286,7 +286,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.deckHeightPct = Math.round(newPct * 10) / 10;
   };
 
-  private onResizeEnd = (): void => {
+  private readonly onResizeEnd = (): void => {
     if (!this.resizeDragging) return;
     this.resizeDragging = false;
     localStorage.setItem(DeckModeComponent.DECK_HEIGHT_KEY, String(this.deckHeightPct));

@@ -36,7 +36,7 @@ export class ModernCoverComponent implements OnChanges {
   private visible?: CoverFrame;
   private sequence = 0;
 
-  constructor(private appearance: ModernAppearanceService) {}
+  constructor(private readonly appearance: ModernAppearanceService) {}
 
   ngOnChanges(): void {
     this.previous = this.src ? this.visible : undefined;

@@ -31,7 +31,7 @@ export class WinampSkinComponent implements AfterViewInit, DoCheck, OnDestroy {
   private frame = 0;
   private peaks: number[] = [];
 
-  constructor(private zone: NgZone) {}
+  constructor(private readonly zone: NgZone) {}
   ngAfterViewInit(): void { this.zone.runOutsideAngular(() => { const loop = (now: number) => { this.frame = requestAnimationFrame(loop); this.paint(now); }; this.frame = requestAnimationFrame(loop); }); }
   ngOnDestroy(): void { cancelAnimationFrame(this.frame); }
   ngDoCheck(): void { if (this.curve) this.paintCurve(); }

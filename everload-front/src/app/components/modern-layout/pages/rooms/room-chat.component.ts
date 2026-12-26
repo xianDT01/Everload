@@ -29,7 +29,7 @@ export class RoomChatComponent implements AfterViewInit, OnDestroy {
   picking = false;
   /** Messages that arrived while reading older ones. */
   unread = 0;
-  private sub: Subscription;
+  private readonly sub: Subscription;
 
   constructor(public rooms: RoomsService) {
     this.sub = rooms.messages$.subscribe(messages => this.show(messages));

@@ -10,7 +10,7 @@ export interface TrackMenu { track: MusicMetadataDto; pathId: number; x: number;
 export class ModernTrackMenuService {
   readonly menu$ = new BehaviorSubject<TrackMenu | null>(null);
 
-  constructor(private music: MusicService, private notify: NotificationService, private translate: TranslateService) {}
+  constructor(private readonly music: MusicService, private readonly notify: NotificationService, private readonly translate: TranslateService) {}
 
   /** Accepts library, playlist and YouTube Music rows. Returns whether a menu was opened. */
   open(row: any, pathId: number | null | undefined, x: number, y: number): boolean {

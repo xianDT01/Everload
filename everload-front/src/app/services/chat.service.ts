@@ -89,19 +89,19 @@ export class ChatService implements OnDestroy {
     return this.apiBase.backendUrl;
   }
 
-  private groupsSubject = new BehaviorSubject<ChatGroupDto[]>([]);
+  private readonly groupsSubject = new BehaviorSubject<ChatGroupDto[]>([]);
   groups$ = this.groupsSubject.asObservable();
 
   // ── Unread notifications ──────────────────────────────────────────────────
-  private unreadCountSubject = new BehaviorSubject<number>(0);
+  private readonly unreadCountSubject = new BehaviorSubject<number>(0);
   unreadCount$ = this.unreadCountSubject.asObservable();
 
   /** Set while the Windows desktop shows its own notices, so that the general toast does not repeat them. */
   desktopNotices: (() => boolean) | null = null;
-  private newMessageAlertSubject = new Subject<NewMessageAlert>();
+  private readonly newMessageAlertSubject = new Subject<NewMessageAlert>();
   newMessageAlert$ = this.newMessageAlertSubject.asObservable();
 
-  private lastKnownGroupTimes = new Map<number, string>(); // groupId → lastMessageTime ISO
+  private readonly lastKnownGroupTimes = new Map<number, string>(); // groupId → lastMessageTime ISO
   private globalPollInitialized = false;
 
   // ── Polling refs ──────────────────────────────────────────────────────────
@@ -116,7 +116,7 @@ export class ChatService implements OnDestroy {
   private pausedMessageCallback: ((msgs: any[]) => void) | null = null;
   private readonly visibilityHandler = () => this.onVisibilityChange();
 
-  constructor(private http: HttpClient, private apiBase: ApiBaseService, private authService: AuthService) {
+  constructor(private readonly http: HttpClient, private readonly apiBase: ApiBaseService, private readonly authService: AuthService) {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.visibilityHandler);
     }

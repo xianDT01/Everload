@@ -13,7 +13,7 @@ export class ModernFavoritesComponent implements OnInit, OnDestroy {
   loading = false;
   private changes?: Subscription;
 
-  constructor(public music: MusicService, private state: ModernStateService) {}
+  constructor(public music: MusicService, private readonly state: ModernStateService) {}
 
   ngOnInit() {
     this.load();

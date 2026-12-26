@@ -30,7 +30,7 @@ export class LibraryCareComponent implements OnInit, OnDestroy {
   private request?: Subscription;
   private pathId: number | null = null;
 
-  constructor(private music: MusicService, private state: ModernStateService, private notify: NotificationService, private translate: TranslateService) {}
+  constructor(private readonly music: MusicService, private readonly state: ModernStateService, private readonly notify: NotificationService, private readonly translate: TranslateService) {}
 
   get name(): string { return this.state.paths.find(path => path.id === this.pathId)?.name ?? ''; }
   get list(): CareSong[] { return (this.section === 'UNTAGGED' ? this.report?.untagged : this.report?.withoutCover) ?? []; }

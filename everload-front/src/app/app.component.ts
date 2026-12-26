@@ -46,16 +46,16 @@ export class AppComponent implements OnInit, OnDestroy {
 
   constructor(
     public authService: AuthService,
-    private chatService: ChatService,
+    private readonly chatService: ChatService,
     public musicService: MusicService,
-    private notificationService: NotificationService,
+    private readonly notificationService: NotificationService,
     public maintenanceService: MaintenanceService,
-    private pwaUpdate: PwaUpdateService,
-    private apiBase: ApiBaseService,
-    private http: HttpClient,
-    private router: Router,
+    private readonly pwaUpdate: PwaUpdateService,
+    private readonly apiBase: ApiBaseService,
+    private readonly http: HttpClient,
+    private readonly router: Router,
     public playerPreferences: PlayerPreferencesService,
-    private roomCalls: RoomCallsService
+    private readonly roomCalls: RoomCallsService
   ) {
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
@@ -160,14 +160,14 @@ export class AppComponent implements OnInit, OnDestroy {
     localStorage.setItem('everload-install-dismissed', '1');
   }
 
-  private onBeforeInstallPrompt = (event: Event): void => {
+  private readonly onBeforeInstallPrompt = (event: Event): void => {
     event.preventDefault();
     if (localStorage.getItem('everload-install-dismissed') === '1' || this.isStandalone()) return;
     this.installPrompt = event as InstallPromptEvent;
     this.installAvailable = true;
   };
 
-  private onAppInstalled = (): void => {
+  private readonly onAppInstalled = (): void => {
     this.installPrompt = null;
     this.installAvailable = false;
     localStorage.removeItem('everload-install-dismissed');

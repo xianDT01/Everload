@@ -13,7 +13,7 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
   toasts: ToastNotification[] = [];
   private sub!: Subscription;
 
-  constructor(private notificationService: NotificationService, private router: Router) {}
+  constructor(private readonly notificationService: NotificationService, private readonly router: Router) {}
 
   ngOnInit(): void {
     this.sub = this.notificationService.toasts$.subscribe(toasts => {

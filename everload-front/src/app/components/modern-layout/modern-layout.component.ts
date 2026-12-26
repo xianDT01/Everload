@@ -19,7 +19,7 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
   showFullscreen = false;
   /** The quick search of Ctrl+K. */
   finding = false;
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
 
   get colorScheme(): 'dark' | 'light' {
     return this.appearance.themes.find(theme => theme.id === this.currentTheme)?.dark === false ? 'light' : 'dark';
@@ -30,8 +30,8 @@ export class ModernLayoutComponent implements OnInit, OnDestroy {
     return (this.showQueue || this.showNowPlaying) && !(this.rooms.view && window.location.pathname.includes('/modern/rooms'));
   }
 
-  constructor(private music: MusicService, public modState: ModernStateService,
-    public appearance: ModernAppearanceService, private rooms: RoomsService) {}
+  constructor(private readonly music: MusicService, public modState: ModernStateService,
+    public appearance: ModernAppearanceService, private readonly rooms: RoomsService) {}
 
   ngOnInit() {
     this.rooms.resume();

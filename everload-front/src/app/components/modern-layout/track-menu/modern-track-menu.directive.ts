@@ -9,7 +9,7 @@ export class ModernTrackMenuDirective implements OnDestroy {
   private press?: ReturnType<typeof setTimeout>;
   private opened = false;
 
-  constructor(private menu: ModernTrackMenuService) {}
+  constructor(private readonly menu: ModernTrackMenuService) {}
 
   ngOnDestroy(): void { clearTimeout(this.press); }
 

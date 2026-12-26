@@ -29,9 +29,9 @@ export class PartyComponent implements OnInit, OnDestroy {
   readonly search$ = new Subject<string>();
   private code = '';
   private token: string | null = null;
-  private subs = new Subscription();
+  private readonly subs = new Subscription();
 
-  constructor(private http: HttpClient, private route: ActivatedRoute) {}
+  constructor(private readonly http: HttpClient, private readonly route: ActivatedRoute) {}
 
   private get url(): string { return `/api/party/${encodeURIComponent(this.code)}`; }
   private get key(): string { return `ev_party_${this.code}`; }

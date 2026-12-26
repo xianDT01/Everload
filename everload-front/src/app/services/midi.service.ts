@@ -32,8 +32,8 @@ export class MidiService implements OnDestroy {
   private connecting: Promise<boolean> | null = null;
   private preferredDeviceId: string | null = null;
   private manuallyDisabled = false;
-  private heldNotes = new Set<string>();
-  private pendingActions = new Map<string, MidiActionPayload>();
+  private readonly heldNotes = new Set<string>();
+  private readonly pendingActions = new Map<string, MidiActionPayload>();
   private actionTimer?: ReturnType<typeof setTimeout>;
   private lastDiagnosticAt = 0;
   private destroyed = false;
@@ -56,9 +56,9 @@ export class MidiService implements OnDestroy {
   private mappings: Record<string, Record<string, string>> = {};
 
   // Track which device IDs have already had preset auto-detection run.
-  private autoDetectedIds = new Set<string>();
+  private readonly autoDetectedIds = new Set<string>();
 
-  constructor(private ngZone: NgZone) {
+  constructor(private readonly ngZone: NgZone) {
     this.loadMappings();
     this.isSupported = typeof navigator !== 'undefined' && typeof (navigator as any).requestMIDIAccess === 'function';
     if (!this.isSupported) this.status$.next('UNSUPPORTED');

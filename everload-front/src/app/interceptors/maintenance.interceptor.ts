@@ -10,7 +10,7 @@ import { MaintenanceService } from '../services/maintenance.service';
 @Injectable()
 export class MaintenanceInterceptor implements HttpInterceptor {
 
-  constructor(private maintenanceService: MaintenanceService) {}
+  constructor(private readonly maintenanceService: MaintenanceService) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     return next.handle(req).pipe(

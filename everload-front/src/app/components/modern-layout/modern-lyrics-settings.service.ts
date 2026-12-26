@@ -10,7 +10,7 @@ const LIMIT = 30;
 export class ModernLyricsSettingsService {
   readonly changes$ = new Subject<void>();
   private level = this.readLevel();
-  private offsets = new Map<string, number>(this.readOffsets());
+  private readonly offsets = new Map<string, number>(this.readOffsets());
 
   get scale(): number { return SCALES[this.level]; }
   get canGrow(): boolean { return this.level < SCALES.length - 1; }

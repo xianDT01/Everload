@@ -16,7 +16,7 @@ export class SleepTimerService {
   private ticker?: ReturnType<typeof setInterval>;
   private fading = false;
 
-  constructor(private music: MusicService) {}
+  constructor(private readonly music: MusicService) {}
 
   get state(): SleepTimerState { return this.subject.value; }
 

@@ -23,7 +23,7 @@ export class RoomSummaryComponent implements OnChanges {
   saving = false;
   saved = false;
 
-  constructor(public rooms: RoomsService, private music: MusicService, private notify: NotificationService, private translate: TranslateService) {}
+  constructor(public rooms: RoomsService, private readonly music: MusicService, private readonly notify: NotificationService, private readonly translate: TranslateService) {}
 
   ngOnChanges(): void {
     const { songs, points, since, until } = this.summary;

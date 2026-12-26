@@ -24,12 +24,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   unreadCount = 0;
   randomTracks: MusicMetadataDto[] = [];
 
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
 
   constructor(
-    private translate: TranslateService,
+    private readonly translate: TranslateService,
     public authService: AuthService,
-    private router: Router,
+    private readonly router: Router,
     public chatService: ChatService,
     public musicService: MusicService
   ) {

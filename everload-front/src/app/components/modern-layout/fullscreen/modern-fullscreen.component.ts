@@ -45,7 +45,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   history: HistoryEntry[] = [];
   historyLoading = false;
 
-  private subs: Subscription[] = [];
+  private readonly subs: Subscription[] = [];
   private prevVolume = 1;
 
   constructor(public music: MusicService, public state$: ModernStateService,
@@ -130,7 +130,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   }
 
   fmt(s: number): string {
-    if (!s || !isFinite(s)) return '0:00';
+    if (!s || !Number.isFinite(s)) return '0:00';
     return `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
   }
 

@@ -60,8 +60,8 @@ export class SetupComponent implements OnInit, OnDestroy {
       fields: [{ key: 'acoustidApiKey', label: 'API_KEY', value: '', visible: false }] }
   ];
 
-  constructor(private fb: FormBuilder, private setup: SetupService, public auth: AuthService,
-              private router: Router, private translate: TranslateService, private changeDetector: ChangeDetectorRef) {}
+  constructor(private readonly fb: FormBuilder, private readonly setup: SetupService, public auth: AuthService,
+              private readonly router: Router, private readonly translate: TranslateService, private readonly changeDetector: ChangeDetectorRef) {}
 
   t(key: string, params?: object): string { return this.translate.instant('SETUP.' + key, params); }
   async ngOnInit(): Promise<void> {

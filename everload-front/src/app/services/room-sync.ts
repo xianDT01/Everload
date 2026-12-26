@@ -32,7 +32,7 @@ export class RoomSync {
   private judgeSeek = false;
   private startTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(private music: MusicService, private reports: SyncReports, private clock: () => number = Date.now) {}
+  constructor(private readonly music: MusicService, private readonly reports: SyncReports, private readonly clock: () => number = Date.now) {}
 
   /** Second of the song that should be sounding now; negative during the short wait before it starts. */
   target(view: RoomView): number {

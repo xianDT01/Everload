@@ -44,10 +44,10 @@ export class ModernRoomsComponent implements OnInit, OnDestroy {
   invited = new Set<string>();
   readonly guest$ = new Subject<string>();
   private timer?: ReturnType<typeof setInterval>;
-  private subs = new Subscription();
+  private readonly subs = new Subscription();
 
-  constructor(public rooms: RoomsService, private music: MusicService, private notify: NotificationService,
-    private translate: TranslateService, private host: ElementRef<HTMLElement>, private route: ActivatedRoute, private router: Router) {}
+  constructor(public rooms: RoomsService, private readonly music: MusicService, private readonly notify: NotificationService,
+    private readonly translate: TranslateService, private readonly host: ElementRef<HTMLElement>, private readonly route: ActivatedRoute, private readonly router: Router) {}
 
   ngOnInit(): void {
     this.refresh();

@@ -53,7 +53,7 @@ export class XpSnakeComponent implements OnInit, OnChanges, OnDestroy {
   private request?: Subscription;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(private http: HttpClient, private api: ApiBaseService, private zone: NgZone, private host: ElementRef<HTMLElement>) {}
+  constructor(private readonly http: HttpClient, private readonly api: ApiBaseService, private readonly zone: NgZone, private readonly host: ElementRef<HTMLElement>) {}
 
   get modeHint(): string { return this.modes.find(mode => mode.id === this.saved.mode)!.hint; }
   private get url(): string { return `${this.api.backendUrl || ''}/api/snake`; }

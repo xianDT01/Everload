@@ -51,15 +51,15 @@ export class ModernSidebarComponent implements OnInit, OnDestroy {
   paths: NasPath[] = [];
   selectedPathId: number | null = null;
   private sub!: Subscription;
-  private orderListener = (e: Event) => {
+  private readonly orderListener = (e: Event) => {
     const order = (e as CustomEvent<string[]>).detail;
     this.navItems = this.buildOrder(order);
   };
 
   constructor(
     public state: ModernStateService,
-    private router: Router,
-    private host: ElementRef<HTMLElement>
+    private readonly router: Router,
+    private readonly host: ElementRef<HTMLElement>
   ) {}
 
   ngOnInit() {

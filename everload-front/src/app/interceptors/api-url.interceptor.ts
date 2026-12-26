@@ -10,7 +10,7 @@ import { ApiBaseService } from '../services/api-base.service';
 
 @Injectable()
 export class ApiUrlInterceptor implements HttpInterceptor {
-  constructor(private apiBase: ApiBaseService) {}
+  constructor(private readonly apiBase: ApiBaseService) {}
 
   intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     const url = this.apiBase.withBackend(req.url);
