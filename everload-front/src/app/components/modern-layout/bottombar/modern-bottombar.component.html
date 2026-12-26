@@ -223,7 +223,7 @@
 </div>
 
 <!-- Metadata editor for the active NAS track -->
-<div class="mb-modal-backdrop" *ngIf="showMetadataEditor && canEditMetadata" (click)="closeMetadataEditor()">
+<div class="mb-modal-backdrop" *ngIf="showMetadataEditor && editTarget" (click)="closeMetadataEditor()">
   <section class="mb-metadata-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="mb-metadata-head">
       <div>
@@ -245,8 +245,8 @@
       <input [value]="metadataForm.year" (input)="setMetadataField('year', $any($event.target).value)" [disabled]="metadataSaving" />
     </label>
     <div class="mb-cover-editor">
-      <img *ngIf="coverPreviewUrl || track?.hasCover" [src]="coverPreviewUrl || coverUrl" alt="" />
-      <span *ngIf="!coverPreviewUrl && !track?.hasCover">♪</span>
+      <img *ngIf="coverPreviewUrl || editTarget.track.hasCover" [src]="coverPreviewUrl || editCoverUrl" alt="" />
+      <span *ngIf="!coverPreviewUrl && !editTarget.track.hasCover">♪</span>
       <div>
         <strong>{{ 'WINDOWS.MANAGER_COVER_LABEL' | translate }}</strong>
         <input [attr.aria-label]="'WINDOWS.MANAGER_COVER_LABEL' | translate" type="file" accept="image/jpeg,image/png" (change)="onCoverFileSelected($event)" [disabled]="coverUploading" />

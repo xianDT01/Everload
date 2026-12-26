@@ -312,8 +312,8 @@
         <!-- Metadata edit form -->
         <div class="np-manager-meta-edit" *ngIf="metadataEditing && state?.currentTrack">
           <div class="np-cover-editor">
-            <img *ngIf="coverPreviewUrl || playerHasCover()" [src]="coverPreviewUrl || playerCoverUrl()" alt="" />
-            <span *ngIf="!coverPreviewUrl && !playerHasCover()">♪</span>
+            <img *ngIf="coverPreviewUrl || editCoverUrl" [src]="coverPreviewUrl || editCoverUrl" alt="" />
+            <span *ngIf="!coverPreviewUrl && !editCoverUrl">♪</span>
             <div>
               <label for="np-meta-cover">{{ 'WINDOWS.MANAGER_COVER_LABEL' | translate }}</label>
               <input id="np-meta-cover" type="file" accept="image/jpeg,image/png" (change)="onCoverFileSelected($event)" [disabled]="coverUploading" />

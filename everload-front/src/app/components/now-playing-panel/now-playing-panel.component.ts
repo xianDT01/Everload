@@ -1988,9 +1988,25 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   coverUploading = false;
   metadataSuggestion: { title: string; artist: string; album: string; rawTitle?: string; channelName?: string } | null = null;
 
+  /** Song of the open form: another one may start playing before the person saves. */
+  private editing: { track: MusicMetadataDto; pathId: number } | null = null;
+
+  private get editTarget(): { track: MusicMetadataDto; pathId: number } | null {
+    if (this.editing) return this.editing;
+    const track = this.state?.currentTrack;
+    return track ? { track, pathId: track.nasPathId ?? this.state?.pathId ?? this.winampQueue.pathId } : null;
+  }
+
+  get editCoverUrl(): string {
+    const target = this.editTarget;
+    return target ? this.musicService.getPlaybackCoverUrl(target.track, target.pathId) : '';
+  }
+
   openMetadataEdit(): void {
-    if (!this.state?.currentTrack) return;
-    const t = this.state.currentTrack;
+    this.editing = null;
+    this.editing = this.editTarget;
+    if (!this.editing) return;
+    const t = this.editing.track;
     this.metaTitle = t.title || t.name || '';
     this.metaArtist = t.artist || '';
     this.metaAlbum = t.album || '';
@@ -2004,6 +2020,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   cancelMetadataEdit(): void {
     this.clearCoverPreview();
     this.metadataEditing = false;
+    this.editing = null;
     this.metadataSuggestion = null;
     this.musicManagerStatus = '';
   }
@@ -2026,8 +2043,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   uploadTrackCover(): void {
-    const track = this.state?.currentTrack;
-    const pathId = track?.nasPathId ?? this.state?.pathId ?? this.winampQueue.pathId;
+    const { track, pathId } = this.editTarget ?? {};
     if (!track || !pathId || !this.coverFile || !this.canManageNas || this.coverUploading) return;
     this.coverUploading = true;
     this.nasService.uploadTrackCover(pathId, track.path, this.coverFile).subscribe({
@@ -2054,9 +2070,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   saveMetadata(): void {
-    if (!this.state?.currentTrack || !this.canManageNas) return;
-    const track = this.state.currentTrack;
-    const pathId = track.nasPathId ?? this.state.pathId ?? this.winampQueue.pathId;
+    const target = this.editTarget;
+    if (!target || !this.canManageNas) return;
+    const { track, pathId } = target;
     if (!pathId) { this.musicManagerStatus = 'WINDOWS.MANAGER_METADATA_ERROR'; return; }
 
     this.metadataLoading = true;
@@ -2070,6 +2086,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         (track as any).year = this.metaYear;
         this.metadataLoading = false;
         this.metadataEditing = false;
+        this.editing = null;
         this.clearCoverPreview();
         this.metadataSuggestion = null;
         this.musicManagerStatus = 'WINDOWS.MANAGER_METADATA_SAVED';
@@ -2085,8 +2102,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   fetchYoutubeMetadata(): void {
-    if (!this.state?.currentTrack) return;
-    const t = this.state.currentTrack;
+    const t = this.editTarget?.track;
+    if (!t) return;
     const query = t.title || t.name || '';
     if (!query) return;
 

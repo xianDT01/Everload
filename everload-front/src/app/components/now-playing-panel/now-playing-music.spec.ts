@@ -315,6 +315,24 @@ describe('Windows desktop: music manager', () => {
     expect(h.music.fetchCoverIfNeeded).toHaveBeenCalledWith(track, true);
   });
 
+  it('saves on the song that was being edited even if another one starts', () => {
+    const track = h.player$.value.currentTrack;
+    h.nas.updateMetadata.and.returnValue(of({}));
+    h.nas.uploadTrackCover.and.returnValue(of({}));
+    h.desktop.openMetadataEdit();
+    h.desktop.metaTitle = 'Otro';
+    const next = song('siguiente.mp3', { title: 'Siguiente' });
+    h.player$.next({ ...h.player$.value, currentTrack: next });
+    h.desktop.coverFile = new File(['x'], 'c.png', { type: 'image/png' });
+    h.desktop.uploadTrackCover();
+    h.desktop.saveMetadata();
+    expect(h.nas.uploadTrackCover.calls.mostRecent().args[1]).toBe(track.path);
+    expect(h.nas.updateMetadata.calls.mostRecent().args[1]).toBe(track.path);
+    expect([track.title, next.title]).toEqual(['Otro', 'Siguiente']);
+    h.desktop.openMetadataEdit();
+    expect(h.desktop.metaTitle).toBe('Siguiente');
+  });
+
   it('proposes metadata from the web and lets it be rejected', () => {
     h.desktop.fetchYoutubeMetadata();
     expect(h.desktop.musicManagerStatus).toContain('NOT_FOUND');

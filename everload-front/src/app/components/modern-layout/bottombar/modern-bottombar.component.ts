@@ -292,9 +292,27 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     return this.auth.canManageNas() && this.isNasTrack;
   }
 
+  /** Song of the open editor: another one may start playing before the person saves. */
+  private editing: { track: MusicMetadataDto; pathId: number } | null = null;
+
+  /** What the editor changes, or null when the person may not change it. */
+  get editTarget(): { track: MusicMetadataDto; pathId: number } | null {
+    if (this.editing) return this.auth.canManageNas() ? this.editing : null;
+    const track = this.track;
+    return track && this.canEditMetadata ? { track, pathId: track.nasPathId ?? this.state?.pathId ?? 0 } : null;
+  }
+
+  get editCoverUrl(): string {
+    const target = this.editTarget;
+    return target ? this.music.getPlaybackCoverUrl(target.track, target.pathId) : '';
+  }
+
   openMetadataEditor() {
-    const t = this.track;
-    if (!t || !this.canEditMetadata) return;
+    this.editing = null;
+    const target = this.editTarget;
+    if (!target) return;
+    this.editing = target;
+    const t = target.track;
     this.clearCoverPreview();
     this.metadataForm = {
       title: t.title || t.name || '',
@@ -309,12 +327,13 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   closeMetadataEditor() {
     if (!this.metadataSaving && !this.coverUploading) {
       this.showMetadataEditor = false;
+      this.editing = null;
       this.clearCoverPreview();
     }
   }
 
   onCoverFileSelected(event: Event) {
-    if (!this.canEditMetadata) return;
+    if (!this.editTarget) return;
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -332,9 +351,9 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   }
 
   uploadTrackCover() {
-    const t = this.track;
-    const pathId = t?.nasPathId ?? this.state?.pathId ?? 0;
-    if (!t || !pathId || !this.coverFile || !this.canEditMetadata || this.coverUploading) return;
+    const target = this.editTarget;
+    if (!target || !this.coverFile || this.coverUploading) return;
+    const { track: t, pathId } = target;
     this.coverUploading = true;
     this.metadataError = '';
     this.nas.uploadTrackCover(pathId, t.path, this.coverFile).subscribe({
@@ -364,9 +383,9 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   }
 
   saveMetadata() {
-    const t = this.track;
-    const pathId = t?.nasPathId ?? this.state?.pathId ?? 0;
-    if (!t || !pathId || !this.canEditMetadata || this.metadataSaving || this.coverUploading) return;
+    const target = this.editTarget;
+    if (!target || this.metadataSaving || this.coverUploading) return;
+    const { track: t, pathId } = target;
 
     this.metadataSaving = true;
     this.metadataError = '';
@@ -380,6 +399,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
           this.modState.invalidateOverview(pathId);
           this.metadataSaving = false;
           this.showMetadataEditor = false;
+          this.editing = null;
           this.notify.showToast('success', 'Metadatos actualizados', 'Los cambios ya se han guardado en el NAS.');
         },
         error: (err) => {
