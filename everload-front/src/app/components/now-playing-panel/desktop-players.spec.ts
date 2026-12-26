@@ -126,6 +126,30 @@ describe('Players of the desktop', () => {
     player.skin = 'macos'; player.apply(); expect(w.panel.setSkin).toHaveBeenCalledOnceWith('macos');
     for (const name of player.menus) { player.bar(name, { type: 'click', currentTarget: fixture.nativeElement, preventDefault: () => {}, stopPropagation: () => {} } as any); fixture.detectChanges(); expect(player.menu!.items.length).withContext(name).toBeGreaterThan(0); player.menu = null; }
   });
+  it('opens its menus with nothing playing and changes the skin from the chooser', () => {
+    const media = w.player(XpMediaPlayerComponent), page: HTMLElement = media.nativeElement;
+    for (const button of Array.from(page.querySelectorAll<HTMLElement>('.menubar button'))) { button.click(); media.detectChanges(); expect(page.querySelector('app-player-menu')).withContext(button.textContent!).not.toBeNull(); }
+    page.querySelectorAll<HTMLElement>('.features button')[3].click(); media.detectChanges();
+    expect(page.querySelector<HTMLButtonElement>('.sample .use')!.disabled).toBeTrue();
+    page.querySelectorAll<HTMLElement>('.skins li button')[1].click(); media.detectChanges();
+    page.querySelector<HTMLElement>('.sample .use')!.click();
+    expect(w.panel.setSkin).toHaveBeenCalledOnceWith('macos');
+    const mac = w.player(MacMusicComponent); mac.nativeElement.querySelectorAll('.extras button')[2].click(); mac.detectChanges();
+    expect(mac.nativeElement.querySelector('app-player-menu')).not.toBeNull();
+  });
+  it('closes a menu by pressing anywhere else, or its own button again', () => {
+    w.state$.next({ ...w.state$.value, currentTrack: tracks()[0] });
+    const mac = w.player(MacMusicComponent), page: HTMLElement = mac.nativeElement, menu = () => !!page.querySelector('app-player-menu');
+    const press = (target: HTMLElement) => { target.dispatchEvent(new Event('pointerdown', { bubbles: true })); target.click(); mac.detectChanges(); };
+    const frame = document.createElement('div'); frame.addEventListener('click', event => event.stopPropagation()); document.body.append(frame); frame.append(page);
+    for (const button of [page.querySelector<HTMLElement>('.more')!, page.querySelectorAll<HTMLElement>('.extras button')[2]]) {
+      press(button); expect(menu()).toBeTrue();
+      press(page.querySelector<HTMLElement>('main') ?? page); expect(menu()).withContext('elsewhere in the window').toBeFalse();
+      press(button); press(button); expect(menu()).withContext('the same button').toBeFalse();
+      press(button); press(document.body); expect(menu()).withContext('outside the window').toBeFalse();
+    }
+    frame.remove();
+  });
   it('Mac music goes through artists and albums and comes back', () => {
     const fixture = w.player(MacMusicComponent), player = fixture.componentInstance;
     player.go('artists'); fixture.detectChanges();

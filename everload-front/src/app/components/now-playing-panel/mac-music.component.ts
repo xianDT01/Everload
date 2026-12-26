@@ -16,7 +16,7 @@ const ROW = 28;
   selector: 'app-mac-music', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, ScrollingModule, TranslateModule, PlayerMenuComponent],
   templateUrl: './mac-music.component.html', styleUrls: ['./mac-music.component.css'],
-  host: { '(document:click)': 'menu = null', '[class.dark]': 'dark' }
+  host: { '[class.dark]': 'dark' }
 })
 export class MacMusicComponent extends DesktopPlayer {
   @ViewChild('list') list?: CdkVirtualScrollViewport;

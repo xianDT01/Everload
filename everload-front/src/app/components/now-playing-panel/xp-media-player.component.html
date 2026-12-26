@@ -49,7 +49,8 @@
     <div *ngSwitchCase="'skins'" class="skins">
       <div class="bar"><button type="button" class="soft" (click)="apply()">✓ {{ 'XPM.APPLY_SKIN' | translate }}</button><button type="button" class="soft" (click)="panel.openWinampSkins()">{{ 'WINAMP.SKINS' | translate }}…</button></div>
       <ul><li *ngFor="let item of panel.skinOptions"><button type="button" [class.on]="skin === item.id" (click)="skin = item.id" (dblclick)="skin = item.id; apply()">{{ item.name }}</button></li></ul>
-      <div class="sample" [attr.data-skin]="skin"><div><i></i><b></b><span></span><em></em></div></div>
+      <div class="sample" [attr.data-skin]="skin"><div aria-hidden="true"><i></i><b></b><span></span><em></em></div>
+        <button type="button" class="use" [disabled]="skin === 'wmp'" (click)="apply()">{{ (skin === 'wmp' ? 'XPM.SKIN_NOW' : 'XPM.APPLY_SKIN') | translate }}</button></div>
     </div>
 
     <!-- Library -->

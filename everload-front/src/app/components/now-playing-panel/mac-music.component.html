@@ -28,7 +28,7 @@
       <span class="pic"><i>♪</i><ng-container *ngFor="let url of [cover]"><img *ngIf="url" [src]="url" alt="" (error)="noCover($event)"></ng-container></span>
       <ng-container *ngIf="song; else logo">
         <div class="text"><strong>{{ title(song) }}</strong><small>{{ song.artist || ('XPM.UNKNOWN' | translate) }}<ng-container *ngIf="song.album"> — {{ song.album }}</ng-container></small></div>
-        <button type="button" class="more" [attr.aria-label]="'XPM.OPTIONS' | translate" (click)="songMenu($event, song, music.queueSnapshot.index, queue)"><span class="material-icons">more_horiz</span></button>
+        <button type="button" class="more" aria-haspopup="menu" [attr.aria-label]="'XPM.OPTIONS' | translate" (click)="songMenu($event, song, music.queueSnapshot.index, queue)"><span class="material-icons">more_horiz</span></button>
         <time>{{ time(state.currentTime) }}</time><time class="left">-{{ time(state.duration - state.currentTime) }}</time>
         <input type="range" min="0" max="1000" [value]="at * 10" [style.--at]="at + '%'" [disabled]="!state.duration" [attr.aria-label]="'XPM.POSITION' | translate" (input)="seek($event)">
       </ng-container>
@@ -38,7 +38,7 @@
       <span class="material-icons" aria-hidden="true">volume_mute</span><input class="volume" type="range" min="0" max="100" [value]="panel.currentVolumePercent" [style.--at]="panel.currentVolumePercent + '%'" [attr.aria-label]="'XPM.VOLUME' | translate" (input)="volume($event)"><span class="material-icons" aria-hidden="true">volume_up</span>
       <button type="button" [class.on]="side === 'lyrics'" [attr.aria-pressed]="side === 'lyrics'" [title]="'MUSIC.LYRICS' | translate" [attr.aria-label]="'MUSIC.LYRICS' | translate" (click)="open('lyrics')"><span class="material-icons">lyrics</span></button>
       <button type="button" [class.on]="side === 'queue'" [attr.aria-pressed]="side === 'queue'" [title]="'XPM.UP_NEXT' | translate" [attr.aria-label]="'XPM.UP_NEXT' | translate" (click)="open('queue')"><span class="material-icons">format_list_bulleted</span></button>
-      <button type="button" [title]="'XPM.OPTIONS' | translate" [attr.aria-label]="'XPM.OPTIONS' | translate" (click)="options($event)"><span class="material-icons">more_vert</span></button>
+      <button type="button" [title]="'XPM.OPTIONS' | translate" [attr.aria-label]="'XPM.OPTIONS' | translate" aria-haspopup="menu" (click)="options($event)"><span class="material-icons">more_vert</span></button>
     </div>
   </header>
 

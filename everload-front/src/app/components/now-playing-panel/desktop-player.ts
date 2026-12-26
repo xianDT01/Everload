@@ -37,6 +37,8 @@ export abstract class DesktopPlayer implements OnInit, OnDestroy {
   newList: string | null = null;
   protected readonly subs = new Subscription();
   private lastPath = '';
+  /** What the open menu belongs to: pressing it again closes it. */
+  private opener: EventTarget | null = null;
 
   constructor(public readonly music: MusicService, public readonly library: DesktopLibrary, protected readonly changes: ChangeDetectorRef) {}
 
@@ -153,10 +155,13 @@ export abstract class DesktopPlayer implements OnInit, OnDestroy {
   // ── Menus ──
   openMenu(event: MouseEvent, items: MenuEntry[], name = ''): void {
     event.preventDefault(); event.stopPropagation();
-    if (name && this.menu?.name === name && event.type === 'click') { this.menu = null; return; }
+    const opener = event.currentTarget;
+    if (this.menu && opener === this.opener && event.type === 'click') { this.menu = null; return; }
+    this.opener = opener;
     const box = name ? (event.currentTarget as HTMLElement).getBoundingClientRect() : null;
     this.menu = null; this.changes.detectChanges(); // A new menu measures itself again.
     this.menu = { x: box ? box.left : event.clientX, y: box ? box.bottom : event.clientY, items, name };
+    this.changes.markForCheck(); // Drawing it empty used up the mark of the click.
   }
   songMenu(event: MouseEvent, song: MusicMetadataDto, index: number, songs = this.rows): void {
     if (songs === this.rows) this.picked = index;

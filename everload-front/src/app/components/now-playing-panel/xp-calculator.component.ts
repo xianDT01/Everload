@@ -17,7 +17,7 @@ const GROUPS = 'everload.windows.calcGroups';
       <button type="button" class="red" (click)="press('Backspace')">{{ 'CALC.BACK' | translate }}</button><button type="button" class="red" (click)="press('Delete')">CE</button><button type="button" class="red" (click)="press('Escape')">C</button></div>
     <div class="keys"><button *ngFor="let key of layout" type="button" [class.red]="key.red" (click)="press(key.key)" [attr.aria-label]="key.name ? (key.name | translate) : null">{{ key.text }}</button></div>
     <app-player-menu *ngIf="menu" [items]="menu.items" [style.left.px]="menu.x" [style.top.px]="menu.y" (closed)="menu = null; focus()"></app-player-menu>`,
-  host: { tabindex: '0', role: 'group', '(keydown)': 'typed($event)', '(document:click)': 'menu = null' },
+  host: { tabindex: '0', role: 'group', '(keydown)': 'typed($event)' },
   styles: [`
     :host{display:flex;flex:1;flex-direction:column;gap:7px;box-sizing:border-box;min-height:0;padding:0 9px 10px;outline:0;background:#ece9d8;color:#000;font:11px Tahoma,sans-serif;user-select:none}
     nav{margin:0 -7px} nav button{padding:3px 7px;border:0;background:none;color:#000;font:inherit} nav button:is(:hover,.on){background:#316ac5;color:#fff}

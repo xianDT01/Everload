@@ -2498,6 +2498,7 @@
   "XPM.WHOLE_SCREEN": "Full screen",
   "XPM.SKIN": "Skin",
   "XPM.APPLY_SKIN": "Apply skin",
+  "XPM.SKIN_NOW": "This is the one in use",
   "XPM.DARK": "Dark mode",
   "XPM.ABOUT": "About the player",
   "XPM.ABOUT_TEXT": "An Everload tribute to the original. {{count}} songs in your library.",

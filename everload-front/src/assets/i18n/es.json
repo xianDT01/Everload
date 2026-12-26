@@ -2541,6 +2541,7 @@
   "XPM.WHOLE_SCREEN": "Pantalla completa",
   "XPM.SKIN": "Aspecto",
   "XPM.APPLY_SKIN": "Aplicar aspecto",
+  "XPM.SKIN_NOW": "Es el que estás usando",
   "XPM.DARK": "Modo oscuro",
   "XPM.ABOUT": "Acerca del reproductor",
   "XPM.ABOUT_TEXT": "Un homenaje de Everload al original. {{count}} canciones en tu biblioteca.",

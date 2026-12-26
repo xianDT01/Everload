@@ -18,7 +18,7 @@ const STAGE_KEY = 'everload.windows.wmpStage';
   selector: 'app-xp-media-player', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, ScrollingModule, TranslateModule, PlayerMenuComponent, PlayerVisualComponent],
   templateUrl: './xp-media-player.component.html', styleUrls: ['./xp-media-player.component.css'],
-  host: { '(document:click)': 'menu = null', '[class.whole]': 'panel?.isFullscreen' }
+  host: { '[class.whole]': 'panel?.isFullscreen' }
 })
 export class XpMediaPlayerComponent extends DesktopPlayer {
   @ViewChild('list') list?: CdkVirtualScrollViewport;

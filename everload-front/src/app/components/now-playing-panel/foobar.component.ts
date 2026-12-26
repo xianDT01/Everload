@@ -17,7 +17,7 @@ interface Tab { kind: PlaceKind; id?: string; label: string; plain?: boolean; }
 @Component({
   selector: 'app-foobar', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, ScrollingModule, TranslateModule, PlayerMenuComponent, PlayerVisualComponent],
-  templateUrl: './foobar.component.html', styleUrls: ['./foobar.component.css'], host: { '(document:click)': 'menu = null' }
+  templateUrl: './foobar.component.html', styleUrls: ['./foobar.component.css']
 })
 export class FoobarComponent extends DesktopPlayer {
   @ViewChild('list') list?: CdkVirtualScrollViewport;

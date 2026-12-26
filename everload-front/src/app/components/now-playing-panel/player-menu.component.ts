@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 
@@ -26,7 +26,7 @@ export interface MenuEntry {
     button:hover:not(:disabled),button:focus-visible{outline:0;background:var(--menu-hot,#316ac5);color:#fff} button:disabled{opacity:.45} .strong{font-weight:bold}
     i{width:18px;font-style:normal;text-align:center} span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} small{margin-left:18px;font-size:inherit;opacity:.75} b{width:10px;font-weight:normal;text-align:right}`]
 })
-export class PlayerMenuComponent implements AfterViewInit {
+export class PlayerMenuComponent implements AfterViewInit, OnDestroy {
   @Input() items: MenuEntry[] = [];
   @Input() nested = false;
   @Output() closed = new EventEmitter<void>();
@@ -39,7 +39,16 @@ export class PlayerMenuComponent implements AfterViewInit {
     own.style.left = `${Math.max(2, Math.min(box.left, innerWidth - box.width - 4))}px`;
     own.style.top = `${Math.max(2, Math.min(box.top, innerHeight - box.height - 34))}px`;
     own.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', this.outside, true); window.addEventListener('blur', this.leave);
   }
+  ngOnDestroy(): void { document.removeEventListener('pointerdown', this.outside, true); window.removeEventListener('blur', this.leave); }
+  /** The windows keep their clicks to themselves, so this listens before them. The button that opened the menu closes it on its own. */
+  private readonly outside = (event: Event): void => {
+    const target = event.target as Element, own = this.host.nativeElement;
+    if (own.contains(target) || target.closest?.('[aria-haspopup]') && own.parentElement?.contains(target)) return;
+    this.closed.emit();
+  };
+  private readonly leave = (): void => this.closed.emit();
   choose(entry: MenuEntry): void {
     if (entry.items) { this.open = entry; return; }
     this.closed.emit(); entry.run?.();
