@@ -1087,7 +1087,7 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
           let msg = `✅ ${res.removed} registro${res.removed !== 1 ? 's' : ''} eliminado${res.removed !== 1 ? 's' : ''}` +
             (res.total !== undefined ? ` de ${res.total}` : '') + '.';
           if (res.imagesRemoved !== undefined) {
-            msg += ` ${res.imagesRemoved} imagen${res.imagesRemoved !== 1 ? 'es' : ''} de artista borrada${res.imagesRemoved !== 1 ? 's' : ''} del servidor.`;
+            msg += ` ${res.imagesRemoved} ${res.imagesRemoved !== 1 ? 'imágenes' : 'imagen'} de artista borrada${res.imagesRemoved !== 1 ? 's' : ''} del servidor.`;
           }
           this.cleanupMsg[key] = msg;
         } else {

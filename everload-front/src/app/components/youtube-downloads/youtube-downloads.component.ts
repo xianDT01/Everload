@@ -3,11 +3,9 @@ import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
 import { NotificationService } from '../../services/notification.service';
 import { ChatService, ChatGroupDto, ActiveUser } from '../../services/chat.service';
 import { ApiBaseService } from '../../services/api-base.service';
-import { NasService, NasPath } from '../../services/nas.service';
 import { timeout } from 'rxjs';
 
 interface QueueItem {
@@ -19,8 +17,6 @@ interface QueueItem {
   audioFormat?: string;
   status: 'pending' | 'downloading' | 'completed' | 'failed' | 'cancelled';
   progress: number;
-  nasPathId?: number;
-  nasSubPath?: string;
   startedAt?: Date;
   completedAt?: Date;
   filename?: string;
@@ -57,15 +53,6 @@ export class YoutubeDownloadsComponent implements OnInit {
   private processingQueue = false;
   private cancelActiveDownload: (() => void) | null = null;
 
-  showNasBrowser = false;
-  nasDownloadType: 'video' | 'music' = 'video';
-  showNasModal = false;
-  nasPaths: NasPath[] = [];
-  selectedNasPathId: number | null = null;
-  nasSubPath = '';
-  nasLoadingPaths = false;
-  get hasNasAccess(): boolean { return this.authService.hasNasAccess(); }
-
   searchResults: any[] = [];
   searchQuery: string = '';
 
@@ -89,11 +76,9 @@ export class YoutubeDownloadsComponent implements OnInit {
     private readonly translate: TranslateService,
     private readonly sanitizer: DomSanitizer,
     private readonly route: ActivatedRoute,
-    private readonly authService: AuthService,
     private readonly notificationService: NotificationService,
     private readonly chatService: ChatService,
-    private readonly apiBase: ApiBaseService,
-    private readonly nas: NasService
+    private readonly apiBase: ApiBaseService
   ) {
     translate.setDefaultLang('gl');
     const savedLang = localStorage.getItem('language');
@@ -393,124 +378,6 @@ export class YoutubeDownloadsComponent implements OnInit {
     });
   }
 
-  private processItemToNas(item: QueueItem): Promise<void> {
-    // Asíncrono con polling: el guardado en NAS de audios largos (>~1h) superaba el
-    // timeout de cabeceras del proxy cuando era síncrono. Ahora encola un job y consulta
-    // el progreso, igual que la descarga de música al navegador.
-    return new Promise<void>((resolve) => {
-      let pollTimer: any = null;
-      let startSub: any = null;
-      let statusSub: any = null;
-      let settled = false;
-      let pollErrors = 0;
-      let pollCount = 0;
-      const MAX_POLL_ERRORS = 3;
-      const MAX_POLL_ATTEMPTS = 480; // 20 min at 2.5s intervals
-
-      const cleanup = () => {
-        if (pollTimer) clearInterval(pollTimer);
-        startSub?.unsubscribe?.();
-        statusSub?.unsubscribe?.();
-        this.cancelActiveDownload = null;
-      };
-
-      const fail = (message: string) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        this.ngZone.run(() => {
-          item.status = 'failed';
-          item.error = message || 'Error al guardar en NAS';
-          item.completedAt = new Date();
-          this.notificationService.showToast('error', 'Error NAS', item.error!);
-        });
-        resolve();
-      };
-
-      const complete = (filename: string) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        this.ngZone.run(() => {
-          item.filename = filename;
-          item.status = 'completed';
-          item.progress = 100;
-          item.completedAt = new Date();
-          this.notificationService.showToast('success', '💾 Guardado en NAS', filename);
-        });
-        resolve();
-      };
-
-      const pollJob = () => {
-        if (!item.downloadJobId || settled) return;
-        pollCount++;
-        if (pollCount > MAX_POLL_ATTEMPTS) {
-          fail('El guardado tardó demasiado (más de 20 min). Comprueba la conexión del servidor.');
-          return;
-        }
-        statusSub = this.http.get<DirectDownloadJob>(`${this.backendUrl}/downloadMusic/jobs/${item.downloadJobId}`).subscribe({
-          next: job => {
-            pollErrors = 0;
-            this.ngZone.run(() => {
-              item.progress = Math.max(item.progress, Math.min(job.progress || 0, 99));
-              item.filename = job.filename || item.filename;
-            });
-            if (job.status === 'DONE') {
-              complete(job.filename || item.filename || `${item.videoId}.mp3`);
-            } else if (job.status === 'ERROR') {
-              fail(job.error || 'yt-dlp no pudo preparar la canción');
-            }
-          },
-          error: (err) => {
-            pollErrors++;
-            if (pollErrors >= MAX_POLL_ERRORS) {
-              fail(err?.status === 404
-                ? 'El guardado fue interrumpido (el servidor se reinició)'
-                : 'No se pudo consultar el progreso del guardado');
-            }
-          }
-        });
-      };
-
-      this.ngZone.run(() => {
-        item.status = 'downloading';
-        item.startedAt = new Date();
-        item.progress = 3;
-        item.error = undefined;
-      });
-
-      const params: any = {
-        videoId: item.videoId,
-        format: item.audioFormat || 'mp3',
-        nasPathId: item.nasPathId,
-        subPath: item.nasSubPath || ''
-      };
-
-      startSub = this.http.post<DirectDownloadJob>(`${this.backendUrl}/saveMusicToNas/jobs`, null, { params }).subscribe({
-        next: job => {
-          this.ngZone.run(() => {
-            item.downloadJobId = job.jobId;
-            item.progress = Math.max(item.progress, job.progress || 5);
-          });
-          pollJob();
-          pollTimer = setInterval(pollJob, 2500);
-        },
-        error: err => fail(err?.error?.error || 'No se pudo iniciar el guardado')
-      });
-
-      this.cancelActiveDownload = () => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        this.ngZone.run(() => {
-          item.status = 'cancelled';
-          item.completedAt = new Date();
-        });
-        resolve();
-      };
-    });
-  }
-
   retryItem(id: string): void {
     const item = this.queue.find(i => i.id === id);
     if (!item) return;
@@ -566,15 +433,6 @@ export class YoutubeDownloadsComponent implements OnInit {
   formatTime(date?: Date): string {
     if (!date) return '';
     return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  }
-
-  // Original download methods kept for compatibility (now delegate to queue)
-  downloadVideo() {
-    this.addToQueue('video');
-  }
-
-  downloadMusic() {
-    this.addToQueue('music');
   }
 
   private extractVideoId(url: string): string | null {
@@ -635,13 +493,6 @@ export class YoutubeDownloadsComponent implements OnInit {
     });
   }
 
-  getEmbedUrl(videoUrl: string): SafeResourceUrl | null {
-    const videoId = this.extractVideoId(videoUrl);
-    return videoId
-      ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${videoId}`)
-      : null;
-  }
-
   playlistVideos: any[] = [];
   selectedVideos: Set<string> = new Set();
   isLoadingPlaylist: boolean = false;
@@ -686,10 +537,6 @@ export class YoutubeDownloadsComponent implements OnInit {
     }
     if (!this.showQueue) this.showQueue = true;
     this.processQueue();
-  }
-
-  delay(ms: number) {
-    return new Promise(resolve => setTimeout(resolve, ms));
   }
 
   getThumbnailUrl(videoId: string): string {
@@ -807,61 +654,5 @@ export class YoutubeDownloadsComponent implements OnInit {
       },
       error: () => this.notificationService.showToast('error', 'Error', 'No se pudo abrir el chat')
     });
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-
-  openNasBrowser(type: 'video' | 'music') {
-    if (!this.videoUrl.trim()) {
-      alert(this.translate.instant('PLEASE_ENTER_YOUTUBE_LINK'));
-      return;
-    }
-    if (!this.extractVideoId(this.videoUrl)) {
-      alert(this.translate.instant('INVALID_YOUTUBE_LINK'));
-      return;
-    }
-    this.nasDownloadType = type;
-    this.nasSubPath = '';
-    this.nasLoadingPaths = true;
-    this.showNasModal = true;
-    this.nas.getPaths().subscribe({
-      next: paths => {
-        this.nasPaths = paths.filter(p => p.writable);
-        this.selectedNasPathId = this.nasPaths[0]?.id ?? null;
-        this.nasLoadingPaths = false;
-      },
-      error: () => {
-        this.nasLoadingPaths = false;
-        this.showNasModal = false;
-        this.notificationService.showToast('error', 'NAS', 'No se pudieron cargar las carpetas del NAS');
-      }
-    });
-  }
-
-  closeNasModal() {
-    this.showNasModal = false;
-  }
-
-  confirmNasSave() {
-    if (!this.selectedNasPathId) return;
-    const videoId = this.extractVideoId(this.videoUrl);
-    if (!videoId) { alert(this.translate.instant('INVALID_YOUTUBE_LINK')); return; }
-    this.showNasModal = false;
-
-    const item: QueueItem = {
-      id: this.generateId(),
-      videoId,
-      title: videoId,
-      type: this.nasDownloadType,
-      resolution: this.nasDownloadType === 'video' ? this.resolution : undefined,
-      audioFormat: this.nasDownloadType === 'music' ? this.audioFormat : undefined,
-      status: 'pending',
-      progress: 0,
-      nasPathId: this.selectedNasPathId,
-      nasSubPath: this.nasSubPath.trim()
-    };
-    this.queue.push(item);
-    if (!this.showQueue) this.showQueue = true;
-    this.processQueue();
   }
 }
