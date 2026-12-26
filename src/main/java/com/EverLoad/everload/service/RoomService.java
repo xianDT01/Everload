@@ -458,6 +458,8 @@ public class RoomService {
         List<Track> tracks = new ArrayList<>();
         for (YtTrackDto song : ytMusic.search(query)) {
             if (tracks.size() >= 12) break;
+            // One result that cannot be shared must not spoil the whole search.
+            if (song.getVideoId() == null || !VIDEO_ID.matcher(song.getVideoId()).matches()) continue;
             tracks.add(clean(new Track(song.getVideoId(), song.getTitle(), song.getArtist(), song.getAlbum(), song.getDurationSeconds(),
                     "ytmusic", null, song.getThumbnailUrl())));
         }

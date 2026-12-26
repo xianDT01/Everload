@@ -265,4 +265,49 @@ class YtMusicDiscoverServiceTest {
     private JsonNode json(String value) throws Exception {
         return mapper.readTree(value);
     }
+
+    @Test
+    void homeShelvesKeepOnlyTheTilesThatLeadSomewhere() throws Exception {
+        String shelf = """
+                {"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{
+                    "title":{"runs":[{"text":"For you"}]},"strapline":{"runs":[{"text":"Today"}]},
+                    "moreContentButton":{"buttonRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"MORE"}}}}}},
+                  "contents":[
+                    {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Song"}]},"subtitle":{"runs":[{"text":"Ana • 3 views"}]},
+                      "navigationEndpoint":{"watchEndpoint":{"videoId":"v1"}}}},
+                    {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"List"}]},"navigationEndpoint":{"browseEndpoint":{"browseId":"VLPL1"}}}},
+                    {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Disc"}]},"navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb1"}}}},
+                    {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Ana"}]},"navigationEndpoint":{"browseEndpoint":{"browseId":"UC1"}}}},
+                    {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Mood"}]},"navigationEndpoint":{"browseEndpoint":{"browseId":"FEmusic_x"}}}},
+                    {"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Unknown"}]},"navigationEndpoint":{"browseEndpoint":{"browseId":"XX"}}}},
+                    {"musicTwoRowItemRenderer":{"navigationEndpoint":{"watchEndpoint":{"videoId":"untitled"}}}},
+                    {"musicResponsiveListItemRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"XX"}}}},
+                    {"other":{}}]}}
+                """;
+        String empty = """
+                {"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Empty"}]}}},"contents":[]}}
+                """;
+        String untitled = "{\"musicCarouselShelfRenderer\":{}}";
+        String more = "\"continuations\":[{\"nextContinuationData\":{\"continuation\":\"next\"}}]";
+        when(client.browse("FEmusic_home")).thenReturn(json("{\"contents\":{\"singleColumnBrowseResultsRenderer\":{\"tabs\":[{\"tabRenderer\":{\"content\":{\"sectionListRenderer\":{\"contents\":["
+                + shelf + "," + empty + "," + untitled + ",{\"other\":{}}]," + more + "}}}}]}}}"));
+        when(client.browseContinuation("next")).thenReturn(json("{\"continuationContents\":{\"sectionListContinuation\":{\"contents\":["
+                + shelf + "," + empty + "]}}}"));
+
+        YtDiscoverHomeDto home = service.fetchHome();
+        assertEquals("next", home.getContinuation());
+        assertEquals(1, home.getShelves().size());
+        var first = home.getShelves().get(0);
+        assertEquals("For you", first.getTitle());
+        assertEquals("Today", first.getStrapline());
+        assertEquals("MORE", first.getMoreBrowseId());
+        assertEquals(java.util.List.of(YtDiscoverItemDto.Type.SONG, YtDiscoverItemDto.Type.PLAYLIST, YtDiscoverItemDto.Type.ALBUM,
+                YtDiscoverItemDto.Type.ARTIST, YtDiscoverItemDto.Type.MOOD), first.getItems().stream().map(YtDiscoverItemDto::getType).toList());
+        assertEquals("Ana", first.getItems().get(0).getTrack().getArtist());
+        assertEquals("PL1", first.getItems().get(1).getPlaylistId());
+
+        YtDiscoverHomeDto next = service.fetchContinuation("next");
+        assertNull(next.getContinuation());
+        assertEquals(1, next.getShelves().size());
+    }
 }

@@ -172,4 +172,87 @@ class RoomServiceTest {
         assertThrows(ResponseStatusException.class, () -> service.create(ana, new Settings("Más", null, null, null)));
         assertDoesNotThrow(() -> service.create(bea, new Settings("De Bea", null, null, null)));
     }
+
+    @Test void everythingInsideNeedsToBeInside() {
+        String id = service.create(ana, new Settings("Dentro", null, null, null)).id();
+        List<org.junit.jupiter.api.function.Executable> actions = List.of(
+                () -> service.add("bea", id, nas("a.mp3")), () -> service.vote("bea", id, "x"), () -> service.remove("bea", id, "x"),
+                () -> service.skip("bea", id, new Skip("x", false)), () -> service.playback("bea", id, new Playback(true, null)),
+                () -> service.length("bea", id, new Length("x", 10)), () -> service.guess("bea", id, new Guess("x", "ana")),
+                () -> service.connect("bea", id), () -> service.summary("bea", id));
+        for (var action : actions) assertEquals(403, assertThrows(ResponseStatusException.class, action).getStatusCode().value());
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.join(ana, "nowhere")).getStatusCode().value());
+        assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.create(ana, new Settings(null, null, null, null))).getStatusCode().value());
+    }
+
+    @Test void theQueueIsVotedPausedAndEmptied() {
+        String id = service.create(ana, new Settings("Cola", null, null, null)).id();
+        service.join(ana, id); service.join(bea, id);
+        service.add("ana", id, nas("a.mp3")); service.add("ana", id, nas("b.mp3")); service.add("bea", id, nas("c.mp3"));
+        String last = service.join(ana, id).queue().stream().filter(item -> "c.mp3".equals(item.track().path())).findFirst().orElseThrow().id();
+        service.vote("ana", id, last);
+        assertEquals("c.mp3", service.join(ana, id).queue().get(0).track().path());
+        service.remove("bea", id, last);
+        assertEquals(List.of("b.mp3"), service.join(ana, id).queue().stream().map(item -> item.track().path()).toList());
+        service.playback("ana", id, new Playback(true, 10d));
+        assertFalse(service.list(ana).get(0).playing());
+        assertEquals("Cola", service.summary("bea", id).name());
+    }
+
+    @Test void whoeverIsRemovedLeavesAndTheOthersKeepListening() {
+        String id = service.create(ana, new Settings("Fuera", null, null, null)).id();
+        service.join(ana, id); service.join(bea, id);
+        assertNotNull(service.connect("bea", id));
+        assertNotNull(service.connect("ana", id));
+        service.say(ana, id, new Post("TEXT", "hola"));
+        service.kick("ana", id, "bea");
+        assertThrows(ResponseStatusException.class, () -> service.summary("bea", id));
+        assertEquals(List.of("ana"), service.join(ana, id).members().stream().map(Member::username).toList());
+        service.delete(ana, id);
+        assertTrue(service.list(ana).isEmpty());
+        assertNull(service.leave("ana", id));
+    }
+
+    @Test void aDamagedRoomDoesNotPreventTheOthersFromStarting() {
+        MusicRoom damaged = new MusicRoom();
+        damaged.setId("broken"); damaged.setOwnerId(1L); damaged.setState("{not json");
+        when(repository.findAll()).thenReturn(List.of(damaged));
+        assertDoesNotThrow(service::start);
+        assertTrue(service.list(ana).isEmpty());
+    }
+
+    @Test void phonesFindYoutubeSongsEvenIfOneResultIsBroken() {
+        String id = service.create(ana, new Settings("Fiesta", null, null, null)).id();
+        service.join(ana, id);
+        service.party(ana, id, true);
+        String code = service.join(ana, id).party();
+        String token = service.enterParty(code, "Marta").token();
+        when(ytMusic.search("queen")).thenReturn(List.of(
+                com.everload.everload.dto.YtTrackDto.builder().title("Broken").build(),
+                com.everload.everload.dto.YtTrackDto.builder().videoId("dQw4w9WgXcQ").title("One").artist("Queen").thumbnailUrl("not a url").build()));
+        List<GuestSong> found = service.partySearch(code, token, "queen", true);
+        assertEquals(List.of("One"), found.stream().map(GuestSong::title).toList());
+        assertNull(found.get(0).coverUrl());
+        assertThrows(ResponseStatusException.class, () -> service.partySearch(code, token, "q", true));
+
+        service.add("ana", id, nas("a.mp3"));
+        service.partyAdd(code, token, found.get(0).id());
+        GuestSong queued = service.partyView(code, token).queue().get(0);
+        assertTrue(queued.mine());
+        service.partyVote(code, token, queued.id());
+        assertTrue(service.partyView(code, token).name().endsWith("Marta"));
+    }
+
+    @Test void aFailedCallOrRadioDoesNotStopTheRoom() {
+        String id = service.create(ana, new Settings("Radio", null, false, true, null, null, true, System.currentTimeMillis() + 5 * 60_000, false)).id();
+        service.remind(bea, id);
+        doThrow(new IllegalStateException("db")).when(notifications).createNotification(any(), any(), any(), any(), any());
+        when(radio.pick(any(), any())).thenThrow(new IllegalStateException("db"));
+        service.join(ana, id);
+        service.tick();
+        verify(notifications, timeout(2000)).createNotification(any(), any(), any(), any(), any());
+        verify(radio, timeout(2000)).pick(any(), any());
+        assertDoesNotThrow(service::tick);
+        assertNull(service.join(ana, id).current());
+    }
 }
