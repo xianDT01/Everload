@@ -73,6 +73,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   private sub!: Subscription;
   private coverSub?: Subscription;
   private loadSub?: Subscription;
+  private artistSub?: Subscription;
   private indexPoll?: ReturnType<typeof setTimeout>;
   private imageRetryTimer?: ReturnType<typeof setTimeout>;
   private loadedPathId?: number;
@@ -151,6 +152,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
     this.coverSub?.unsubscribe();
     this.loadSub?.unsubscribe();
+    this.artistSub?.unsubscribe();
     if (this.indexPoll) clearTimeout(this.indexPoll);
     if (this.imageRetryTimer) clearTimeout(this.imageRetryTimer);
     this.stopFeaturedRotation();
@@ -636,7 +638,8 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
     this.artistError = '';
     this.artistLoading = true;
     const aliases = (artist.profile?.aliases || '').split(/[\n,]+/).map(a => a.trim()).filter(Boolean);
-    this.music.getArtistTracks(artist.pathId, artist.artist, aliases, 1000).subscribe({
+    this.artistSub?.unsubscribe();
+    this.artistSub = this.music.getArtistTracks(artist.pathId, artist.artist, aliases, 1000).subscribe({
       next: tracks => {
         const artistKeys = new Set([artist.artist, ...aliases].map(v => this.key(v)).filter(Boolean));
         this.selectedArtistTracks = tracks.filter(t => this.artistParts(t.artist || '').some(part => artistKeys.has(part)));
@@ -652,7 +655,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
     });
   }
 
-  closeArtist() { this.selectedArtist = null; this.selectedArtistTracks = []; this.artistError = ''; }
+  closeArtist() { this.artistSub?.unsubscribe(); this.selectedArtist = null; this.selectedArtistTracks = []; this.artistError = ''; }
 
   playArtistAll() {
     if (!this.selectedArtist || !this.selectedArtistTracks.length) return;
@@ -665,10 +668,12 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   }
 
   toggleFavFeatured() {
-    if (!this.featured) return;
-    const t = this.featured.track;
-    this.music.toggleFavorite(t.path, t.title, t.artist, t.album, this.featured.pathId)
-      .subscribe({ next: (res: any) => { this.featuredFav = !!res?.isFavorite; }, error: () => {} });
+    const f = this.featured;
+    if (!f) return;
+    const t = f.track;
+    // The banner rotates: a late answer about one song must not mark another.
+    this.music.toggleFavorite(t.path, t.title, t.artist, t.album, f.pathId)
+      .subscribe({ next: (res: any) => { if (this.featured === f) this.featuredFav = !!res?.isFavorite; }, error: () => {} });
   }
 
   /** Refresca el estado de "me gusta" del destacado actual. */
@@ -676,13 +681,16 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
     const f = this.featured;
     if (!f?.track?.path || (f.pathId ?? 0) < 0) { this.featuredFav = false; return; }
     this.music.checkFavorite(f.track.path, f.pathId)
-      .subscribe({ next: (res: any) => { this.featuredFav = !!res?.isFavorite; }, error: () => { this.featuredFav = false; } });
+      .subscribe({
+        next: (res: any) => { if (this.featured === f) this.featuredFav = !!res?.isFavorite; },
+        error: () => { if (this.featured === f) this.featuredFav = false; }
+      });
   }
 
   private artistParts(value: string): string[] {
     const full = this.key(value);
     const parts = value
-      .split(/\s*(?:,|;|&|\+|\/|\bfeat\.?\b|\bft\.?\b|\bcon\b|\band\b| y )\s*/i)
+      .split(/\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\band\b| y )\s*/i)
       .map(part => this.key(part))
       .filter(Boolean);
     return Array.from(new Set([full, ...parts].filter(Boolean)));

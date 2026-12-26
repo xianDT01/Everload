@@ -164,12 +164,14 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
     if (!fields.length || fields.some(field => !this.bulkValues[field].trim()) || this.pathId == null) return;
 
     const tracks = this.selectedTracks;
+    // Another library may be opened while the songs are being saved one by one.
+    const pathId = this.pathId;
     this.metadataSaving = true;
     let saved = 0;
     let failed = 0;
     from(tracks).pipe(
       concatMap(track => this.nas.updateMetadata(
-        track.nasPathId ?? this.pathId!,
+        track.nasPathId ?? pathId,
         track.path,
         this.bulkFields.title ? this.bulkValues.title.trim() : (track.title || track.name),
         this.bulkFields.artist ? this.bulkValues.artist.trim() : (track.artist || ''),

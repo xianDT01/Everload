@@ -40,6 +40,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
   lyricsSource = '';
   activeLyricIndex = -1;
   private lastLyricsTrackPath = '';
+  private lyricsSub?: Subscription;
 
   // History
   history: HistoryEntry[] = [];
@@ -70,6 +71,7 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subs.forEach(s => s.unsubscribe());
+    this.lyricsSub?.unsubscribe();
     this.backButtonListener?.remove?.();
   }
 
@@ -169,11 +171,13 @@ export class ModernFullscreenComponent implements OnInit, OnDestroy {
     const t = this.track;
     if (!t) return;
     this.lastLyricsTrackPath = t.path;
+    this.lyricsSub?.unsubscribe(); // A slow answer must not land on the next song.
     this.lyricsLoading = true;
     this.lrcLines = [];
     this.plainLyrics = '';
+    this.activeLyricIndex = -1;
     const pathId = this.state?.pathId ?? t.nasPathId ?? 0;
-    this.music.getLyrics(pathId, t.path, t.title || t.name, t.artist, t.duration, t.source)
+    this.lyricsSub = this.music.getLyrics(pathId, t.path, t.title || t.name, t.artist, t.duration, t.source)
       .subscribe({
         next: res => {
           this.lyricsSource = res.source;

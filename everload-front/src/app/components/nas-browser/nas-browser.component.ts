@@ -1,4 +1,5 @@
 import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { NasService, NasPath, NasFile } from '../../services/nas.service';
 
@@ -24,6 +25,7 @@ export class NasBrowserComponent implements OnInit {
   loading = false;
   error = '';
   mensaje = '';
+  private browseSub?: Subscription;
 
   ngOnInit(): void {
     this.loadPaths();
@@ -56,7 +58,8 @@ export class NasBrowserComponent implements OnInit {
     }
     this.loading = true;
     this.error = '';
-    this.nasService.browse(this.selectedPath.id, this.currentSubPath).subscribe({
+    this.browseSub?.unsubscribe();
+    this.browseSub = this.nasService.browse(this.selectedPath.id, this.currentSubPath).subscribe({
       next: (files) => { this.files = files; this.loading = false; },
       error: (err) => {
         this.error = err.error?.error || this.translate.instant('NAS.ERROR_LIST_FILES');

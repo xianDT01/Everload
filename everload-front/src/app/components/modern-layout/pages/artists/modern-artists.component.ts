@@ -59,6 +59,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   private sub!: Subscription;
   private artistRequestSub?: Subscription;
   private loadSub?: Subscription;
+  private profileSub?: Subscription;
   private indexPoll?: ReturnType<typeof setTimeout>;
   private imageRetryTimer?: ReturnType<typeof setTimeout>;
   private pendingArtistName = '';
@@ -72,6 +73,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.sub = this.state.pathId$.subscribe(pid => {
       this.loadSub?.unsubscribe();
+      this.profileSub?.unsubscribe();
       if (this.indexPoll) clearTimeout(this.indexPoll);
       this.pathId = pid;
       if (pid != null) this.load(pid);
@@ -86,6 +88,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
     this.artistRequestSub?.unsubscribe();
     this.loadSub?.unsubscribe();
+    this.profileSub?.unsubscribe();
     if (this.indexPoll) clearTimeout(this.indexPoll);
     if (this.imageRetryTimer) clearTimeout(this.imageRetryTimer);
   }
@@ -144,7 +147,8 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
 
         if (!unresolvedProfiles.length) return;
 
-        forkJoin(unresolvedProfiles.map(profile =>
+        this.profileSub?.unsubscribe();
+        this.profileSub = forkJoin(unresolvedProfiles.map(profile =>
           this.searchProfileTracks(pathId, profile).pipe(catchError(() => of([] as MusicMetadataDto[])))
         )).subscribe(resolvedLists => {
           resolvedLists.forEach((tracks, index) => {
@@ -489,7 +493,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
     if (exact) return exact;
 
     const parts = rawArtist
-      .split(/\s*(?:,|;|&|\+|\/|\bfeat\.?\b|\bft\.?\b|\bcon\b|\band\b| y )\s*/i)
+      .split(/\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\band\b| y )\s*/i)
       .map(part => this.key(part))
       .filter(Boolean);
 
@@ -505,7 +509,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
     const raw = (value || '').trim();
     if (!raw) return ['Desconocido'];
     const parts = raw
-      .split(/\s*(?:,|;|&|\+|\/|\bfeat\.?\b|\bft\.?\b|\bcon\b|\band\b| y )\s*/i)
+      .split(/\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\band\b| y )\s*/i)
       .map(part => part.trim())
       .filter(Boolean);
     const unique = new Map<string, string>();

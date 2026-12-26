@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { MusicService } from '../../../../services/music.service';
+import { Subscription } from 'rxjs';
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
 import { NasFile, NasPath, NasService } from '../../../../services/nas.service';
@@ -49,6 +50,8 @@ export class ModernDownloadsComponent implements OnInit, OnDestroy {
   pickerShowNewFolder = false;
   private pollRef: any;
   private debounce: any;
+  private searchSub?: Subscription;
+  private pickerSub?: Subscription;
 
   constructor(
     private music: MusicService,
@@ -72,18 +75,26 @@ export class ModernDownloadsComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     clearInterval(this.pollRef);
     clearTimeout(this.debounce);
+    this.searchSub?.unsubscribe();
+    this.pickerSub?.unsubscribe();
   }
 
   onInput() {
     clearTimeout(this.debounce);
-    if (!this.query.trim()) { this.results = []; return; }
+    if (!this.query.trim()) {
+      this.searchSub?.unsubscribe();
+      this.searching = false;
+      this.results = [];
+      return;
+    }
     this.debounce = setTimeout(() => this.doSearch(), 500);
   }
 
   doSearch() {
     if (!this.query.trim()) return;
     this.searching = true;
-    this.music.searchYouTube(this.query, 10).subscribe({
+    this.searchSub?.unsubscribe();
+    this.searchSub = this.music.searchYouTube(this.query, 10).subscribe({
       next: (res: any) => {
         this.results = (res.items || []).map((item: any) => ({
           videoId: item.id?.videoId || item.videoId,
@@ -213,7 +224,8 @@ export class ModernDownloadsComponent implements OnInit, OnDestroy {
     }
     this.pickerLoading = true;
     this.pickerError = '';
-    this.nas.browse(this.pickerPathId, this.pickerSubPath).subscribe({
+    this.pickerSub?.unsubscribe();
+    this.pickerSub = this.nas.browse(this.pickerPathId, this.pickerSubPath).subscribe({
       next: (files) => {
         this.pickerFiles = files.filter(f => f.directory).sort((a, b) => a.name.localeCompare(b.name));
         this.pickerLoading = false;

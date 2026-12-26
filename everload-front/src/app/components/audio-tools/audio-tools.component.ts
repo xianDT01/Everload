@@ -383,7 +383,9 @@ export class AudioToolsComponent implements OnDestroy {
 
   private extractFilename(cd: string): string {
     const match = /filename="?([^"]+)"?/.exec(cd);
-    return match ? decodeURIComponent(match[1]) : '';
+    if (!match) return '';
+    // A name like "100%.mp3" is not an encoded one.
+    try { return decodeURIComponent(match[1]); } catch { return match[1]; }
   }
 
   formatTime(sec: number): string {

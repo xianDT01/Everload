@@ -31,7 +31,7 @@ export class ModernSearchComponent implements OnInit, OnDestroy {
 
   onInput() {
     clearTimeout(this.debounce);
-    if (!this.query.trim()) { this.results = []; this.loading = false; return; }
+    if (!this.query.trim()) { this.searchSub?.unsubscribe(); this.results = []; this.loading = false; return; }
     this.debounce = setTimeout(() => this.doSearch(), 200);
   }
 

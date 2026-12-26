@@ -1655,7 +1655,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const raw = (value || '').trim();
     if (!raw) return [];
     const parts = raw
-      .split(/\s*(?:,|;|&|\+|\/|\bfeat\.?\b|\bft\.?\b|\bcon\b|\band\b| y )\s*/i)
+      .split(/\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\band\b| y )\s*/i)
       .map(part => part.trim())
       .filter(Boolean);
     const unique = new Map<string, string>();

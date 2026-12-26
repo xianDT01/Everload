@@ -62,6 +62,7 @@ export class NotificationService {
     const toast: ToastNotification = { id, type, title, message, duration, progress: 100, avatarUrl, chatGroupId, roomId };
 
     const current = this.toastsSubject.value;
+    current.slice(0, -3).forEach(dropped => clearInterval(dropped.intervalRef));
     const updated = [...current.slice(-3), toast]; // max 4
     this.toastsSubject.next(updated);
 
