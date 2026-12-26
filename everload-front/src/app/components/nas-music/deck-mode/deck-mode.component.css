@@ -298,7 +298,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: .5px;
 }
-.pt-elapsed { }
 .pt-dur     { color: #444; font-size: 9px; }
 .pt-remain  { color: var(--col-dim); }
 .col-a { color: var(--col-a); }

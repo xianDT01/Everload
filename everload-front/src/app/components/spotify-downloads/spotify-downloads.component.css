@@ -9,7 +9,6 @@
 
 .left-panel {
   border-top: var(--floating-player-clearance, 0px) solid transparent;
-  background-origin: border-box;
   flex: 1;
   background: linear-gradient(135deg, #1db954 0%, #1ed760 100%);
   background-origin: border-box;

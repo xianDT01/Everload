@@ -1,6 +1,5 @@
 .android-page {
   border-top: var(--floating-player-clearance, 0px) solid transparent;
-  background-origin: border-box;
   min-height: 100vh;
   padding: 28px;
   box-sizing: border-box;

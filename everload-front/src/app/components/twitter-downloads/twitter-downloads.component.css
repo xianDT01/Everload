@@ -23,7 +23,6 @@
 
 .left-panel {
   border-top: var(--floating-player-clearance, 0px) solid transparent;
-  background-origin: border-box;
   background: linear-gradient(135deg, #1da1f2 0%, #42a5f5 100%);
   background-origin: border-box;
   flex: 1;
@@ -42,7 +41,6 @@
 
 .right-panel {
   border-top: var(--floating-player-clearance, 0px) solid transparent;
-  background-origin: border-box;
   background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
   background-origin: border-box;
   flex: 1;

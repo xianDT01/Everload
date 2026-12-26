@@ -13,8 +13,6 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background-size: cover;
-  background-position: center;
   background:
     radial-gradient(circle at 50% 78%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.08) 22%, transparent 40%),
     linear-gradient(180deg, #7eb4ff 0%, #9bcbff 40%, #90d973 41%, #59aa39 100%);

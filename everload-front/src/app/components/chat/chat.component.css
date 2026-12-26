@@ -615,7 +615,6 @@
   justify-content: center;
   flex-shrink: 0;
   font-size: 13px;
-  align-self: flex-end;
   font-weight: 700;
   color: #e94560;
   overflow: hidden;

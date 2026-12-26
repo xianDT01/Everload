@@ -55,7 +55,6 @@
 .dashboard {
   font-family: 'Poppins', sans-serif;
   background: var(--admin-bg);
-  color: var(--admin-text);
   padding: 1.5rem;
   min-height: 100vh;
   color: var(--admin-text);
