@@ -103,6 +103,15 @@ class MusicRoutesTest {
         mvc.perform(get("/api/music/artist-image?artist=Ana")).andExpect(status().isOk()).andExpect(jsonPath("$.found").value(false));
     }
 
+    @Test void savedPicturesOfManyArtistsAreAskedAtOnce() throws Exception {
+        doReturn(Map.of("Ana", "/ana.jpg")).when(music).savedArtistImages(List.of("Ana", "Luz"));
+        mvc.perform(post("/api/music/saved-artist-images").contentType(MediaType.APPLICATION_JSON).content("[\"Ana\",\"Luz\"]"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.Ana").value("/ana.jpg"));
+        String tooMany = "[" + "\"a\",".repeat(5000) + "\"a\"]";
+        mvc.perform(post("/api/music/saved-artist-images").contentType(MediaType.APPLICATION_JSON).content(tooMany))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test void savedArtistPicturesAreServedAndFetchedAgainWhenMissing(@TempDir Path folder) throws Exception {
         doReturn(folder).when(music).getArtistAutoImageDir();
         Files.write(folder.resolve("Ana.png"), PNG);

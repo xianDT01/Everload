@@ -1861,6 +1861,26 @@ export class MusicService {
     ).subscribe({ error: () => {} });
   }
 
+  /**
+   * Fills in, with a single request, the photos the server already has saved.
+   * Returns the artists it has never looked up; those known to have no photo are left out.
+   */
+  loadSavedArtistImages<T extends { artist: string; autoImageUrl?: string }>(artists: T[]): Observable<T[]> {
+    if (!artists.length) return of([]);
+    return this.http.post<Record<string, string>>(`${this.api}/saved-artist-images`, artists.map(a => a.artist)).pipe(
+      map(images => {
+        artists.forEach(a => {
+          const url = images[a.artist];
+          if (!url) return;
+          a.autoImageUrl = url;
+          this.artistImageCache.set(this.artistImageKey(a.artist), url);
+        });
+        this.persistArtistImageCache();
+        return artists.filter(a => images[a.artist] === undefined);
+      })
+    );
+  }
+
   getArtistImage(artist: string): Observable<ArtistImageLookupDto> {
     const key = this.artistImageKey(artist);
     if (!key) return of({ found: false });

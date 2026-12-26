@@ -158,6 +158,20 @@ describe('MusicService requests and queue', () => {
       expect(JSON.parse(localStorage.getItem('ev_artist_images_v2')!)).toEqual({ rosalia: 'r.jpg' });
     });
 
+    it('takes every saved photo in one request and tells which artists are unknown', () => {
+      const artists: { artist: string; autoImageUrl?: string }[] = [{ artist: 'Rosalía' }, { artist: 'Marimba' }, { artist: 'New' }];
+      let unknown: string[] = [];
+      service.loadSavedArtistImages(artists).subscribe(list => unknown = list.map(a => a.artist));
+      const request = http.expectOne(`${HOST}/api/music/saved-artist-images`);
+      expect(request.request.body).toEqual(['Rosalía', 'Marimba', 'New']);
+      request.flush({ 'Rosalía': 'r.jpg', Marimba: '' });
+      expect(unknown).toEqual(['New']);
+      expect(artists.map(a => a.autoImageUrl)).toEqual(['r.jpg', undefined, undefined]);
+      expect(JSON.parse(localStorage.getItem('ev_artist_images_v2')!)).toEqual({ rosalia: 'r.jpg' });
+      service.loadSavedArtistImages([]).subscribe(list => unknown = list as any);
+      expect(unknown).toEqual([]);
+    });
+
     it('asks again for the ones that were not found', () => {
       service.getArtistImage('Nobody').subscribe();
       http.expectOne(image('Nobody')).flush({ found: false });

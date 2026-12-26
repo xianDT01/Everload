@@ -67,6 +67,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   private artistRequestSub?: Subscription;
   private loadSub?: Subscription;
   private profileSub?: Subscription;
+  private savedImagesSub?: Subscription;
   private indexPoll?: ReturnType<typeof setTimeout>;
   private imageRetryTimer?: ReturnType<typeof setTimeout>;
   private pendingArtistName = '';
@@ -99,6 +100,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
     this.profileSub?.unsubscribe();
     if (this.indexPoll) clearTimeout(this.indexPoll);
     if (this.imageRetryTimer) clearTimeout(this.imageRetryTimer);
+    this.savedImagesSub?.unsubscribe();
   }
 
   private load(pathId: number, background = false) {
@@ -475,10 +477,22 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   private resolveAutoArtistImages() {
     const candidates = this.artists
       .filter(a => !a.imageUrl && a.tracks.length > 0 && !this.isSuspiciousArtistName(a.artist))
-      .sort((a, b) => b.tracks.length - a.tracks.length)
-      .slice(0, 250);
-    this.music.resolveArtistImages(candidates);
-    this.scheduleImageRetry(candidates);
+      .sort((a, b) => b.tracks.length - a.tracks.length);
+    this.savedImagesSub?.unsubscribe();
+    // Primero, de una vez, las que ya tiene el servidor; las demás se buscan una a una y por eso van limitadas.
+    this.savedImagesSub = this.music.loadSavedArtistImages(candidates).pipe(
+      catchError(() => of(candidates))
+    ).subscribe(unknown => {
+      const wanted = unknown.slice(0, 250);
+      this.music.resolveArtistImages(wanted);
+      this.scheduleImageRetry(wanted);
+    });
+  }
+
+  /** Iniciales para los artistas sin foto: "Orquesta Cinema" → "OC". */
+  initials(name: string): string {
+    const words = (name || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return words.slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase() || '♪';
   }
 
   private scheduleImageRetry(candidates: ArtistGroup[]) {

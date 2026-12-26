@@ -21,6 +21,7 @@ describe('ModernArtistsComponent page', () => {
     tracks = []; profiles = []; allowed = true;
     music = {
       BASE: 'http://backend', getArtistProfiles: () => of(profiles), getArtistTracks: jasmine.createSpy().and.returnValue(of([])),
+      loadSavedArtistImages: jasmine.createSpy().and.callFake((list: any[]) => of(list)),
       resolveArtistImages: jasmine.createSpy(), clearArtistImageCacheFailed: jasmine.createSpy(), setQueue: jasmine.createSpy(),
       getCoverUrlWithCache: (id: number, path: string) => `${id}/${path}`,
       createArtistProfile: jasmine.createSpy().and.callFake((name: string) => of({ id: 50, name })),
@@ -123,6 +124,23 @@ describe('ModernArtistsComponent page', () => {
     localStorage.setItem('mpl_artist_photo_source', 'album_cover');
     expect(page.cover(group)).toBe('1/a');
     expect(page.cover({ ...group, cover: null })).toBe('auto');
+  });
+
+  it('asks for the saved photo of every artist and only looks up the unknown ones', () => {
+    tracks = Array.from({ length: 300 }, (_, i) => song(`s${i}`, `Artista ${i}`));
+    page.ngOnInit();
+    expect(music.loadSavedArtistImages.calls.mostRecent().args[0].length).toBe(300);
+    expect(music.resolveArtistImages.calls.mostRecent().args[0].length).toBe(250);
+    music.loadSavedArtistImages.and.callFake((list: any[]) => of(list.slice(0, 2)));
+    page.ngOnInit();
+    expect(music.resolveArtistImages.calls.mostRecent().args[0].length).toBe(2);
+    music.loadSavedArtistImages.and.returnValue(throwError(() => new Error('down')));
+    page.ngOnInit();
+    expect(music.resolveArtistImages.calls.mostRecent().args[0].length).toBe(250);
+  });
+
+  it('writes the initials of the artists without photo', () => {
+    expect(['Orquesta Cinema', 'Ñengo Flow', "D'Moda", 'aché', '¡!'].map(n => page.initials(n))).toEqual(['OC', 'ÑF', 'DM', 'A', '♪']);
   });
 
   it('retries the photos that are missing', fakeAsync(() => {

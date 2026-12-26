@@ -451,6 +451,16 @@ class MusicServiceTest {
     }
 
     @Test
+    void savedArtistImagesTellsPhotosKnownGapsAndSkipsTheRest() throws Exception {
+        Path artistDir = Files.createDirectories(tempDir.resolve("artists-auto"));
+        Files.writeString(artistDir.resolve("rosalia.jpg"), "image");
+        Files.createFile(artistDir.resolve("orquesta_cinema.jpg"));
+
+        assertEquals(Map.of("Rosalía", "/api/music/artist-auto-image/rosalia.jpg", "Orquesta Cinema", ""),
+                musicService.savedArtistImages(List.of("Rosalía", "Orquesta Cinema", "Nobody", " ")));
+    }
+
+    @Test
     void artistImageUsesLocalFileAndThenMemoryCache() throws Exception {
         Path artistDir = Files.createDirectories(tempDir.resolve("artists-auto"));
         Files.writeString(artistDir.resolve("david_guetta.jpg"), "image");

@@ -303,6 +303,23 @@ public class MusicService {
         return Map.of(FOUND_KEY, false);
     }
 
+    /**
+     * Photos already saved on the server, by requested name. An empty value means the artist is known to have none;
+     * artists that were never looked up are left out. It never asks the provider, so a whole library fits in one call.
+     */
+    public Map<String, String> savedArtistImages(Collection<String> artists) {
+        Path autoDir = getArtistAutoImageDir();
+        Map<String, String> images = new HashMap<>();
+        for (String artist : artists) {
+            String normalized = normalizeSearchText(artist);
+            if (normalized.isBlank()) continue;
+            String safeFilename = normalized.replace(' ', '_') + ".jpg";
+            if (isMarkedWithoutPhoto(safeFilename, autoDir)) images.put(artist, "");
+            else findStoredArtistImage(safeFilename, autoDir).ifPresent(url -> images.put(artist, url));
+        }
+        return images;
+    }
+
     private Map<String, Object> artistImageResult(Optional<String> image) {
         return image.<Map<String, Object>>map(url -> Map.of(FOUND_KEY, true, IMAGE_URL_KEY, url))
                 .orElseGet(() -> Map.of(FOUND_KEY, false));

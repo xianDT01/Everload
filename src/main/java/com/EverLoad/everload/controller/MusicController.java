@@ -37,6 +37,7 @@ import java.util.Map;
 public class MusicController {
 
     private static final String ERROR_KEY = "error";
+    private static final int MAX_ARTIST_IMAGES = 5000;
     private static final String SOURCE_KEY = "source";
 
     private final MusicService musicService;
@@ -165,6 +166,16 @@ public class MusicController {
             log.debug("Artist image lookup failed for {}", artist, e);
             return ResponseEntity.ok(Map.of("found", false));
         }
+    }
+
+    @Operation(summary = "Fotos de artista ya guardadas en el servidor, para muchos artistas a la vez")
+    @PostMapping("/saved-artist-images")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Object> savedArtistImages(@RequestBody List<String> artists) {
+        if (artists.size() > MAX_ARTIST_IMAGES) {
+            return ResponseEntity.badRequest().body(Map.of(ERROR_KEY, "Demasiados artistas"));
+        }
+        return ResponseEntity.ok(musicService.savedArtistImages(artists));
     }
 
     @Operation(summary = "Servir imagen de artista guardada automáticamente en servidor")
