@@ -39,9 +39,6 @@ import { TranslateService } from '@ngx-translate/core';
 })
 export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
 
-  @ViewChild('spectrumA') canvasA?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('spectrumB') canvasB?: ElementRef<HTMLCanvasElement>;
-
   private animFrameId: number | null = null;
   darkTheme = false;
   @ViewChild('waveMonitor') waveMonitor?: ElementRef<HTMLCanvasElement>;
@@ -298,103 +295,6 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   private removeResizeListeners(): void {
     document.removeEventListener('mousemove', this.onResizeMove);
     document.removeEventListener('mouseup', this.onResizeEnd);
-  }
-
-  private drawSpectrum(deck: 'A' | 'B'): void {
-    const canvas = deck === 'A' ? this.canvasA?.nativeElement : this.canvasB?.nativeElement;
-    const player = deck === 'A' ? this.musicService.deckAPlayer : this.musicService.deckBPlayer;
-    const state  = deck === 'A' ? this.stateA : this.stateB;
-    if (!canvas) return;
-
-    // Sync canvas resolution to CSS size
-    if (canvas.offsetWidth > 0 && canvas.width !== canvas.offsetWidth) {
-      canvas.width = canvas.offsetWidth;
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const W = canvas.width;
-    const H = canvas.height;
-
-    // Dark LCD background
-    ctx.fillStyle = '#080808';
-    ctx.fillRect(0, 0, W, H);
-
-    // Grid lines (BMP Studio feel)
-    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-    ctx.lineWidth = 1;
-    for (let y = 0; y < H; y += 6) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    const data = player.getFrequencyData();
-    const isPlaying = state?.playing;
-
-    const barCount = 28;
-    const gap = 2;
-    const barW = Math.max(2, (W - (barCount - 1) * gap) / barCount);
-
-    const ledH = 4;
-    const ledGap = 1;
-    const ledRows = Math.floor(H / (ledH + ledGap));
-
-    for (let i = 0; i < barCount; i++) {
-      let value = 0;
-      if (data && isPlaying) {
-        const di = Math.floor((i / barCount) * data.length * 0.75);
-        value = data[di] / 255;
-        // Apply slight logarithmic curve for better visual
-        value = Math.pow(value, 0.7);
-      }
-
-      const activeLeds = Math.floor(value * ledRows);
-      const x = i * (barW + gap);
-
-      for (let j = 0; j < ledRows; j++) {
-        const ratio = j / ledRows;
-        let r: number, g: number, b: number;
-
-        if (ratio < 0.6) {
-          // Green zone
-          r = 0; g = 220; b = 60;
-        } else if (ratio < 0.8) {
-          // Yellow zone
-          r = 230; g = 200; b = 0;
-        } else {
-          // Red zone
-          r = 255; g = 30; b = 0;
-        }
-
-        const y = H - (j + 1) * (ledH + ledGap);
-
-        if (j < activeLeds) {
-          ctx.fillStyle = `rgba(${r},${g},${b},0.95)`;
-          // Glow on active bars
-          ctx.shadowColor = `rgb(${r},${g},${b})`;
-          ctx.shadowBlur = 4;
-        } else {
-          // Dim inactive LEDs
-          ctx.fillStyle = `rgba(${r},${g},${b},0.07)`;
-          ctx.shadowBlur = 0;
-        }
-        ctx.fillRect(x, y, barW, ledH);
-      }
-    }
-    ctx.shadowBlur = 0;
-
-    // Peak line indicators
-    if (data && isPlaying) {
-      ctx.strokeStyle = deck === 'A' ? 'rgba(243,156,18,0.6)' : 'rgba(52,152,219,0.6)';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < barCount; i++) {
-        const di = Math.floor((i / barCount) * data.length * 0.75);
-        const value = Math.pow(data[di] / 255, 0.7);
-        const y = H - value * H - 2;
-        const x = i * (barW + gap);
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + barW, y); ctx.stroke();
-      }
-    }
   }
 
   // ── Volume / Crossfade ────────────────────────────────────────────────────
@@ -861,11 +761,11 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Deck load ─────────────────────────────────────────────────────────────
 
-  loadNas(deck: 'A' | 'B', track: MusicMetadataDto) {
-    if (!this.selectedPathId) return;
+  loadNas(deck: 'A' | 'B', track: MusicMetadataDto, pathId = this.selectedPathId) {
+    if (!pathId) return;
     track.source = 'nas';
     const player = deck === 'A' ? this.musicService.deckAPlayer : this.musicService.deckBPlayer;
-    player.load(track, this.selectedPathId);
+    player.load(track, pathId);
   }
 
   loadYoutube(deck: 'A' | 'B', video: any) {
@@ -1394,7 +1294,8 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (track.source === 'local') {
       this.loadLocalTrack(deck, track);
     } else {
-      this.loadNas(deck, track);
+      // The browser may be showing another library by the time its turn comes.
+      this.loadNas(deck, track, item.pathId > 0 ? item.pathId : this.selectedPathId);
     }
   }
 
