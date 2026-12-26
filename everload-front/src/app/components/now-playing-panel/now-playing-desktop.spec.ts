@@ -296,30 +296,46 @@ describe('Windows desktop', () => {
     expect(h.auth.logout).toHaveBeenCalled();
   });
 
-  it('calculates', () => {
-    const type = (keys: string) => {
-      for (const key of keys) {
-        if ('+-*/'.includes(key)) h.desktop.calcOperation(key);
-        else if (key === '=') h.desktop.calcEquals();
-        else h.desktop.calcInput(key);
-      }
-      return h.desktop.calcDisplay;
-    };
-    expect(type('=')).toBe('0');
-    expect(type('12+3*2=')).toBe('30');
-    h.desktop.calcClear();
-    expect(type('.5.5')).toBe('0.55');
-    h.desktop.calcBackspace();
-    expect(h.desktop.calcDisplay).toBe('0.5');
-    h.desktop.calcClear();
-    expect(type('9/0=')).toBe('0');
-    expect(type('7-9=')).toBe('-2');
-    h.desktop.calcPlusMinus();
-    expect(h.desktop.calcDisplay).toBe('2');
-    h.desktop.calcClearEntry(); type('9'); h.desktop.calcSqrt();
-    expect(h.desktop.calcDisplay).toBe('3');
-    h.desktop.calcBackspace(); h.desktop.calcPercent();
-    expect(h.desktop.calcDisplay).toBe('0.03');
+  it('opens the menus of the programs and lets one be open at a time', () => {
+    const button = document.createElement('button'), press = (app: any, name: string) => h.desktop.openAppMenu(app, name, mouse({ currentTarget: button, type: 'click' }));
+    const run = (label: string) => { const entry = h.desktop.appMenu!.items.find(item => item.label === label); expect(entry).withContext(label).toBeDefined(); entry!.run!(); };
+    for (const [app, names] of Object.entries(h.desktop.appMenus)) for (const name of names) {
+      press(app, name);
+      expect([h.desktop.appMenu?.name, !!h.desktop.appMenu?.items.length]).toEqual([app + ':' + name, true]);
+    }
+    h.desktop.appMenu = null; press('notepad', 'VIEW'); press('notepad', 'VIEW');
+    expect(h.desktop.appMenu).withContext('pressing it again').toBeNull();
+    const list = h.desktop.notepadList;
+    press('notepad', 'VIEW'); run('WINDOWS.NOTEPAD_LIST');
+    expect(h.desktop.notepadList).toBe(!list);
+    press('manager', 'VIEW'); run('WINDOWS.MANAGER_STATS');
+    expect([h.desktop.musicManagerOpen, h.desktop.musicManagerTab]).toEqual([true, 'stats']);
+    press('winamp', 'MAIN');
+    h.desktop.onDesktopWindowActivate({ type: 'pointerdown', target: document.createElement('div') } as any);
+    expect(h.desktop.appMenu).withContext('pressing elsewhere').toBeNull();
+  });
+
+  it('makes the player and Music Manager as big as the screen and back', () => {
+    h.desktop.openMusicManager();
+    const before = { ...h.desktop.musicManagerWindowSize };
+    h.desktop.toggleManagerMaximize();
+    expect([h.desktop.musicManagerMaximized, h.desktop.musicManagerWindowSize.width]).toEqual([true, 1440]);
+    h.desktop.toggleManagerMaximize();
+    expect([h.desktop.musicManagerMaximized, h.desktop.musicManagerWindowSize]).toEqual([false, before]);
+    h.desktop.togglePlayerMaximize();
+    expect([h.desktop.playerMaximized, h.desktop.desktopPanelSize.width]).toEqual([true, 1440]);
+    h.desktop.togglePlayerMaximize();
+    expect(h.desktop.playerMaximized).toBeFalse();
+    expect(h.desktop.desktopPanelSize.width).toBeLessThan(1440);
+  });
+
+  it('waits for the page of the browser, not for the empty frame', () => {
+    const frame = document.createElement('iframe');
+    h.desktop.navigateBrowser('wikipedia.org');
+    h.desktop.onBrowserFrameLoad(frame);
+    expect(h.desktop.browserLoading).toBeTrue();
+    frame.setAttribute('src', 'about:blank'); h.desktop.onBrowserFrameLoad(frame);
+    expect(h.desktop.browserLoading).toBeFalse();
   });
 
   it('plays minesweeper to a win and to a loss', () => {

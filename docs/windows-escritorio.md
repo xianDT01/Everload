@@ -10,6 +10,10 @@ El estado de cada ventana sigue en `now-playing-panel.component.ts`; lo nuevo vi
 | Snake | `xp-snake.component.*`, `snake-game.ts` (reglas) | al abrirlo |
 | Papelera | `xp-recycle-bin.component.*`, `xp-recycle-notes.ts`, `NasTrashService.java` | al abrirla |
 | BPM Studio | `xp-bpm.component.*`, `bpm-analysis.ts` (onda y tempo), `bpm-mix.ts` (reglas), `bpm-sampler.ts` (efectos) | al abrirlo |
+| Reproductores | `xp-media-player.component.*`, `mac-music.component.*`, `foobar.component.*` | al elegirlos |
+| Biblioteca y lista que comparten | `desktop-library.ts`, `desktop-player.ts` | con el primero |
+| Menús, calculadora | `player-menu.component.ts`, `xp-calculator.component.ts` | al usarlos |
+| Aspecto de Music Manager, Internet Explorer, Bloc de notas y ecualizador | `xp-programs.css` | con el escritorio |
 | Salas | `xp-rooms.component.ts` (la página de Modern con los colores del escritorio) | al abrirla |
 | Skins de Winamp | `winamp-skin*.ts`, `winamp-skins.component.ts` | al usarlas |
 
@@ -60,6 +64,20 @@ Panel de control → Escritorio.
 
 Los dibujos se envían como sticker desde un paquete propio llamado «Paint»: el chat no admite imágenes sueltas y así no
 hace falta tocar el servidor. El dibujo sin terminar se conserva en el navegador.
+
+## Reproductores
+
+Media Player, Música de Mac y foobar2000 heredan de `DesktopPlayer`: sitio, lista, orden, búsqueda, teclado y menús. Cada uno
+pone su diseño y lo que tiene de particular. Al panel solo le piden lo que declara `PlayerDesk`.
+
+- `DesktopLibrary` lee la música una vez para todos y la vuelve a leer a los diez minutos, al cambiar de cuenta o al pulsar
+  «Actualizar». Si una carpeta del NAS no contesta, se ven las demás y se reintenta la próxima vez.
+- Un disco es su nombre más su carpeta, con el orden de los ficheros. Lleva el artista que tenga al menos la mitad de los temas.
+- Media Player: Reproducción en curso, Guía, Biblioteca y Selector de aspectos. Mac: claro u oscuro, cola y letra al lado.
+  foobar2000: lista de álbumes, pestañas y agrupado por disco mientras no se ordene por una columna.
+- Los iconos y formas están dibujados para Everload; no hay gráficos de los programas originales.
+
+Los menús de los demás programas salen de `appMenus` y `openAppMenu`, con el mismo componente.
 
 ## BPM Studio
 

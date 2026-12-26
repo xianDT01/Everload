@@ -29,6 +29,7 @@ import { PwaUpdateBannerComponent } from './components/pwa-update-banner/pwa-upd
 import { OfflineBannerComponent } from './components/offline-banner/offline-banner.component';
 import { NowPlayingPanelComponent } from './components/now-playing-panel/now-playing-panel.component';
 import { XpMessengerDirectoryComponent } from './components/now-playing-panel/xp-messenger-directory.component';
+import { PlayerMenuComponent } from './components/now-playing-panel/player-menu.component';
 import { LazyMountComponent } from './components/now-playing-panel/lazy-mount.component';
 import { XpBalloonComponent } from './components/now-playing-panel/xp-balloon.component';
 import { ChatModule } from './components/chat/chat.module';
@@ -78,6 +79,7 @@ export function initRuntimeConfig(apiBase: ApiBaseService): () => Promise<void> 
   imports: [
     BrowserModule,
     LazyMountComponent,
+    PlayerMenuComponent,
     XpBalloonComponent,
     AppRoutingModule,
     FormsModule,

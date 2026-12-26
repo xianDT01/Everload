@@ -1,0 +1,100 @@
+<nav class="menubar" role="menubar">
+  <button *ngFor="let name of menus" type="button" role="menuitem" aria-haspopup="menu" [class.on]="menu?.name === name" (click)="bar(name, $event)" (mouseenter)="over(name, $event)">{{ 'XPM.' + name | translate }}</button>
+</nav>
+<div class="player">
+  <nav class="features">
+    <button *ngFor="let item of features" type="button" [class.on]="feature === item.kind" [attr.aria-current]="feature === item.kind ? 'page' : null" (click)="go(item.kind)">{{ item.label | translate }}</button>
+    <span class="brand" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </nav>
+
+  <section class="screen" [ngSwitch]="feature">
+    <!-- Now playing -->
+    <div *ngSwitchCase="'now'" class="now" [class.alone]="!listShown">
+      <div class="stage">
+        <header><span class="who">{{ song?.artist || (song ? ('XPM.UNKNOWN' | translate) : 'Everload') }}</span><strong>{{ song ? title(song) : ('XPM.NOTHING' | translate) }}</strong>
+          <button *ngIf="song" type="button" class="heart" [class.on]="panel.isLiked(song)" [attr.aria-pressed]="panel.isLiked(song)" [title]="(panel.isLiked(song) ? 'XPM.UNLIKE' : 'XPM.LIKE') | translate" [attr.aria-label]="'XPM.LIKE' | translate" (click)="panel.toggleLike($event, song)">★</button></header>
+        <div class="show" (dblclick)="panel.toggleFullscreen()">
+          <app-player-visual *ngIf="visual" [mode]="visual" [color]="visual === 'mist' ? '#37c05a' : visual === 'wave' ? '#7dff8c' : '#4a8df0'"></app-player-visual>
+          <div *ngIf="stage === 'art'" class="art"><span aria-hidden="true">♪</span><ng-container *ngFor="let url of [cover]"><img *ngIf="url" [src]="url" alt="" (error)="noCover($event)"></ng-container></div>
+          <div *ngIf="stage === 'lyrics'" class="words">
+            <p *ngIf="panel.lyricsLoading">…</p>
+            <ng-container *ngIf="!panel.lyricsLoading"><p *ngFor="let line of panel.lyricsLines; let i = index" [class.on]="i === panel.currentLyricIndex" [class.away]="i < panel.currentLyricIndex - 3 || i > panel.currentLyricIndex + 5">{{ line.text }}</p>
+              <pre *ngIf="!panel.lyricsLines.length">{{ panel.lyricsPlain || ('MUSIC.LYRICS_NONE' | translate) }}</pre></ng-container>
+          </div>
+        </div>
+        <footer><button type="button" [title]="'XPM.VISUALS' | translate" [attr.aria-label]="'XPM.VISUALS' | translate" (click)="turn(-1)">◀</button><button type="button" [attr.aria-label]="'XPM.NEXT' | translate" (click)="turn(1)">▶</button><span>{{ 'XPM.STAGE_' + stage.toUpperCase() | translate }}</span>
+          <button type="button" class="wide" [title]="'XPM.WHOLE_SCREEN' | translate" [attr.aria-label]="'XPM.WHOLE_SCREEN' | translate" (click)="panel.toggleFullscreen()">⛶</button></footer>
+      </div>
+      <aside *ngIf="listShown" class="queue">
+        <h2>{{ 'XPM.NOW_LIST' | translate }}</h2>
+        <cdk-virtual-scroll-viewport itemSize="19" role="list">
+          <button *cdkVirtualFor="let item of queue; let i = index; trackBy: byRow" type="button" role="listitem" [class.on]="i === music.queueSnapshot.index" [class.gone]="item.available === false" (dblclick)="music.playQueueIndex(i)" (keydown.enter)="music.playQueueIndex(i)" (contextmenu)="songMenu($event, item, i, queue)"><span>{{ title(item) }}</span><small>{{ time(item.duration) }}</small></button>
+        </cdk-virtual-scroll-viewport>
+        <p *ngIf="!queue.length">{{ 'XPM.EMPTY_LIST' | translate }}</p>
+        <footer>{{ 'XPM.TOTAL' | translate }}: {{ total(queue) }}</footer>
+      </aside>
+    </div>
+
+    <!-- Guide -->
+    <div *ngSwitchCase="'home'" class="guide">
+      <h2>{{ 'XPM.GUIDE' | translate }}</h2>
+      <h3 *ngIf="library.autos.length">{{ 'XPM.AUTO_LISTS' | translate }}</h3>
+      <div class="links"><button *ngFor="let auto of library.autos" type="button" (click)="go('auto', autoKey(auto))"><b>▸</b> {{ 'AUTO.' + auto.id.toUpperCase() | translate:{artist: auto.detail} }} <small>({{ auto.tracks.length }})</small></button></div>
+      <h3>{{ 'XPM.RECENT' | translate }}</h3>
+      <div class="covers"><button *ngFor="let item of library.recent.slice(0, 18); let i = index" type="button" (click)="play(i, library.recent)" (contextmenu)="songMenu($event, item, i, library.recent)"><span class="pic"><i>♪</i><img loading="lazy" [src]="coverOf(item)" alt="" (error)="noCover($event)"></span><b>{{ title(item) }}</b><small>{{ item.artist }}</small></button></div>
+      <p *ngIf="!library.recent.length">{{ (library.loading ? 'XPM.LOADING' : 'XPM.EMPTY') | translate }}</p>
+    </div>
+
+    <!-- Skins -->
+    <div *ngSwitchCase="'skins'" class="skins">
+      <div class="bar"><button type="button" class="soft" (click)="apply()">✓ {{ 'XPM.APPLY_SKIN' | translate }}</button><button type="button" class="soft" (click)="panel.openWinampSkins()">{{ 'WINAMP.SKINS' | translate }}…</button></div>
+      <ul><li *ngFor="let item of panel.skinOptions"><button type="button" [class.on]="skin === item.id" (click)="skin = item.id" (dblclick)="skin = item.id; apply()">{{ item.name }}</button></li></ul>
+      <div class="sample" [attr.data-skin]="skin"><div><i></i><b></b><span></span><em></em></div></div>
+    </div>
+
+    <!-- Library -->
+    <div *ngSwitchDefault class="library">
+      <div class="bar">
+        <button type="button" class="soft" [disabled]="!rows.length" (click)="playAll(rows)">▶ {{ 'XPM.PLAY_ALL' | translate }}</button>
+        <button type="button" class="soft" (click)="newList = ''">✚ {{ 'XPM.NEW_LIST' | translate }}</button>
+        <form *ngIf="newList !== null" (ngSubmit)="createList()"><input name="list" [(ngModel)]="newList" maxlength="80" autofocus [placeholder]="'XPM.LIST_NAME' | translate" [attr.aria-label]="'XPM.LIST_NAME' | translate" (keydown.escape)="newList = null; $event.stopPropagation()"><button class="soft">OK</button></form>
+        <label>{{ 'XPM.SEARCH' | translate }}: <input type="search" [ngModel]="query" (ngModelChange)="find($event)"></label>
+      </div>
+      <cdk-virtual-scroll-viewport class="tree" itemSize="18" role="tree">
+        <div *cdkVirtualFor="let branch of branches; trackBy: byRow" class="branch" role="treeitem" [attr.aria-expanded]="branch.opens ? isOpen(branch) : null" [style.padding-left.px]="4 + branch.level * 16">
+          <button *ngIf="branch.opens" type="button" class="sign" tabindex="-1" [attr.aria-label]="branch.label | translate" (click)="fold(branch, $event)">{{ isOpen(branch) ? '−' : '+' }}</button><span *ngIf="!branch.opens" class="sign none"></span>
+          <button type="button" class="leaf" [class.on]="branch.kind && isAt(branch.kind, branch.id)" (click)="enter(branch)"><i [class]="branch.icon"></i>{{ branch.plain ? branch.label : (branch.label | translate:{artist: branch.detail}) }}<small *ngIf="branch.count !== undefined"> ({{ branch.count }})</small></button>
+        </div>
+      </cdk-virtual-scroll-viewport>
+      <div class="table">
+        <div class="head"><button *ngFor="let column of $any(['title', 'artist', 'album', 'duration', 'format'])" type="button" (click)="order(column)">{{ 'XPM.' + column.toUpperCase() | translate }} <i>{{ arrow(column) }}</i></button></div>
+        <cdk-virtual-scroll-viewport #list itemSize="18" tabindex="0" [attr.aria-label]="'XPM.LIBRARY' | translate" (keydown)="keys($event, reveal)">
+          <div *cdkVirtualFor="let item of rows; let i = index; trackBy: byRow" class="row" [class.on]="i === picked" [class.playing]="sounds(item)" [class.gone]="item.available === false" (mousedown)="picked = i" (dblclick)="play(i)" (contextmenu)="songMenu($event, item, i)"><span>{{ title(item) }}</span><span>{{ item.artist }}</span><span>{{ item.album }}</span><span>{{ time(item.duration) }}</span><span>{{ item.format }}</span></div>
+        </cdk-virtual-scroll-viewport>
+        <p *ngIf="!rows.length">{{ (library.loading ? 'XPM.LOADING' : library.failed ? 'XPM.FAILED' : 'XPM.EMPTY') | translate }}</p>
+      </div>
+      <footer>{{ rows.length }} {{ 'XPM.ITEMS' | translate }} · {{ total(rows) }}<span *ngIf="library.loading"> · {{ 'XPM.LOADING' | translate }}</span></footer>
+    </div>
+  </section>
+
+  <div class="deck">
+    <div class="status" role="status"><span>{{ status | translate }}<ng-container *ngIf="song">: {{ title(song) }}</ng-container></span><time>{{ time(state.currentTime) }}<ng-container *ngIf="state.duration"> / {{ time(state.duration) }}</ng-container></time></div>
+    <input class="seek" type="range" min="0" max="1000" [value]="at * 10" [style.--at]="at + '%'" [disabled]="!state.duration" [attr.aria-label]="'XPM.POSITION' | translate" (input)="seek($event)">
+    <div class="controls">
+      <button type="button" class="play" [class.playing]="state.playing" [title]="(state.playing ? 'XPM.PAUSE' : 'XPM.PLAY') | translate" [attr.aria-label]="(state.playing ? 'XPM.PAUSE' : 'XPM.PLAY') | translate" (click)="toggle()"><svg viewBox="0 0 24 24"><path [attr.d]="state.playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 4l12 8-12 8z'"/></svg></button>
+      <button type="button" class="small" [disabled]="!song" [title]="'XPM.STOP' | translate" [attr.aria-label]="'XPM.STOP' | translate" (click)="stop()"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+      <button type="button" class="small" [disabled]="!song" [title]="'XPM.PREVIOUS' | translate" [attr.aria-label]="'XPM.PREVIOUS' | translate" (click)="music.playPrevMain()"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+      <button type="button" class="small" [disabled]="!song" [title]="'XPM.REWIND' | translate" [attr.aria-label]="'XPM.REWIND' | translate" (click)="jump(-10)"><svg viewBox="0 0 24 24"><path d="M12 5v14L2 12zM22 5v14l-10-7z"/></svg></button>
+      <button type="button" class="small" [disabled]="!song" [title]="'XPM.FORWARD' | translate" [attr.aria-label]="'XPM.FORWARD' | translate" (click)="jump(10)"><svg viewBox="0 0 24 24"><path d="M2 5l10 7-10 7zM12 5l10 7-10 7z"/></svg></button>
+      <button type="button" class="small" [disabled]="!song" [title]="'XPM.NEXT' | translate" [attr.aria-label]="'XPM.NEXT' | translate" (click)="music.playNextMain()"><svg viewBox="0 0 24 24"><path d="M4 5l11 7-11 7zM16 5h3v14h-3z"/></svg></button>
+      <button type="button" class="small" [class.off]="!panel.currentVolumePercent" [attr.aria-pressed]="!panel.currentVolumePercent" [title]="'XPM.MUTE' | translate" [attr.aria-label]="'XPM.MUTE' | translate" (click)="panel.toggleDesktopMute()"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="line" [attr.d]="panel.currentVolumePercent ? 'M16 8c2 2 2 6 0 8M19 6c3 3 3 9 0 12' : 'M16 9l5 6M21 9l-5 6'"/></svg></button>
+      <input class="volume" type="range" min="0" max="100" [value]="panel.currentVolumePercent" [style.--at]="panel.currentVolumePercent + '%'" [attr.aria-label]="'XPM.VOLUME' | translate" (input)="volume($event)">
+      <span class="modes">
+        <button type="button" [class.on]="music.shuffle" [attr.aria-pressed]="music.shuffle" [title]="'XPM.SHUFFLE' | translate" [attr.aria-label]="'XPM.SHUFFLE' | translate" (click)="music.toggleShuffle()"><svg viewBox="0 0 24 24"><path class="line" d="M3 6h4l10 12h4M3 18h4l3-4M14 10l3-4h4M18 3l3 3-3 3M18 15l3 3-3 3"/></svg></button>
+        <button type="button" [class.on]="music.repeat !== 'none'" [attr.aria-pressed]="music.repeat !== 'none'" [title]="'XPM.REPEAT' | translate" [attr.aria-label]="'XPM.REPEAT' | translate" (click)="music.toggleRepeat()"><svg viewBox="0 0 24 24"><path class="line" d="M4 12V9q0-3 3-3h13M17 3l3 3-3 3M20 12v3q0 3-3 3H4M7 15l-3 3 3 3"/></svg><sub *ngIf="music.repeat === 'one'">1</sub></button>
+      </span>
+    </div>
+  </div>
+</div>
+<app-player-menu *ngIf="menu" [items]="menu.items" [style.left.px]="menu.x" [style.top.px]="menu.y" (closed)="menu = null"></app-player-menu>
+<div *ngIf="about" class="about" role="dialog" [attr.aria-label]="'XPM.ABOUT' | translate" (keydown.escape)="about = false; $event.stopPropagation()"><div><h2>Media Player</h2><p>{{ 'XPM.ABOUT_TEXT' | translate:{count: library.songs.length} }}</p><button type="button" class="soft" autofocus (click)="about = false">{{ 'XPM.OK' | translate }}</button></div></div>

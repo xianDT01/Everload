@@ -13,6 +13,7 @@ import { readWinampPresets, writeWinampPreset, WinampPreset } from './winamp-pre
 import { loadMessengerAppearance, MessengerAppearance, XpMessengerDirectoryComponent } from './xp-messenger-directory.component';
 import { XpBalloon, XpBalloonQueue, PresenceWatch } from './xp-balloon.component';
 import { XpWindowManager } from './xp-window-manager';
+import type { MenuEntry } from './player-menu.component';
 import { parentOf, Place } from './xp-explorer-files';
 import type { ExplorerTitle } from './xp-explorer.component';
 import { DeletedNote, readDeletedNotes, writeDeletedNotes } from './xp-recycle-notes';
@@ -85,7 +86,7 @@ interface ArtistReviewItem {
 @Component({
   selector: 'app-now-playing-panel',
   templateUrl: './now-playing-panel.component.html',
-  styleUrls: ['./now-playing-panel.component.css', './xp-messenger.css', './xp-desktop-chrome.css', './xp-desktop-retro.css', './winamp-classic.css']
+  styleUrls: ['./now-playing-panel.component.css', './xp-messenger.css', './xp-desktop-chrome.css', './xp-desktop-retro.css', './winamp-classic.css', './xp-programs.css']
 })
 export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDestroy {
   @ViewChild(XpMessengerDirectoryComponent) messengerDirectory?: XpMessengerDirectoryComponent;
@@ -323,12 +324,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   calculatorMinimized = false;
   calculatorMaximized = false;
   calculatorWindowPosition = { x: 430, y: 80 };
-  calculatorWindowSize = { width: 272, height: 378 };
+  calculatorWindowSize = { width: 270, height: 272 };
   calculatorRestoreWindow = { position: { x: 430, y: 80 }, size: { width: 272, height: 378 } };
-  calcDisplay = '0';
-  private calcPendingOp = '';
-  private calcPendingVal = 0;
-  private calcNewInput = true;
 
   // ── Paint ─────────────────────────────────────────────────────────────────
   paintOpen = false;
@@ -1475,6 +1472,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   closeMusicManager(): void {
     this.musicManagerOpen = false;
     this.musicManagerMinimized = false;
+    this.musicManagerMaximized = false;
     this.focusNextVisibleWindow('manager');
   }
 
@@ -2453,6 +2451,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private closeDesktopMenusOutside(event: Event): void {
     if (event.type !== 'pointerdown' || !(event.target instanceof Element)) return;
     if (this.desktopStartOpen && !event.target.closest('.np-start-menu, .np-start-btn')) this.desktopStartOpen = false;
+    if (this.appMenu && !event.target.closest('app-player-menu, .np-menubar, .wa-main-menu')) this.appMenu = null;
     if (this.ctxMenuOpen && !event.target.closest('.np-ctx-menu')) this.closeCtxMenu();
   }
 
@@ -3223,7 +3222,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     }
   }
 
-  onBrowserFrameLoad(): void {
+  /** A frame also says it has loaded when it is born empty, before it has an address. */
+  onBrowserFrameLoad(frame?: HTMLIFrameElement): void {
+    if (frame && !frame.getAttribute('src')) return;
     this.browserLoading = false;
   }
 
@@ -3745,12 +3746,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     }
     if (typeof window === 'undefined') return { width: 1060, height: 690 };
     return {
-      width: Math.min(1060, window.innerWidth - 64),
-      height: Math.min(690, window.innerHeight - 70)
+      width: Math.min(skin === 'macos' ? 1060 : 820, window.innerWidth - 64),
+      height: Math.min(skin === 'macos' ? 680 : 570, window.innerHeight - 70)
     };
   }
 
   private fitPlayerWindowToSkin(): void {
+    this.playerMaximized = false;
     if (typeof window === 'undefined' || !this.isDesktopWmp || this.isFullscreen) return;
     const defaults = this.getDefaultPlayerWindowSize();
     const size = this.isWinampSkin ? defaults : this.clampWindowSize('player', defaults.width, defaults.height);
@@ -3801,9 +3803,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   clampWindowSize(target: DesktopWindowTarget, width: number, height: number): { width: number; height: number } {
     if (typeof window === 'undefined') return { width, height };
     const taskbarHeight = this.isFullscreen ? 0 : this.desktopTaskbarHeight;
-    const minWidth = target === 'player' ? (this.isWinampSkin ? 500 : 760) : target === 'manager' ? 560 : target === 'messenger' ? 300 : target === 'browser' ? 540 : target === 'youtube' ? 500
+    const minWidth = target === 'player' ? (this.isWinampSkin ? 500 : this.playerSkin === 'macos' ? 820 : 640) : target === 'manager' ? 560 : target === 'messenger' ? 300 : target === 'browser' ? 540 : target === 'youtube' ? 500
       : target === 'calculator' ? 220 : target === 'notepad' ? 280 : target === 'equalizer' ? 280 : 420;
-    const minHeight = target === 'player' ? (this.isWinampSkin ? 560 : 500) : target === 'manager' ? 360 : target === 'messenger' ? 420 : target === 'browser' ? 380 : target === 'youtube' ? 360
+    const minHeight = target === 'player' ? (this.isWinampSkin ? 560 : 420) : target === 'manager' ? 360 : target === 'messenger' ? 420 : target === 'browser' ? 380 : target === 'youtube' ? 360
       : target === 'calculator' ? 280 : target === 'notepad' ? 200 : target === 'equalizer' ? 160 : 300;
     const maxWidth = Math.max(minWidth, window.innerWidth - 16);
     const maxHeight = Math.max(minHeight, window.innerHeight - taskbarHeight - 16);
@@ -3858,44 +3860,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.calculatorWindowSize = { width: window.innerWidth, height: Math.max(280, window.innerHeight - h) };
     }
   }
-
-  calcInput(digit: string): void {
-    if (this.calcNewInput) { this.calcDisplay = digit === '.' ? '0.' : digit; this.calcNewInput = false; return; }
-    if (digit === '.' && this.calcDisplay.includes('.')) return;
-    if (this.calcDisplay === '0' && digit !== '.') { this.calcDisplay = digit; return; }
-    if (this.calcDisplay.length < 15) this.calcDisplay += digit;
-  }
-
-  calcOperation(op: string): void {
-    if (this.calcPendingOp && !this.calcNewInput) this.calcEquals();
-    this.calcPendingVal = Number.parseFloat(this.calcDisplay);
-    this.calcPendingOp = op;
-    this.calcNewInput = true;
-  }
-
-  calcEquals(): void {
-    if (!this.calcPendingOp) return;
-    const cur = Number.parseFloat(this.calcDisplay);
-    let result = 0;
-    switch (this.calcPendingOp) {
-      case '+': result = this.calcPendingVal + cur; break;
-      case '-': result = this.calcPendingVal - cur; break;
-      case '*': result = this.calcPendingVal * cur; break;
-      case '/': result = cur !== 0 ? this.calcPendingVal / cur : 0; break;
-    }
-    this.calcDisplay = Number.parseFloat(result.toPrecision(10)).toString();
-    this.calcPendingOp = '';
-    this.calcNewInput = true;
-  }
-
-  calcClear(): void { this.calcDisplay = '0'; this.calcPendingOp = ''; this.calcPendingVal = 0; this.calcNewInput = true; }
-  calcClearEntry(): void { this.calcDisplay = '0'; this.calcNewInput = true; }
-  calcBackspace(): void { 
-    if (this.calcNewInput) return;
-    this.calcDisplay = this.calcDisplay.length > 1 ? this.calcDisplay.slice(0, -1) : '0'; }
-  calcPlusMinus(): void { this.calcDisplay = (Number.parseFloat(this.calcDisplay) * -1).toString(); }
-  calcPercent(): void { this.calcDisplay = (Number.parseFloat(this.calcDisplay) / 100).toString(); this.calcNewInput = true; }
-  calcSqrt(): void { this.calcDisplay = Math.sqrt(Number.parseFloat(this.calcDisplay)).toString(); this.calcNewInput = true; }
 
   // ── Notepad ───────────────────────────────────────────────────────────────
   openNotepad(): void {
@@ -4427,6 +4391,121 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.saveNotepad();
   }
 
+  // ── Players ──
+  readonly loadMediaPlayer = () => import('./xp-media-player.component').then(file => file.XpMediaPlayerComponent);
+  readonly loadFoobar = () => import('./foobar.component').then(file => file.FoobarComponent);
+  readonly loadMacMusic = () => import('./mac-music.component').then(file => file.MacMusicComponent);
+  readonly playerInputs = { panel: this };
+  readonly loadCalculator = () => import('./xp-calculator.component').then(file => file.XpCalculatorComponent);
+  readonly calculatorOutputs = { closed: () => this.closeCalculator() };
+  playerMaximized = false;
+  private playerRestoreWindow = { position: { x: 160, y: 40 }, size: { width: 800, height: 560 } };
+  get playerTitle(): string {
+    const track = this.state?.currentTrack, name = track ? track.title || track.name : '';
+    if (this.playerSkin === 'wmp') return this.translate.instant('WINDOWS.MEDIA_PLAYER_FULL');
+    return name ? `${track?.artist ? track.artist + ' - ' : ''}${name}  [foobar2000]` : 'foobar2000';
+  }
+  togglePlayerMaximize(): void {
+    if (this.isWinampSkin || this.isFullscreen) return;
+    this.focusWindow('player');
+    if (this.playerMaximized) {
+      const { position, size } = this.playerRestoreWindow;
+      this.desktopPanelSize = this.clampWindowSize('player', size.width, size.height);
+      this.desktopPanelPosition = this.clampPlayerWindowPosition(position.x, position.y, this.desktopPanelSize);
+    } else {
+      this.playerRestoreWindow = { position: { ...this.desktopPanelPosition }, size: { ...this.desktopPanelSize } };
+      this.desktopPanelPosition = { x: 0, y: 0 };
+      this.desktopPanelSize = { width: window.innerWidth, height: window.innerHeight - this.desktopTaskbarHeight };
+    }
+    this.playerMaximized = !this.playerMaximized;
+  }
+  musicManagerMaximized = false;
+  private musicManagerRestoreWindow = { position: { x: 120, y: 60 }, size: { width: 760, height: 500 } };
+  toggleManagerMaximize(): void {
+    this.focusWindow('manager');
+    if (this.musicManagerMaximized) {
+      const { position, size } = this.musicManagerRestoreWindow;
+      this.setWindowSize('manager', this.clampWindowSize('manager', size.width, size.height));
+      this.setWindowPosition('manager', this.clampWindowPosition(position.x, position.y, this.getWindowSize('manager')));
+    } else {
+      this.musicManagerRestoreWindow = { position: { ...this.getWindowPosition('manager') }, size: { ...this.getWindowSize('manager') } };
+      this.setWindowPosition('manager', { x: 0, y: 0 });
+      this.setWindowSize('manager', { width: window.innerWidth, height: window.innerHeight - this.desktopTaskbarHeight });
+    }
+    this.musicManagerMaximized = !this.musicManagerMaximized;
+  }
+
+  readonly appMenus = { manager: ['FILE', 'VIEW', 'PLAY_MENU', 'TOOLS'], browser: ['FILE', 'EDIT', 'VIEW', 'FAVORITES', 'TOOLS'], notepad: ['FILE', 'EDIT', 'FORMAT_MENU', 'VIEW'] };
+  /** The open menu of the programs, named "program:menu". */
+  appMenu: { name: string; x: number; y: number; items: MenuEntry[] } | null = null;
+  openAppMenu(app: 'manager' | 'browser' | 'notepad' | 'winamp', menu: string, event: MouseEvent): void {
+    event.stopPropagation(); event.preventDefault();
+    const name = `${app}:${menu}`, before = this.appMenu?.name;
+    this.appMenu = null;
+    if (before === name) return;
+    this.focusWindow(app === 'winamp' ? 'player' : app); this.cdr.detectChanges(); // A new menu measures itself again.
+    const { left, bottom } = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const items = app === 'manager' ? this.managerEntries(menu) : app === 'browser' ? this.browserEntries(menu) : app === 'notepad' ? this.notepadEntries(menu) : this.winampEntries();
+    this.appMenu = { name, x: left, y: bottom, items };
+  }
+  private winampEntries(): MenuEntry[] {
+    return [{ label: 'XPM.OPEN', run: () => this.openExplorerWindow() }, { label: 'WINAMP.SKINS', run: () => this.openWinampSkins() }, {},
+      ...this.skinOptions.map(skin => ({ label: skin.name, plain: true, checked: skin.id === this.playerSkin, run: () => this.setSkin(skin.id) })), {},
+      { label: 'WINDOWS.EQUALIZER', checked: this.waEqVisible, run: () => this.toggleWaWindow('eq') }, { label: 'XPM.QUEUE', checked: this.waPlVisible, run: () => this.toggleWaWindow('playlist') }, {}, { label: 'XPM.CLOSE', run: () => this.closePlayerWindow() }];
+  }
+  private browserEntries(menu: string): MenuEntry[] {
+    if (menu === 'FILE') return [{ label: 'WINDOWS.BROWSER_OPEN_EXTERNAL', run: () => this.openBrowserExternal() }, {}, { label: 'XPM.CLOSE', run: () => this.closeBrowser() }];
+    if (menu === 'EDIT') return [{ label: 'WINDOWS.BROWSER_COPY', run: () => { void navigator.clipboard?.writeText(this.browserCurrentUrl).catch(() => {}); } }];
+    if (menu === 'VIEW') return [{ label: 'XPM.BACK', off: this.browserHistoryIndex <= 0, run: () => this.browserBack() }, { label: 'WINDOWS.BROWSER_FORWARD', off: this.browserHistoryIndex >= this.browserHistory.length - 1, run: () => this.browserForward() }, { label: 'WINDOWS.BROWSER_HOME', run: () => this.browserHome() }, {}, { label: 'ADMIN.REFRESH', run: () => this.browserRefresh() }, { label: this.browserMaximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE', run: () => this.toggleBrowserMaximize() }];
+    if (menu === 'FAVORITES') return [{ label: 'WINDOWS.BROWSER_ADD_FAVORITE', off: this.isBrowserFavorite(), run: () => this.addBrowserFavorite() },
+      { label: 'WINDOWS.BROWSER_REMOVE_FAVORITE', off: !this.browserFavorites.length, items: this.browserFavorites.length ? this.browserFavorites.map(favorite => ({ label: favorite.title, plain: true, run: () => this.removeBrowserFavorite(new MouseEvent('click'), favorite) })) : undefined }, {},
+      ...this.browserFavorites.map(favorite => ({ label: favorite.title, plain: true, run: () => this.navigateBrowser(favorite.url) }))];
+    return [{ label: 'YouTube XP', plain: true, run: () => this.openYoutubeDownloader() }, { label: 'NAS Explorer', plain: true, run: () => this.openExplorerWindow() }, {}, { label: 'XP_SETTINGS.TITLE', run: () => this.openControlPanel() }];
+  }
+
+  @ViewChild('notepadArea') notepadArea?: ElementRef<HTMLTextAreaElement>;
+  notepadList = true; notepadWrap = true; notepadStatusBar = true;
+  notepadCaret = { line: 1, column: 1 };
+  findNotepadCaret(): void {
+    const area = this.notepadArea?.nativeElement; if (!area) return;
+    const before = area.value.slice(0, area.selectionStart).split('\n');
+    this.notepadCaret = { line: before.length, column: before[before.length - 1].length + 1 };
+  }
+  /** Goes through the browser's own editing, so undo keeps working. */
+  editNotepad(what: 'undo' | 'cut' | 'copy' | 'paste' | 'delete' | 'all' | 'time'): void {
+    const area = this.notepadArea?.nativeElement; if (!area) return;
+    area.focus();
+    if (what === 'all') area.select();
+    else if (what === 'time') document.execCommand('insertText', false, new Date().toLocaleString([], { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }));
+    else if (what === 'paste') void navigator.clipboard?.readText().then(text => { area.focus(); document.execCommand('insertText', false, text); }).catch(() => {});
+    else document.execCommand(what);
+    this.findNotepadCaret();
+  }
+  private notepadEntries(menu: string): MenuEntry[] {
+    if (menu === 'FILE') return [{ label: 'WINDOWS.NOTEPAD_NEW', run: () => this.createNotepadFile() }, { label: 'WINDOWS.NOTEPAD_SAVE', run: () => this.saveNotepad() }, { label: 'WINDOWS.NOTEPAD_RENAME', run: () => this.renameNotepadFile() }, {}, { label: 'XPM.CLOSE', run: () => this.closeNotepad() }];
+    if (menu === 'EDIT') return [{ label: 'WINDOWS.NOTEPAD_UNDO', keys: 'Ctrl+Z', run: () => this.editNotepad('undo') }, {}, { label: 'WINDOWS.NOTEPAD_CUT', keys: 'Ctrl+X', run: () => this.editNotepad('cut') }, { label: 'CALC.COPY', keys: 'Ctrl+C', run: () => this.editNotepad('copy') }, { label: 'CALC.PASTE', keys: 'Ctrl+V', run: () => this.editNotepad('paste') }, { label: 'WINDOWS.NOTEPAD_DELETE', keys: 'Supr', run: () => this.editNotepad('delete') }, {}, { label: 'WINDOWS.NOTEPAD_ALL', keys: 'Ctrl+A', run: () => this.editNotepad('all') }, { label: 'WINDOWS.NOTEPAD_TIME', keys: 'F5', run: () => this.editNotepad('time') }];
+    if (menu === 'FORMAT_MENU') return [{ label: 'WINDOWS.NOTEPAD_WRAP', checked: this.notepadWrap, run: () => { this.notepadWrap = !this.notepadWrap; } }];
+    return [{ label: 'WINDOWS.NOTEPAD_BAR', checked: this.notepadStatusBar, run: () => { this.notepadStatusBar = !this.notepadStatusBar; } }, { label: 'WINDOWS.NOTEPAD_LIST', checked: this.notepadList, run: () => { this.notepadList = !this.notepadList; } }];
+  }
+  refreshManager(): void { this.loadManagerTab(this.musicManagerTab); }
+  private managerEntries(name: string): MenuEntry[] {
+    const none = !this.state?.currentTrack, empty = !this.winampQueue.tracks.length, music = this.musicService;
+    const tabs = { properties: 'WINDOWS.MANAGER_PROPERTIES', queue: 'WINDOWS.MANAGER_QUEUE', history: 'WINDOWS.MANAGER_HISTORY', stats: 'WINDOWS.MANAGER_STATS', playlists: 'MUSIC.PLAYLISTS', review: 'PLAYER.REVIEW_TAB', artists: 'PLAYER.ARTISTS_TAB' } as const;
+    if (name === 'FILE') return [
+      { label: 'WINDOWS.MANAGER_EXPORT_CURRENT', off: none, items: none ? undefined : [{ label: 'JSON', plain: true, run: () => this.downloadCurrentMetadata('json') }, { label: 'CSV', plain: true, run: () => this.downloadCurrentMetadata('csv') }] },
+      { label: 'WINDOWS.MANAGER_EXPORT_QUEUE', off: empty, items: empty ? undefined : [{ label: 'JSON', plain: true, run: () => this.downloadQueueMetadata('json') }, { label: 'CSV', plain: true, run: () => this.downloadQueueMetadata('csv') }] },
+      {}, { label: 'XPM.CLOSE', run: () => this.closeMusicManager() }];
+    if (name === 'VIEW') return [...Object.entries(tabs).map(([tab, label]) => ({ label, checked: this.musicManagerTab === tab, run: () => this.openMusicManager(tab as keyof typeof tabs) })), {}, { label: 'ADMIN.REFRESH', run: () => this.refreshManager() }];
+    if (name === 'PLAY_MENU') return [{ label: this.state?.playing ? 'XPM.PAUSE' : 'XPM.PLAY', off: none, run: () => music.mainPlayer.togglePlay() }, { label: 'XPM.PREVIOUS', off: none, run: () => music.playPrevMain() }, { label: 'XPM.NEXT', off: none, run: () => music.playNextMain() }, {}, { label: 'WINDOWS.MANAGER_CLEAR_QUEUE', off: empty, run: () => this.clearQueue() }];
+    return [{ label: 'WINDOWS.MANAGER_EDIT_METADATA', off: none, run: () => { this.musicManagerTab = 'properties'; this.openMetadataEdit(); } }, { label: 'WINDOWS.MANAGER_FETCH_METADATA', off: none, run: () => { void this.refreshCoverForCurrentTrack(); } }, {}, { label: 'WINDOWS.EQUALIZER', run: () => this.openEqualizer() }, { label: 'NAS Explorer', plain: true, run: () => this.openExplorerWindow() }];
+  }
+
+  showSongFolder(track: MusicMetadataDto): void {
+    const pathId = track.nasPathId ?? this.state?.pathId ?? 0;
+    this.openExplorerWindow();
+    if (pathId > 0) this.explorerStart = { pathId, sub: parentOf(track.path) };
+  }
+
   // ── Winamp skins ──────────────────────────────────────────────────────────
   waSkin: WinampSkin | null = null;
   waSkinsOpen = false;
@@ -4536,6 +4615,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const conversation = this.messengerConversations.find(item => item.target === target);
     if (conversation) return conversation.maximized;
     switch (target) {
+      case 'player': return this.playerMaximized;
+      case 'manager': return this.musicManagerMaximized;
       case 'explorer': return this.explorerMaximized;
       case 'messenger': return this.messengerMaximized;
       case 'youtube': return this.youtubeDownloaderMaximized;
@@ -4552,7 +4633,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   canMaximizeWindow(target: DesktopWindowTarget): boolean {
-    return ['explorer', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer', 'paint', 'recycle', 'rooms', 'bpm'].includes(target)
+    if (target === 'player') return !this.isWinampSkin;
+    return ['explorer', 'manager', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer', 'paint', 'recycle', 'rooms', 'bpm'].includes(target)
       || this.messengerConversations.some(item => item.target === target);
   }
 
@@ -4591,6 +4673,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const conversation = this.messengerConversations.find(item => item.target === target);
     if (conversation) this.toggleConversationMaximize(conversation);
     else switch (target) {
+      case 'player': this.togglePlayerMaximize(); break;
+      case 'manager': this.toggleManagerMaximize(); break;
       case 'explorer': this.toggleExplorerMaximize(); break;
       case 'messenger': this.toggleMessengerMaximize(); break;
       case 'youtube': this.toggleYoutubeMaximize(); break;

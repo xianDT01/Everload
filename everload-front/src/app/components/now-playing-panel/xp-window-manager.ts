@@ -8,9 +8,9 @@ export type SnapZone = 'left' | 'right' | 'max';
 /** Names of the panel properties that hold the state of each window. */
 interface WindowFields { open?: string; minimized: string; maximized?: string; restore?: string; fixedSize?: boolean; }
 export const WINDOW_FIELDS: Record<string, WindowFields> = {
-  player: {minimized: 'playerMinimized'},
+  player: {minimized: 'playerMinimized', maximized: 'playerMaximized', restore: 'playerRestoreWindow'},
   explorer: {open: 'desktopExplorerOpen', minimized: 'explorerMinimized', maximized: 'explorerMaximized', restore: 'explorerRestoreWindow'},
-  manager: {open: 'musicManagerOpen', minimized: 'musicManagerMinimized'},
+  manager: {open: 'musicManagerOpen', minimized: 'musicManagerMinimized', maximized: 'musicManagerMaximized', restore: 'musicManagerRestoreWindow'},
   messenger: {open: 'messengerOpen', minimized: 'messengerMinimized', maximized: 'messengerMaximized', restore: 'messengerRestoreWindow'},
   youtube: {open: 'youtubeDownloaderOpen', minimized: 'youtubeDownloaderMinimized', maximized: 'youtubeDownloaderMaximized', restore: 'youtubeRestoreWindow'},
   browser: {open: 'browserOpen', minimized: 'browserMinimized', maximized: 'browserMaximized', restore: 'browserRestoreWindow'},
