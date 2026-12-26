@@ -25,13 +25,13 @@
   <div class="at-panel" *ngIf="activeTab === 'convert'">
 
     <!-- Drop zone -->
-    <div class="at-dropzone"
+    <div role="button" tabindex="0" class="at-dropzone"
          [class.drag-over]="convertDragOver"
          [class.has-file]="!!convertFile"
          (dragover)="onConvertDragOver($event)"
          (dragleave)="onConvertDragLeave()"
          (drop)="onConvertDrop($event)"
-         (click)="convertFileInput.click()">
+         (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="convertFileInput.click()">
       <input #convertFileInput type="file"
              accept=".mp3,.m4a,.wav,.ogg,.aac,.flac,.opus,.wma"
              (change)="onConvertFileSelected($event)" hidden />
@@ -120,13 +120,13 @@
   <div class="at-panel trim-panel" *ngIf="activeTab === 'trim'">
 
     <!-- Drop zone -->
-    <div class="at-dropzone"
+    <div role="button" tabindex="0" class="at-dropzone"
          [class.drag-over]="trimDragOver"
          [class.has-file]="!!trimFile"
          (dragover)="onTrimDragOver($event)"
          (dragleave)="onTrimDragLeave()"
          (drop)="onTrimDrop($event)"
-         (click)="trimFileInput.click()">
+         (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="trimFileInput.click()">
       <input #trimFileInput type="file"
              accept=".mp3,.m4a,.wav,.ogg,.aac,.flac,.opus,.wma"
              (change)="onTrimFileSelected($event)" hidden />
@@ -186,12 +186,12 @@
                [style.left.%]="trimStartPct"
                [style.width.%]="trimWidthPct"></div>
           <!-- Start handle -->
-          <input type="range" class="trim-range trim-range-start"
+          <input [attr.aria-label]="'AUDIO.TRIM_START' | translate" type="range" class="trim-range trim-range-start"
                  [min]="0" [max]="audioDuration" step="0.1"
                  [value]="trimStart"
                  (input)="onTrimStartRange($event)" />
           <!-- End handle -->
-          <input type="range" class="trim-range trim-range-end"
+          <input [attr.aria-label]="'AUDIO.TRIM_END' | translate" type="range" class="trim-range trim-range-end"
                  [min]="0" [max]="audioDuration" step="0.1"
                  [value]="trimEnd"
                  (input)="onTrimEndRange($event)" />
@@ -205,16 +205,16 @@
       <!-- ── Time inputs ────────────────────────────────────────────────── -->
       <div class="trim-inputs-row">
         <div class="trim-input-group">
-          <label class="trim-input-label">{{ 'AUDIO.TRIM_START' | translate }}</label>
-          <input type="text" class="trim-time-input"
+          <label for="trim-start-time" class="trim-input-label">{{ 'AUDIO.TRIM_START' | translate }}</label>
+          <input id="trim-start-time" type="text" class="trim-time-input"
                  [value]="trimStartDisplay"
                  (change)="onTrimStartInput($event)"
                  placeholder="0:00" />
         </div>
         <div class="trim-arrow">→</div>
         <div class="trim-input-group">
-          <label class="trim-input-label">{{ 'AUDIO.TRIM_END' | translate }}</label>
-          <input type="text" class="trim-time-input"
+          <label for="trim-end-time" class="trim-input-label">{{ 'AUDIO.TRIM_END' | translate }}</label>
+          <input id="trim-end-time" type="text" class="trim-time-input"
                  [value]="trimEndDisplay"
                  (change)="onTrimEndInput($event)"
                  placeholder="0:00" />

@@ -70,7 +70,8 @@ function protobufFields(data: Uint8Array): [number, number | Uint8Array][] {
     else if (type === 2) {
       const length = varint();
       if (at + length > data.length) throw new Error('STICKER_LINK');
-      fields.push([tag >>> 3, data.slice(at, at += length)]);
+      fields.push([tag >>> 3, data.slice(at, at + length)]);
+      at += length;
     } else throw new Error('STICKER_LINK');
   }
   return fields;

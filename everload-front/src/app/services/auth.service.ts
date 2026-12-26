@@ -171,7 +171,7 @@ export class AuthService {
 
   synchronizeAccountRole(username: string, role: unknown): void {
     const current = this.getCurrentUser();
-    if (!current || current.username !== username || current.role === role) return;
+    if (current?.username !== username || current.role === role) return;
     if (role !== 'ADMIN' && role !== 'NAS_USER' && role !== 'BASIC_USER') return;
     this.updateStoredUser({ role });
   }

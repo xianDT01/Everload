@@ -194,11 +194,9 @@ export class StickerLibraryComponent implements OnInit, OnChanges, OnDestroy {
   /** Packs that came whole can be passed on whole; the user's own ones stay private until they say so. */
   private async importPack(source: StickerPackSource, shared = true): Promise<string> {
     const pack = await this.library.createPack(cleanName(source.title) || 'Stickers', shared);
-    let error = 'CHAT.STICKER_IMPORT_ERROR';
     let imported = 0;
-    try { error = await this.upload(source, pack.id, () => imported++); }
+    try { return await this.upload(source, pack.id, () => imported++); }
     finally { if (!imported) await this.library.removePack(pack.id).catch(() => undefined); }
-    return error;
   }
 
   private async upload(source: StickerPackSource, packId: number | null, done: () => void = () => {}): Promise<string> {

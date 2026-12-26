@@ -55,7 +55,7 @@ export function readPlaylistStyle(text: string): WinampSkin['playlist'] {
     const [, key, value] = /^\s*(\w+)\s*=\s*(.+?)\s*$/.exec(line) ?? [];
     const id = key?.toLowerCase() as keyof typeof style;
     if (!Object.prototype.hasOwnProperty.call(style, id || '')) continue;
-    if (id === 'font') style.font = value.replace(/[^\w \-]/g, '').slice(0, 40) || 'Arial';
+    if (id === 'font') style.font = value.replace(/[^\w -]/g, '').slice(0, 40) || 'Arial';
     else if (/^#?[0-9a-f]{6}/i.test(value)) style[id] = '#' + value.replace('#', '').slice(0, 6);
   }
   return style;
@@ -70,7 +70,8 @@ export function readShapes(text: string): WinampSkin['shapes'] {
     if (name !== 'normal' && name !== 'equalizer' || !counts.length || points.length < 6 || points.length > 8000) continue;
     let at = 0;
     const path = counts.map(count => {
-      const own = points.slice(at, at += count * 2);
+      const own = points.slice(at, at + count * 2);
+      at += count * 2;
       return own.length >= 6 ? 'M' + Array.from({length: own.length >> 1}, (_, i) => own[i * 2] + ' ' + own[i * 2 + 1]).join('L') + 'Z' : '';
     }).join('');
     if (path) shapes[name === 'normal' ? 'main' : 'equalizer'] = `path('${path}')`;
@@ -158,7 +159,9 @@ export async function importSkin(owner: string, file: File, keepBoth = false): P
   let name = file.name.replace(/\.[^.]+$/, '').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').replace(/_/g, ' ').trim().slice(0, 60) || 'Winamp';
   if (keepBoth) try {
     const base = name;
-    for (let number = 2, saved: StoredSkin | undefined; (saved = await store('readonly', skins => skins.get(id(owner, name)))) && !same(saved.data, data); number++) name = `${base} (${number})`;
+    const stored = (): Promise<StoredSkin | undefined> => store('readonly', skins => skins.get(id(owner, name)));
+    let number = 2;
+    for (let saved = await stored(); saved && !same(saved.data, data); saved = await stored()) name = `${base} (${number++})`;
   } catch { throw new Error('SKIN_STORAGE'); }
   const skin = await readWinampSkin(data, name);
   try { await store('readwrite', skins => skins.put({id: id(owner, name), owner, name, data} satisfies StoredSkin)); }

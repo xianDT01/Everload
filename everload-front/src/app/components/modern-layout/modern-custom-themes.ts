@@ -54,6 +54,6 @@ export function themeCss(theme: CustomTheme): string {
 
 /** `rgb(1, 2, 3)` as browsers report it, to `#010203`; null for anything else. */
 export function toHex(colour: string): string | null {
-  const parts = colour.match(/^rgba?\((\d+), (\d+), (\d+)/);
+  const parts = /^rgba?\((\d+), (\d+), (\d+)/.exec(colour);
   return parts ? '#' + parts.slice(1, 4).map(part => (+part).toString(16).padStart(2, '0')).join('') : null;
 }

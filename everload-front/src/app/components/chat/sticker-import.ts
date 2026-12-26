@@ -25,7 +25,7 @@ export function pairFiles(files: File[]): {stickers: StickerSource[]; unused: nu
 export async function openArchive(file: File): Promise<StickerPackSource> {
   if (file.size > 104857600) throw new Error('STICKER_ARCHIVE');
   const data = new Uint8Array(await file.arrayBuffer());
-  const entries = zipEntries(data, 'STICKER_ARCHIVE').filter(entry => !/(^|\/)(\.|__MACOSX)|\/$/.test(entry.name));
+  const entries = zipEntries(data, 'STICKER_ARCHIVE').filter(entry => !/(?:(?:^|\/)(?:\.|__MACOSX))|(?:\/$)/.test(entry.name));
   const read = async (entry: ZipEntry) => {
     const name = entry.name.split('/').pop()!;
     return new File([await inflate(data, entry, 'STICKER_ARCHIVE')], name);

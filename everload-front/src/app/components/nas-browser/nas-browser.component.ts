@@ -74,7 +74,7 @@ export class NasBrowserComponent implements OnInit {
 
   goUp(): void {
     if (!this.currentSubPath) return;
-    const parts = this.currentSubPath.split('/').filter(p => p);
+    const parts = this.currentSubPath.split('/').filter(Boolean);
     parts.pop();
     this.currentSubPath = parts.join('/');
     this.buildBreadcrumbs(this.currentSubPath);
@@ -126,6 +126,6 @@ export class NasBrowserComponent implements OnInit {
   }
 
   private buildBreadcrumbs(path: string): void {
-    this.breadcrumbs = path ? path.split('/').filter(p => p) : [];
+    this.breadcrumbs = path ? path.split('/').filter(Boolean) : [];
   }
 }

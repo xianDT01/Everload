@@ -70,7 +70,7 @@ describe('Chat dialog appearance and controls', () => {
     await fixture.whenStable();
     expect(getComputedStyle(fixture.nativeElement.querySelector('.modal-box')).backgroundColor).toBe('rgb(32, 34, 36)');
     expect(fixture.nativeElement.querySelector('.group-info-body')).not.toBeNull();
-    const close = spyOn(fixture.componentInstance.close, 'emit');
+    const close = spyOn(fixture.componentInstance.closed, 'emit');
     fixture.componentInstance.onEscape();
     expect(close).toHaveBeenCalledTimes(1);
     fixture.destroy();
@@ -128,7 +128,7 @@ describe('Chat dialog appearance and controls', () => {
     expect(component.isAdmin).toBeTrue();
     expect(fixture.nativeElement.querySelector('.edit-btn')).not.toBeNull();
     expect(fixture.nativeElement.querySelectorAll('.member-item').length).toBe(2);
-    const closed = spyOn(component.close, 'emit');
+    const closed = spyOn(component.closed, 'emit');
     component.openMenuForUser = 'Adrian'; fixture.detectChanges();
     const escape = () => fixture.nativeElement.querySelector('.modal-close').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     escape(); fixture.detectChanges();

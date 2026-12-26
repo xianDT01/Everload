@@ -1,4 +1,4 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnInit } from '@angular/core';
 import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -42,7 +42,7 @@ interface DirectDownloadJob {
   templateUrl: './youtube-downloads.component.html',
   styleUrls: ['./youtube-downloads.component.css']
 })
-export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
+export class YoutubeDownloadsComponent implements OnInit {
   videoUrl: string = '';
   resolution: string = 'auto';
   audioFormat: string = 'mp3';
@@ -113,8 +113,6 @@ export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
       }
     });
   }
-
-  ngOnDestroy(): void {}
 
   changeLanguage(lang: string) {
     this.translate.use(lang);
@@ -580,7 +578,7 @@ export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
   }
 
   private extractVideoId(url: string): string | null {
-    const match = url.match(/(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})|(?:https?:\/\/)?youtu\.be\/([a-zA-Z0-9_-]{11})/);
+    const match = /(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})|(?:https?:\/\/)?youtu\.be\/([a-zA-Z0-9_-]{11})/.exec(url);
     return match ? (match[1] || match[2]) : null;
   }
 
@@ -592,7 +590,7 @@ export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
+    a.remove();
     setTimeout(() => window.URL.revokeObjectURL(url), 60000);
   }
 
@@ -721,7 +719,7 @@ export class YoutubeDownloadsComponent implements OnInit, OnDestroy {
   }
 
   getVideoId(url: string): string | null {
-    const match = url.match(/(?:v=|\/)([0-9A-Za-z_-]{11})(?:&|$)/);
+    const match = /(?:v=|\/)([0-9A-Za-z_-]{11})(?:&|$)/.exec(url);
     return match ? match[1] : null;
   }
 

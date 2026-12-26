@@ -147,7 +147,7 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
 
   moveIsland(event: PointerEvent): void {
     const drag = this.islandDrag;
-    if (!drag || event.pointerId !== drag.id) return;
+    if (event.pointerId !== drag?.id) return;
     this.islandPosition = { x: drag.left + event.clientX - drag.x, y: drag.top + event.clientY - drag.y };
     this.fitIsland();
   }

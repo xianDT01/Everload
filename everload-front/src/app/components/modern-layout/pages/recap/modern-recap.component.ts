@@ -80,7 +80,7 @@ export class ModernRecapComponent implements OnInit, OnDestroy {
     const sum = (...hours: number[]) => hours.reduce((total, hour) => total + recap.hours[hour], 0);
     const parts: [string, number][] = [['MORNING', sum(6, 7, 8, 9, 10, 11)], ['AFTERNOON', sum(12, 13, 14, 15, 16, 17, 18, 19)],
       ['EVENING', sum(20, 21, 22, 23)], ['NIGHT', sum(0, 1, 2, 3, 4, 5)]];
-    this.moment = 'RECAP.' + parts.reduce((best, part) => part[1] > best[1] ? part : best)[0];
+    this.moment = 'RECAP.' + parts.reduce((best, part) => part[1] > best[1] ? part : best, parts[0])[0];
     // 1 January 2024 was a Monday.
     this.weekday = name({ weekday: 'long' })(new Date(2024, 0, 1 + recap.weekdays.indexOf(Math.max(...recap.weekdays))));
   }

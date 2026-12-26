@@ -163,7 +163,10 @@ export class RoomsService implements PlaybackRemote {
         if (response.status === 403 || response.status === 404) {
           // The server restarted, or it was away too long: ask to enter again.
           const view = await firstValueFrom(this.http.post<RoomView>(`${this.api}/${id}/join`, {}).pipe(
-            catchError(error => { if (error.status === 403 || error.status === 404) return of(null); throw error; })));
+            catchError(error => { 
+        if (error.status === 403 || error.status === 404) return of(null);
+        throw error;
+      })));
           if (connection.signal.aborted) return;
           if (!view) { this.close(); this.notify.showToast('info', this.text('ROOMS.TITLE'), this.text('ROOMS.GONE')); return; }
           this.show(view);

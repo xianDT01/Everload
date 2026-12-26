@@ -2,7 +2,7 @@
   <h1 class="msrch-title">{{ 'MUSIC.MODERN_SIDEBAR_SEARCH' | translate }}</h1>
   <div class="msrch-input-wrap">
     <span class="msrch-icon">🔍</span>
-    <input class="msrch-input" type="text" [placeholder]="'MUSIC.MODERN_SEARCH_PLACEHOLDER' | translate"
+    <input [attr.aria-label]="'MUSIC.MODERN_SEARCH_PLACEHOLDER' | translate" class="msrch-input" type="text" [placeholder]="'MUSIC.MODERN_SEARCH_PLACEHOLDER' | translate"
            [(ngModel)]="query" (input)="onInput()" autofocus />
   </div>
 
@@ -14,7 +14,7 @@
                                [style.height.px]="vListHeight(results.length)">
     <div class="msrch-row" [mlTrackMenu]="t" [mlTrackMenuPath]="pathId" *cdkVirtualFor="let t of results; let i = index" (dblclick)="play(i)">
       <div class="msrch-cover">
-        <img [src]="cover(t)" (error)="$any($event.target).style.display='none'" />
+        <img alt="" [src]="cover(t)" (error)="$any($event.target).style.display='none'" />
       </div>
       <div class="msrch-meta">
         <span class="msrch-name">{{ t.title || t.name }}</span>

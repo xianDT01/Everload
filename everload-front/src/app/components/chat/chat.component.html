@@ -146,13 +146,13 @@
             <mat-icon>{{ selectedGroup && isGroupMuted(selectedGroup) ? 'notifications_off' : 'notifications_none' }}</mat-icon>
           </button>
           <div class="mute-picker" *ngIf="showMutePicker">
-            <div class="mute-option" *ngIf="selectedGroup && isGroupMuted(selectedGroup)" (click)="unmuteGroup()">
+            <div role="button" tabindex="0" class="mute-option" *ngIf="selectedGroup && isGroupMuted(selectedGroup)" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="unmuteGroup()">
               ✅ {{ 'CHAT.UNMUTE' | translate }}
             </div>
-            <div class="mute-option" (click)="muteGroup(3600000)">{{ 'CHAT.MUTE_1H' | translate }}</div>
-            <div class="mute-option" (click)="muteGroup(28800000)">{{ 'CHAT.MUTE_8H' | translate }}</div>
-            <div class="mute-option" (click)="muteGroup(86400000)">{{ 'CHAT.MUTE_24H' | translate }}</div>
-            <div class="mute-option" (click)="muteGroup('forever')">{{ 'CHAT.MUTE_FOREVER' | translate }}</div>
+            <div role="button" tabindex="0" class="mute-option" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="muteGroup(3600000)">{{ 'CHAT.MUTE_1H' | translate }}</div>
+            <div role="button" tabindex="0" class="mute-option" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="muteGroup(28800000)">{{ 'CHAT.MUTE_8H' | translate }}</div>
+            <div role="button" tabindex="0" class="mute-option" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="muteGroup(86400000)">{{ 'CHAT.MUTE_24H' | translate }}</div>
+            <div role="button" tabindex="0" class="mute-option" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="muteGroup('forever')">{{ 'CHAT.MUTE_FOREVER' | translate }}</div>
           </div>
         </div>
         <button class="chat-search-toggle-btn"
@@ -180,7 +180,7 @@
 
       <!-- Search bar -->
       <div class="chat-search-bar" *ngIf="searchMode">
-        <input
+        <input [attr.aria-label]="'CHAT.SEARCH_MESSAGES' | translate"
           type="text"
           [(ngModel)]="searchQuery"
           (input)="runSearch()"
@@ -457,7 +457,7 @@
     [modern]="!embedded"
     [windows]="embedded && !!desktopConversation"
     [group]="selectedGroup"
-    (close)="showGroupInfoModal = false"
+    (closed)="showGroupInfoModal = false"
     (groupUpdated)="onGroupInfoUpdated()">
   </app-group-info-modal>
 

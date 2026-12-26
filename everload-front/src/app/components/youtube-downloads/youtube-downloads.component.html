@@ -27,14 +27,14 @@
     <h2>{{ 'DOWNLOAD_YOUTUBE' | translate }}</h2>
 
     <div class="input-group">
-      <input type="text" placeholder="{{ 'PASTE_YOUTUBE_LINK' | translate }}" [(ngModel)]="videoUrl"
+      <input [attr.aria-label]="'PASTE_YOUTUBE_LINK' | translate" type="text" placeholder="{{ 'PASTE_YOUTUBE_LINK' | translate }}" [(ngModel)]="videoUrl"
         (ngModelChange)="onVideoUrlChange()">
     </div>
 
     <!-- Previsualización del vídeo -->
     <div class="video-preview" *ngIf="getVideoId(videoUrl)">
       <p style="color: white; margin-top: 15px;">{{ 'VIDEO_PREVIEW' | translate }}</p>
-      <iframe [src]="embedUrl" width="560" height="315" frameborder="0" allowfullscreen></iframe>
+      <iframe [title]="'VIDEO_PREVIEW' | translate" [src]="embedUrl" width="560" height="315" style="border: 0" allowfullscreen></iframe>
       <p style="font-size: 12px; color: #ccc;">* {{ 'VIDEO_NOT_LOADING_WARNING' | translate }}</p>
       <div class="preview-actions">
         <a [href]="videoUrl" target="_blank" class="preview-link">
@@ -99,7 +99,7 @@
 
     <!-- ══ COLA DE DESCARGAS ══ -->
     <div class="queue-panel" [class.expanded]="showQueue">
-      <div class="queue-header" (click)="showQueue = !showQueue">
+      <div role="button" tabindex="0" class="queue-header" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="showQueue = !showQueue">
         <span class="queue-toggle-icon">{{ showQueue ? '▲' : '▼' }}</span>
         <span class="queue-title">📋 {{ 'QUEUE.TITLE' | translate }} ({{ getQueueCount() }})</span>
         <span class="queue-badges">
@@ -192,7 +192,7 @@
 
       <!-- Buscador -->
       <div class="share-search-wrap">
-        <input type="text" [(ngModel)]="shareSearch"
+        <input [attr.aria-label]="shareTab === 'groups' ? ('CHAT.SEARCH_GROUPS' | translate) : ('CHAT.SEARCH_USERS' | translate)" type="text" [(ngModel)]="shareSearch"
           [placeholder]="shareTab === 'groups' ? ('CHAT.SEARCH_GROUPS' | translate) : ('CHAT.SEARCH_USERS' | translate)"
           class="share-search-input" />
       </div>
@@ -210,7 +210,7 @@
       <!-- Lista de grupos -->
       <div class="share-list" *ngIf="shareTab === 'groups' && !shareLoading && !shareSent">
         <div *ngIf="filteredShareGroups.length === 0" class="share-empty">{{ 'CHAT.NO_GROUPS' | translate }}</div>
-        <div *ngFor="let group of filteredShareGroups" class="share-item" (click)="shareToGroup(group)">
+        <div role="button" tabindex="0" *ngFor="let group of filteredShareGroups" class="share-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="shareToGroup(group)">
           <div class="share-item-icon">{{ group.type === 'PRIVATE' ? '👤' : '👥' }}</div>
           <div class="share-item-info">
             <span class="share-item-name">{{ group.name }}</span>
@@ -223,7 +223,7 @@
       <!-- Lista de usuarios -->
       <div class="share-list" *ngIf="shareTab === 'users' && !shareLoading && !shareSent">
         <div *ngIf="filteredShareUsers.length === 0" class="share-empty">{{ 'CHAT.NO_USERS' | translate }}</div>
-        <div *ngFor="let user of filteredShareUsers" class="share-item" (click)="shareToUser(user)">
+        <div role="button" tabindex="0" *ngFor="let user of filteredShareUsers" class="share-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="shareToUser(user)">
           <div class="share-item-avatar">
             <img *ngIf="user.avatarUrl" [src]="user.avatarUrl" [alt]="user.username" />
             <span *ngIf="!user.avatarUrl" class="share-item-initial">{{ user.username.charAt(0).toUpperCase() }}</span>
@@ -237,7 +237,7 @@
   </div>
 
   <div class="search-box">
-    <input [(ngModel)]="searchQuery" placeholder="{{ 'SEARCH_PLACEHOLDER' | translate }}">
+    <input [attr.aria-label]="'SEARCH_PLACEHOLDER' | translate" [(ngModel)]="searchQuery" placeholder="{{ 'SEARCH_PLACEHOLDER' | translate }}">
     <button (click)="searchVideos()">{{ 'SEARCH_BUTTON' | translate }}</button>
   </div>
 

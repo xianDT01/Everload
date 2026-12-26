@@ -1,9 +1,9 @@
 <div class="mb-bar">
 
   <!-- Left: Track info (tapping meta area opens fullscreen on mobile) -->
-  <div class="mb-track" (click)="openFullscreen()">
-    <div class="mb-cover" [title]="'MUSIC.MODERN_OPEN_PLAYER' | translate"
-         (click)="$event.stopPropagation(); openFullscreen()">
+  <div role="button" tabindex="0" class="mb-track" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openFullscreen()">
+    <div role="button" tabindex="0" class="mb-cover" [title]="'MUSIC.MODERN_OPEN_PLAYER' | translate"
+         (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="$event.stopPropagation(); openFullscreen()">
       <app-modern-cover *ngIf="track && coverUrl" [src]="coverUrl" class="mb-cover-img"></app-modern-cover>
       <span class="mb-cover-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.4" fill="var(--ml-bg)"/><path d="M12 3.5v8.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.2c2.7-.3 4.8.2 6.3 1.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
       <div class="mb-cover-hover" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7-11-7Z"/></svg></div>
@@ -78,7 +78,7 @@
         <div class="mb-progress-fill" [style.width.%]="progress"></div>
         <span class="mb-loop" *ngIf="looping" [style.left.%]="percent(state!.loopStart)" [style.width.%]="percent(state!.loopEnd - state!.loopStart)"></span>
         <span class="mb-loop mb-loop-start" *ngIf="loopFrom !== null" [style.left.%]="percent(loopFrom)"></span>
-        <input type="range" class="mb-progress-input" min="0" max="100" step="0.1"
+        <input [attr.aria-label]="'MUSIC.MINI_PLAYER_SEEK' | translate" type="range" class="mb-progress-input" min="0" max="100" step="0.1"
                [value]="progress" (input)="onSeek($event)"
                (mousedown)="$event.stopPropagation()" />
       </div>
@@ -167,7 +167,7 @@
   <!-- Crossfade -->
   <div class="mb-eq-cf">
     <span class="mb-eq-cf-label">{{ 'MUSIC.MODERN_CROSSFADE' | translate }}</span>
-    <input type="range" class="mb-eq-cf-slider" min="0" max="12" step="0.5"
+    <input [attr.aria-label]="'MUSIC.MODERN_CROSSFADE' | translate" type="range" class="mb-eq-cf-slider" min="0" max="12" step="0.5"
            [value]="crossfade" (input)="onCrossfade($event)" />
     <span class="mb-eq-cf-val">{{ crossfade }}s</span>
   </div>
@@ -249,7 +249,7 @@
       <span *ngIf="!coverPreviewUrl && !track?.hasCover">♪</span>
       <div>
         <strong>{{ 'WINDOWS.MANAGER_COVER_LABEL' | translate }}</strong>
-        <input type="file" accept="image/jpeg,image/png" (change)="onCoverFileSelected($event)" [disabled]="coverUploading" />
+        <input [attr.aria-label]="'WINDOWS.MANAGER_COVER_LABEL' | translate" type="file" accept="image/jpeg,image/png" (change)="onCoverFileSelected($event)" [disabled]="coverUploading" />
         <button type="button" (click)="uploadTrackCover()" [disabled]="!coverFile || coverUploading">
           {{ coverUploading ? ('WINDOWS.MANAGER_COVER_UPLOADING' | translate) : ('WINDOWS.MANAGER_COVER_SAVE' | translate) }}
         </button>

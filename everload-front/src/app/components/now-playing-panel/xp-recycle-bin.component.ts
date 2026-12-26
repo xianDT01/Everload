@@ -91,7 +91,7 @@ export class XpRecycleBinComponent implements OnChanges, OnDestroy {
     ).subscribe(results => {
       failed += results.filter(done => !done).length;
       this.busy = false;
-      if (restoring && results.some(done => done)) this.restored.emit();
+      if (restoring && results.some(Boolean)) this.restored.emit();
       this.load(true);
       if (failed) this.error = message;
     });

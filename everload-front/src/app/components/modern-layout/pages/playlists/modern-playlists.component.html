@@ -21,7 +21,7 @@
         </button>
       </div>
       <div class="mpl-create" *ngIf="tab === 'mine'">
-        <input class="mpl-input" type="text" [placeholder]="'MUSIC.MODERN_NEW_PLAYLIST_PLACEHOLDER' | translate" [(ngModel)]="newName"
+        <input [attr.aria-label]="'MUSIC.MODERN_NEW_PLAYLIST_PLACEHOLDER' | translate" class="mpl-input" type="text" [placeholder]="'MUSIC.MODERN_NEW_PLAYLIST_PLACEHOLDER' | translate" [(ngModel)]="newName"
                (keyup.enter)="create()" />
         <button class="mpl-btn-create" (click)="create()" [disabled]="creating || !newName.trim()">+</button>
       </div>
@@ -44,23 +44,23 @@
       </form>
       <div class="mpl-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
       <div class="mpl-grid" *ngIf="!loading" appModernReveal>
-        <div class="mpl-card" *ngFor="let pl of playlists" (click)="openPlaylist(pl)">
+        <div role="button" tabindex="0" class="mpl-card" *ngFor="let pl of playlists" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openPlaylist(pl)">
           <div class="mpl-cover">
             <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
                  [class.mpl-auto-cover-single]="coverTracks(pl).length === 1">
-              <img *ngFor="let t of coverTracks(pl)"
+              <img alt="" *ngFor="let t of coverTracks(pl)"
                    [src]="trackCoverUrl(t)"
                    (error)="$any($event.target).style.display='none'"
                    class="mpl-auto-cover-cell" />
             </div>
             <span class="mpl-cover-icon" *ngIf="!pl.tracks?.length" aria-hidden="true"><svg class="mpl-cover-glyph" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="14"/><circle cx="32" cy="33" r="14"/><circle cx="32" cy="33" r="4"/><path d="M32 19v14M32 20c7-1 12 0 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 17h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
-            <div class="mpl-play-btn" (click)="play(pl); $event.stopPropagation()">▶</div>
+            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
           </div>
           <div class="mpl-name">{{ pl.name }}</div>
           <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks?.length ?? 0 } }}</div>
           <div class="mpl-card-footer">
-            <span class="mpl-visibility-badge" [class.mpl-badge-public]="pl.isPublic" [class.mpl-badge-private]="!pl.isPublic"
-                  (click)="toggleVisibility(pl, $event)" [title]="pl.isPublic ? ('MUSIC.MODERN_MAKE_PRIVATE_HINT' | translate) : ('MUSIC.MODERN_MAKE_PUBLIC_HINT' | translate)">
+            <span role="button" tabindex="0" class="mpl-visibility-badge" [class.mpl-badge-public]="pl.isPublic" [class.mpl-badge-private]="!pl.isPublic"
+                  (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="toggleVisibility(pl, $event)" [title]="pl.isPublic ? ('MUSIC.MODERN_MAKE_PRIVATE_HINT' | translate) : ('MUSIC.MODERN_MAKE_PUBLIC_HINT' | translate)">
               <svg *ngIf="!pl.isPublic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               <svg *ngIf="pl.isPublic"  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
               {{ pl.isPublic ? ('MUSIC.MODERN_PUBLIC' | translate) : ('MUSIC.MODERN_PRIVATE' | translate) }}
@@ -76,17 +76,17 @@
     <ng-container *ngIf="tab === 'shared'">
       <div class="mpl-loading" *ngIf="loadingShared">{{ 'COMMON.LOADING' | translate }}</div>
       <div class="mpl-grid" *ngIf="!loadingShared" appModernReveal>
-        <div class="mpl-card" *ngFor="let pl of sharedPlaylists" (click)="openPlaylist(pl)">
+        <div role="button" tabindex="0" class="mpl-card" *ngFor="let pl of sharedPlaylists" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openPlaylist(pl)">
           <div class="mpl-cover">
             <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
                  [class.mpl-auto-cover-single]="coverTracks(pl).length === 1">
-              <img *ngFor="let t of coverTracks(pl)"
+              <img alt="" *ngFor="let t of coverTracks(pl)"
                    [src]="trackCoverUrl(t)"
                    (error)="$any($event.target).style.display='none'"
                    class="mpl-auto-cover-cell" />
             </div>
             <span class="mpl-cover-icon" *ngIf="!pl.tracks?.length" aria-hidden="true"><svg class="mpl-cover-glyph" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="14"/><circle cx="32" cy="33" r="14"/><circle cx="32" cy="33" r="4"/><path d="M32 19v14M32 20c7-1 12 0 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 17h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
-            <div class="mpl-play-btn" (click)="play(pl); $event.stopPropagation()">▶</div>
+            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
           </div>
           <div class="mpl-name">{{ pl.name }}</div>
           <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks?.length ?? 0 } }}</div>
@@ -109,7 +109,7 @@
             <div class="mpl-auto-cover">
               <img *ngFor="let t of coverTracks(pl)" [src]="trackCoverUrl(t)" alt="" (error)="$any($event.target).style.display='none'" class="mpl-auto-cover-cell" />
             </div>
-            <div class="mpl-play-btn" (click)="play(pl); $event.stopPropagation()">▶</div>
+            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
           </div>
           <div class="mpl-name">{{ pl.name }}</div>
           <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks.length } }}</div>
@@ -122,17 +122,17 @@
     <ng-container *ngIf="tab === 'community'">
       <div class="mpl-loading" *ngIf="loadingPublic">{{ 'MUSIC.MODERN_LOADING_PUBLIC_PLAYLISTS' | translate }}</div>
       <div class="mpl-grid" *ngIf="!loadingPublic" appModernReveal>
-        <div class="mpl-card" *ngFor="let pl of publicPlaylists" (click)="openPlaylist(pl)">
+        <div role="button" tabindex="0" class="mpl-card" *ngFor="let pl of publicPlaylists" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openPlaylist(pl)">
           <div class="mpl-cover">
             <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
                  [class.mpl-auto-cover-single]="coverTracks(pl).length === 1">
-              <img *ngFor="let t of coverTracks(pl)"
+              <img alt="" *ngFor="let t of coverTracks(pl)"
                    [src]="trackCoverUrl(t)"
                    (error)="$any($event.target).style.display='none'"
                    class="mpl-auto-cover-cell" />
             </div>
             <span class="mpl-cover-icon" *ngIf="!pl.tracks?.length" aria-hidden="true"><svg class="mpl-cover-glyph" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="14"/><circle cx="32" cy="33" r="14"/><circle cx="32" cy="33" r="4"/><path d="M32 19v14M32 20c7-1 12 0 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 17h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
-            <div class="mpl-play-btn" (click)="play(pl); $event.stopPropagation()">▶</div>
+            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
           </div>
           <div class="mpl-name">{{ pl.name }}</div>
           <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks?.length ?? 0 } }}</div>
@@ -160,7 +160,7 @@
         <div class="mpl-auto-cover mpl-auto-cover-lg"
              *ngIf="selectedPlaylist.tracks?.length > 0"
              [class.mpl-auto-cover-single]="coverTracks(selectedPlaylist).length === 1">
-          <img *ngFor="let t of coverTracks(selectedPlaylist)"
+          <img alt="" *ngFor="let t of coverTracks(selectedPlaylist)"
                [src]="trackCoverUrl(t)"
                (error)="$any($event.target).style.display='none'"
                class="mpl-auto-cover-cell" />
@@ -223,11 +223,11 @@
       <div class="mpl-modal" (click)="$event.stopPropagation()">
         <h3 class="mpl-modal-title">{{ 'MUSIC.MODERN_SHARE_PLAYLIST' | translate }}</h3>
         <div class="mpl-share-input-row mpl-share-input-wrap">
-          <input class="mpl-input" type="text" [placeholder]="'MUSIC.MODERN_SHARE_USERNAME_PLACEHOLDER' | translate"
+          <input [attr.aria-label]="'MUSIC.MODERN_SHARE_USERNAME_PLACEHOLDER' | translate" class="mpl-input" type="text" [placeholder]="'MUSIC.MODERN_SHARE_USERNAME_PLACEHOLDER' | translate"
                  [(ngModel)]="shareUsername" (input)="onShareUsernameInput()" (keyup.enter)="addCollaborator()" autocomplete="off" />
           <button class="mpl-btn-create" (click)="addCollaborator()" [disabled]="sharingBusy || !shareUsername.trim()">+</button>
           <ul class="mpl-user-suggestions" *ngIf="userSuggestions.length">
-            <li *ngFor="let u of userSuggestions" (click)="selectUserSuggestion(u)">{{ u }}</li>
+            <li tabindex="0" *ngFor="let u of userSuggestions" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="selectUserSuggestion(u)">{{ u }}</li>
           </ul>
         </div>
         <p class="mpl-share-error" *ngIf="shareError">{{ shareError }}</p>
@@ -253,12 +253,12 @@
         <span class="mpl-col-dur">{{ 'MUSIC.MODERN_DURATION' | translate }}</span>
         <span class="mpl-col-remove" *ngIf="canEditTracks(selectedPlaylist)"></span>
       </div>
-      <div class="mpl-track-row mpl-track-row-clickable" [mlTrackMenu]="t" [mlTrackMenuPath]="state.pathId" *ngFor="let t of selectedPlaylist.tracks; let i = index"
-           (click)="playFrom(i)" [class.mpl-track-unavailable-row]="t.available === false"
+      <div role="button" tabindex="0" class="mpl-track-row mpl-track-row-clickable" [mlTrackMenu]="t" [mlTrackMenuPath]="state.pathId" *ngFor="let t of selectedPlaylist.tracks; let i = index"
+           (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playFrom(i)" [class.mpl-track-unavailable-row]="t.available === false"
            [title]="(t.available === false ? 'TRACK_UNAVAILABLE' : 'MUSIC.MODERN_START_LISTENING') | translate">
         <span class="mpl-col-num mpl-track-num">{{ i + 1 }}</span>
         <div class="mpl-col-title mpl-track-main">
-          <img class="mpl-track-thumb"
+          <img alt="" class="mpl-track-thumb"
                [src]="trackCoverUrl(t)"
                (error)="$any($event.target).style.display='none'" />
           <div class="mpl-track-info">
@@ -288,7 +288,7 @@
         <svg class="mpl-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
         </svg>
-        <input class="mpl-input mpl-search-input" type="text" [placeholder]="'MUSIC.MODERN_SEARCH_LIBRARY_PLACEHOLDER' | translate"
+        <input [attr.aria-label]="'MUSIC.MODERN_SEARCH_LIBRARY_PLACEHOLDER' | translate" class="mpl-input mpl-search-input" type="text" [placeholder]="'MUSIC.MODERN_SEARCH_LIBRARY_PLACEHOLDER' | translate"
                [(ngModel)]="searchQuery" (input)="onSearchInput()" />
       </div>
 
@@ -297,7 +297,7 @@
       <div class="mpl-search-results" *ngIf="searchResults.length > 0">
         <div class="mpl-result-row" *ngFor="let t of searchResults"
              [class.mpl-result-added]="isInPlaylist(t)">
-          <img class="mpl-track-thumb"
+          <img alt="" class="mpl-track-thumb"
                [src]="searchCoverUrl(t)"
                (error)="$any($event.target).style.display='none'" />
           <div class="mpl-track-info">

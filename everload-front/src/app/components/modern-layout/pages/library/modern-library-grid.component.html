@@ -4,7 +4,7 @@
       <div class="art">
         <span class="note" aria-hidden="true">♪</span>
         <img [src]="image(track)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" loading="lazy" alt="" />
-        <button type="button" class="play" (click)="play.emit(r * columns + c)" [attr.aria-label]="('MUSIC.MODERN_PLAY' | translate) + ': ' + (track.title || track.name)">
+        <button type="button" class="play" (click)="playAt.emit(r * columns + c)" [attr.aria-label]="('MUSIC.MODERN_PLAY' | translate) + ': ' + (track.title || track.name)">
           <span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg></span>
         </button>
         <div class="more">

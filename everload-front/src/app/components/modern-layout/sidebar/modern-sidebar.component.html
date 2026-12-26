@@ -12,7 +12,7 @@
   </div>
 
   <div class="ms-section-top" *ngIf="paths.length > 0">
-    <select class="ms-path-select" [value]="selectedPathId" (change)="onPathChange($any($event.target).value)">
+    <select [attr.aria-label]="'MUSIC.MODERN_SIDEBAR_LIBRARY' | translate" class="ms-path-select" [value]="selectedPathId" (change)="onPathChange($any($event.target).value)">
       <option *ngFor="let p of paths" [value]="p.id">{{ p.name }}</option>
     </select>
   </div>

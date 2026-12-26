@@ -3,7 +3,7 @@ export interface LrcLine { time: number; text: string; }
 export function parseLrc(lrc: string): LrcLine[] {
   const lines: LrcLine[] = [];
   for (const raw of lrc.split('\n')) {
-    const m = raw.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
+    const m = /^\[(\d+):(\d+(?:\.\d+)?)\](.*)/.exec(raw);
     if (!m) continue;
     const text = m[3].trim();
     if (text) lines.push({ time: +m[1] * 60 + +m[2], text });

@@ -164,23 +164,23 @@
   <div *ngIf="activeTab === 'config'" class="tab-content">
 
     <div class="platform-buttons">
-      <a routerLink="/youtube-downloads" class="platform youtube"><img src="/assets/youtube-icon-logo-719479.png" class="icon"> {{ 'COMMON.YOUTUBE' | translate }}</a>
-      <a routerLink="/twitter-downloads" class="platform twitter"><img src="/assets/twitter-icon.png" class="icon"> {{ 'COMMON.TWITTER' | translate }}</a>
-      <a routerLink="/facebook-downloads" class="platform facebook"><img src="/assets/fb sin fondo.png" class="icon"> {{ 'COMMON.FACEBOOK' | translate }}</a>
-      <a routerLink="/instagram-downloads" class="platform instagram"><img src="/assets/instagram-icon.png" class="icon"> {{ 'COMMON.INSTAGRAM' | translate }}</a>
-      <a routerLink="/spotify-downloads" class="platform spotify"><img src="/assets/Spotify.png" class="icon"> {{ 'COMMON.SPOTIFY' | translate }}</a>
-      <a routerLink="/tiktok-downloads" class="platform tiktok"><img src="/assets/tiktok_logo.png" class="icon"> {{ 'COMMON.TIKTOK' | translate }}</a>
+      <a routerLink="/youtube-downloads" class="platform youtube"><img alt="" src="/assets/youtube-icon-logo-719479.png" class="icon"> {{ 'COMMON.YOUTUBE' | translate }}</a>
+      <a routerLink="/twitter-downloads" class="platform twitter"><img alt="" src="/assets/twitter-icon.png" class="icon"> {{ 'COMMON.TWITTER' | translate }}</a>
+      <a routerLink="/facebook-downloads" class="platform facebook"><img alt="" src="/assets/fb sin fondo.png" class="icon"> {{ 'COMMON.FACEBOOK' | translate }}</a>
+      <a routerLink="/instagram-downloads" class="platform instagram"><img alt="" src="/assets/instagram-icon.png" class="icon"> {{ 'COMMON.INSTAGRAM' | translate }}</a>
+      <a routerLink="/spotify-downloads" class="platform spotify"><img alt="" src="/assets/Spotify.png" class="icon"> {{ 'COMMON.SPOTIFY' | translate }}</a>
+      <a routerLink="/tiktok-downloads" class="platform tiktok"><img alt="" src="/assets/tiktok_logo.png" class="icon"> {{ 'COMMON.TIKTOK' | translate }}</a>
     </div>
 
     <form (ngSubmit)="guardarCambios()" *ngIf="config" class="form-grid">
-      <label>{{ 'CLIENT_ID' | translate }}:</label>
-      <input [(ngModel)]="config.clientId" name="clientId" required />
-      <label>{{ 'CLIENT_SECRET' | translate }}:</label>
-      <input [(ngModel)]="config.clientSecret" name="clientSecret" required />
-      <label>{{ 'API_KEY' | translate }}:</label>
-      <input [(ngModel)]="config.apiKey" name="apiKey" required />
-      <label>{{ 'MUSIC.DJ_ACTIONS_ACOUSTID' | translate }}:</label>
-      <input [(ngModel)]="config.acoustidApiKey" name="acoustidApiKey" [placeholder]="'ADMIN.ACOUSTID_HINT' | translate" />
+      <label for="cfg-client-id">{{ 'CLIENT_ID' | translate }}:</label>
+      <input id="cfg-client-id" [(ngModel)]="config.clientId" name="clientId" required />
+      <label for="cfg-client-secret">{{ 'CLIENT_SECRET' | translate }}:</label>
+      <input id="cfg-client-secret" [(ngModel)]="config.clientSecret" name="clientSecret" required />
+      <label for="cfg-api-key">{{ 'API_KEY' | translate }}:</label>
+      <input id="cfg-api-key" [(ngModel)]="config.apiKey" name="apiKey" required />
+      <label for="cfg-acoustid">{{ 'MUSIC.DJ_ACTIONS_ACOUSTID' | translate }}:</label>
+      <input id="cfg-acoustid" [(ngModel)]="config.acoustidApiKey" name="acoustidApiKey" [placeholder]="'ADMIN.ACOUSTID_HINT' | translate" />
       <button type="submit" class="btn primary" [disabled]="cargando">{{ 'GUARDAR' | translate }}</button>
     </form>
     <p *ngIf="mensaje" class="message">{{ mensaje }}</p>
@@ -286,7 +286,7 @@
             <td [attr.data-label]="'ADMIN.COL_EMAIL' | translate">{{ u.email }}</td>
             <td [attr.data-label]="'ADMIN.COL_REGISTERED' | translate">{{ u.createdAt | date:'dd/MM/yy HH:mm' }}</td>
             <td [attr.data-label]="'ADMIN.COL_ROLE' | translate">
-              <select #roleSelect class="role-select">
+              <select [attr.aria-label]="'ADMIN.COL_ROLE' | translate" #roleSelect class="role-select">
                 <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
               </select>
             </td>
@@ -325,7 +325,7 @@
           </div>
         </div>
         <div class="user-card-footer">
-          <select [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" class="role-select">
+          <select [attr.aria-label]="'ADMIN.COL_ROLE' | translate" [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" class="role-select">
             <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
           </select>
           <div class="actions-cell">
@@ -368,7 +368,7 @@
               </span>
             </td>
             <td>
-              <select [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" class="role-select">
+              <select [attr.aria-label]="'ADMIN.COL_ROLE' | translate" [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" class="role-select">
                 <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
               </select>
             </td>
@@ -419,9 +419,9 @@
 
     <h3>➕ {{ 'ADMIN.NEW_NAS_TITLE' | translate }}</h3>
     <div class="nas-form">
-      <input [(ngModel)]="newNasName" [placeholder]="'ADMIN.NAS_NAME_PLACEHOLDER' | translate" />
-      <input [(ngModel)]="newNasPath" [placeholder]="'ADMIN.NAS_PATH_PLACEHOLDER' | translate" />
-      <input [(ngModel)]="newNasDesc" [placeholder]="'ADMIN.NAS_DESC_PLACEHOLDER' | translate" />
+      <input [attr.aria-label]="'ADMIN.NAS_NAME_PLACEHOLDER' | translate" [(ngModel)]="newNasName" [placeholder]="'ADMIN.NAS_NAME_PLACEHOLDER' | translate" />
+      <input [attr.aria-label]="'ADMIN.NAS_PATH_PLACEHOLDER' | translate" [(ngModel)]="newNasPath" [placeholder]="'ADMIN.NAS_PATH_PLACEHOLDER' | translate" />
+      <input [attr.aria-label]="'ADMIN.NAS_DESC_PLACEHOLDER' | translate" [(ngModel)]="newNasDesc" [placeholder]="'ADMIN.NAS_DESC_PLACEHOLDER' | translate" />
       <button class="btn primary nas-add-btn" (click)="addNasPath()">{{ 'ADMIN.NAS_ADD' | translate }}</button>
     </div>
     <div class="nas-hint">
@@ -490,7 +490,7 @@
   <!-- ══ TAB: LOGS ════════════════════════════════════════════════════════════ -->
   <div *ngIf="activeTab === 'logs'" class="tab-content">
     <div class="logs-section">
-      <input [(ngModel)]="filtroLog" [placeholder]="'ADMIN.FILTER_LOGS' | translate" class="log-filter-input">
+      <input [attr.aria-label]="'ADMIN.FILTER_LOGS' | translate" [(ngModel)]="filtroLog" [placeholder]="'ADMIN.FILTER_LOGS' | translate" class="log-filter-input">
       <div class="log-buttons">
         <button class="btn small" (click)="cargarLogs()">🔄 {{ 'ADMIN.REFRESH' | translate }}</button>
         <button class="btn dark" (click)="limpiarLog()">🗑 {{ 'ADMIN.CLEAR_LOG' | translate }}</button>
@@ -513,7 +513,7 @@
     <div *ngIf="historial.length > 0" class="history-cards-mobile">
       <div *ngFor="let item of historial; trackBy: trackByHistorial" class="history-card">
         <div class="history-card-platform">
-          <img [src]="getIconPath(item.plataforma)" class="icon-table" />
+          <img alt="" [src]="getIconPath(item.plataforma)" class="icon-table" />
           <span>{{ item.plataforma }}</span>
         </div>
         <div class="history-card-title">{{ item.titulo }}</div>
@@ -545,7 +545,7 @@
             <td>{{ item.titulo }}</td>
             <td>{{ item.tipo }}</td>
             <td>
-              <img [src]="getIconPath(item.plataforma)" class="icon-table" />
+              <img alt="" [src]="getIconPath(item.plataforma)" class="icon-table" />
               {{ item.plataforma }}
             </td>
             <td>{{ item.usuario || ('ADMIN.HISTORY_UNKNOWN_USER' | translate) }}</td>
@@ -565,7 +565,7 @@
   <div *ngIf="activeTab === 'chat'" class="tab-content">
     <p *ngIf="chatMsg" class="message">{{ chatMsg }}</p>
     <div class="chat-mod-toolbar">
-      <input [(ngModel)]="chatGroupSearch" [placeholder]="'ADMIN.CHAT_SEARCH' | translate" class="log-filter-input" />
+      <input [attr.aria-label]="'ADMIN.CHAT_SEARCH' | translate" [(ngModel)]="chatGroupSearch" [placeholder]="'ADMIN.CHAT_SEARCH' | translate" class="log-filter-input" />
       <button class="btn small" (click)="loadChatGroups()">🔄 {{ 'ADMIN.REFRESH' | translate }}</button>
       <span class="chat-stats">{{ filteredChatGroups.length }} {{ 'ADMIN.CHAT_GROUPS_COUNT' | translate }}</span>
     </div>
@@ -599,7 +599,7 @@
     <div class="audit-header">
       <h2>{{ 'ADMIN.AUDIT_TITLE' | translate }}</h2>
       <div class="audit-controls">
-        <input type="text" class="audit-search-input" [(ngModel)]="auditSearch"
+        <input [attr.aria-label]="'ADMIN.AUDIT_SEARCH' | translate" type="text" class="audit-search-input" [(ngModel)]="auditSearch"
                (input)="onAuditSearchChange()"
                [placeholder]="'ADMIN.AUDIT_SEARCH' | translate" />
         <button class="btn small danger audit-clear-btn" [disabled]="auditClearing" (click)="clearAuditLogs()">
@@ -760,8 +760,8 @@
       </div>
 
       <div class="maintenance-message-block">
-        <label class="field-label">{{ 'ADMIN.MAINTENANCE_LABEL' | translate }}</label>
-        <textarea class="sistema-textarea"
+        <label for="maintenance-message" class="field-label">{{ 'ADMIN.MAINTENANCE_LABEL' | translate }}</label>
+        <textarea id="maintenance-message" class="sistema-textarea"
                   [(ngModel)]="maintenanceNewMessage"
                   rows="3"
                   [placeholder]="'ADMIN.MAINTENANCE_PLACEHOLDER' | translate">
@@ -785,8 +785,8 @@
 
       <!-- Config row -->
       <div class="backup-config-row">
-        <label class="field-label">{{ 'ADMIN.BACKUP_RETENTION' | translate }}</label>
-        <input type="number" class="small-input" [(ngModel)]="backupConfig.retention" min="1" max="100" />
+        <label for="backup-retention" class="field-label">{{ 'ADMIN.BACKUP_RETENTION' | translate }}</label>
+        <input id="backup-retention" type="number" class="small-input" [(ngModel)]="backupConfig.retention" min="1" max="100" />
         <button class="btn secondary small" (click)="saveBackupConfig()">{{ 'GUARDAR' | translate }}</button>
       </div>
 
@@ -877,7 +877,7 @@
           <span class="github-token-label">🔑 GitHub Token <span class="github-token-optional">{{ 'ADMIN.GITHUB_TOKEN_OPTIONAL' | translate }}</span></span>
         </div>
         <div class="github-token-input-row">
-          <input [type]="showGithubToken ? 'text' : 'password'"
+          <input [attr.aria-label]="'GitHub token'" [type]="showGithubToken ? 'text' : 'password'"
                  class="github-token-input"
                  [(ngModel)]="config.githubToken"
                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
@@ -1053,8 +1053,8 @@
           <p><strong>{{ 'ADMIN.CLEANUP_WHEN_LABEL' | translate }}</strong> {{ 'ADMIN.CLEANUP_HISTORY_WHEN' | translate }}</p>
         </div>
         <div class="cleanup-action-row">
-          <label class="cleanup-days-label">{{ 'ADMIN.CLEANUP_KEEP_LAST' | translate }}</label>
-          <input type="number" class="cleanup-days-input" [(ngModel)]="cleanupDays['history']" min="7" max="365" />
+          <label for="cleanup-history-days" class="cleanup-days-label">{{ 'ADMIN.CLEANUP_KEEP_LAST' | translate }}</label>
+          <input id="cleanup-history-days" type="number" class="cleanup-days-input" [(ngModel)]="cleanupDays['history']" min="7" max="365" />
           <span class="cleanup-days-label">{{ 'ADMIN.CLEANUP_DAYS' | translate }}</span>
           <button class="btn warning" [disabled]="cleanupLoading['playback-history']"
                   (click)="runCleanup('playback-history', { days: cleanupDays['history'].toString() })">
@@ -1075,8 +1075,8 @@
           <p><strong>{{ 'ADMIN.CLEANUP_WHEN_LABEL' | translate }}</strong> {{ 'ADMIN.CLEANUP_AUDIT_WHEN' | translate }}</p>
         </div>
         <div class="cleanup-action-row">
-          <label class="cleanup-days-label">{{ 'ADMIN.CLEANUP_KEEP_LAST' | translate }}</label>
-          <input type="number" class="cleanup-days-input" [(ngModel)]="cleanupDays['audit']" min="7" max="365" />
+          <label for="cleanup-audit-days" class="cleanup-days-label">{{ 'ADMIN.CLEANUP_KEEP_LAST' | translate }}</label>
+          <input id="cleanup-audit-days" type="number" class="cleanup-days-input" [(ngModel)]="cleanupDays['audit']" min="7" max="365" />
           <span class="cleanup-days-label">{{ 'ADMIN.CLEANUP_DAYS' | translate }}</span>
           <button class="btn warning" [disabled]="cleanupLoading['audit-logs']"
                   (click)="runCleanup('audit-logs', { days: cleanupDays['audit'].toString() })">

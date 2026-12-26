@@ -8,7 +8,7 @@ const FPS = 8;
 export interface StickerFrame { source: CanvasImageSource; width: number; height: number; duration: number; }
 
 type Bytes = Uint8Array;
-const ascii = (data: Uint8Array, at: number, length = 4) => String.fromCharCode(...data.subarray(at, at + length));
+const ascii = (data: Uint8Array, at: number, length = 4) => String.fromCodePoint(...data.subarray(at, at + length));
 const extension = (name: string) => name.split('.').pop()?.toLowerCase() || '';
 
 export function fileKind(file: File): 'image' | 'video' | 'audio' | 'archive' | null {

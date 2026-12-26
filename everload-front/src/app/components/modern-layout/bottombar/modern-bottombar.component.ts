@@ -96,7 +96,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     }
     this.subs.push(this.music.favoriteChanges$.subscribe(change => {
       const track = this.track;
-      if (track && change.trackPath === track.path && change.nasPathId === this.favPathId(track)) this.isFav = change.isFavorite;
+      if (change.trackPath === track?.path && change.nasPathId === this.favPathId(track)) this.isFav = change.isFavorite;
     }));
     this.subs.push(
       this.music.mainPlayer.state$.subscribe(s => {
@@ -256,7 +256,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
       next: () => {
         this.addingToPlaylist = false;
         // Marca localmente para que el indicador se actualice al instante.
-        (pl.tracks = pl.tracks || []).push({ trackPath: t.path });
+        pl.tracks = [...(pl.tracks || []), { trackPath: t.path }];
         this.showPlaylistMenu = false;
         this.notify.showToast('success', 'Añadida', `"${t.title || t.name}" → ${pl.name}`);
       },

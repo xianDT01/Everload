@@ -9,7 +9,7 @@
 
       <p class="Spotify_Subtitle">{{ 'Spotify_Subtitle' | translate }}</p>
 
-      <input type="text" [(ngModel)]="playlistUrl" [placeholder]="'PLACEHOLDER' | translate" class="spotify-input" />
+      <input [attr.aria-label]="'PLACEHOLDER' | translate" type="text" [(ngModel)]="playlistUrl" [placeholder]="'PLACEHOLDER' | translate" class="spotify-input" />
       <p *ngIf="error" class="error-text">❌ {{ error }}</p>
 
       <button class="spotify-button" (click)="descargarListaCanciones()" [disabled]="cargando">

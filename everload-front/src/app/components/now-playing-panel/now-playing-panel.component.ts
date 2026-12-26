@@ -259,7 +259,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   newPlaylistName = '';
   renamingPlaylistId: number | null = null;
   renamingPlaylistName = '';
-  selectedPlaylist: any | null = null;
+  selectedPlaylist: any = null;
   playlistSearchQuery = '';
   playlistLibraryTracks: MusicMetadataDto[] = [];
   playlistLibraryLoading = false;
@@ -455,7 +455,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   snakeWindowSize = { width: 406, height: 426 };
   snakePlaying = false;
   readonly loadSnake = () => import('./xp-snake.component').then(file => file.XpSnakeComponent);
-  readonly snakeOutputs = { playing: (value: boolean) => { this.snakePlaying = value; } };
+  readonly snakeOutputs = { playingChange: (value: boolean) => { this.snakePlaying = value; } };
   /** Anything in front of the game pauses it. */
   get snakeActive(): boolean {
     return this.activeDesktopWindow === 'snake' && !this.snakeMinimized && !this.isFullscreen && !this.settingsOpen && !this.waSkinsOpen && !this.screensaverActive && !this.bsodActive;
@@ -3180,15 +3180,15 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private extractYoutubeVideoId(url: string): string | null {
     const trimmed = url.trim();
     if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
-    const match = trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+    const match = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/.exec(trimmed);
     return match ? match[1] : null;
   }
 
   private filenameFromDisposition(contentDisposition: string | null): string | null {
     if (!contentDisposition) return null;
-    const utfMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const utfMatch = /filename\*=UTF-8''([^;]+)/i.exec(contentDisposition);
     if (utfMatch) return decodeURIComponent(utfMatch[1]);
-    const match = contentDisposition.match(/filename="?([^"]+)"?/i);
+    const match = /filename="?([^"]+)"?/i.exec(contentDisposition);
     return match ? match[1] : null;
   }
 
@@ -3200,7 +3200,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
     window.URL.revokeObjectURL(url);
   }
 
@@ -4104,7 +4104,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   calcOperation(op: string): void {
-    const cur = Number.parseFloat(this.calcDisplay);
     if (this.calcPendingOp && !this.calcNewInput) this.calcEquals();
     this.calcPendingVal = Number.parseFloat(this.calcDisplay);
     this.calcPendingOp = op;
@@ -4128,7 +4127,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   calcClear(): void { this.calcDisplay = '0'; this.calcPendingOp = ''; this.calcPendingVal = 0; this.calcNewInput = true; }
   calcClearEntry(): void { this.calcDisplay = '0'; this.calcNewInput = true; }
-  calcBackspace(): void { if (this.calcNewInput) return; this.calcDisplay = this.calcDisplay.length > 1 ? this.calcDisplay.slice(0, -1) : '0'; }
+  calcBackspace(): void { 
+    if (this.calcNewInput) return;
+    this.calcDisplay = this.calcDisplay.length > 1 ? this.calcDisplay.slice(0, -1) : '0'; }
   calcPlusMinus(): void { this.calcDisplay = (Number.parseFloat(this.calcDisplay) * -1).toString(); }
   calcPercent(): void { this.calcDisplay = (Number.parseFloat(this.calcDisplay) / 100).toString(); this.calcNewInput = true; }
   calcSqrt(): void { this.calcDisplay = Math.sqrt(Number.parseFloat(this.calcDisplay)).toString(); this.calcNewInput = true; }
@@ -4815,7 +4816,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   onWindowMenuKeydown(event: KeyboardEvent): void {
     const buttons = Array.from(this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.np-window-system-menu button:not(:disabled)'));
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    let next = index;
+    let next: number;
     if (event.key === 'ArrowDown') next = (index + 1) % buttons.length;
     else if (event.key === 'ArrowUp') next = (index - 1 + buttons.length) % buttons.length;
     else if (event.key === 'Home') next = 0;

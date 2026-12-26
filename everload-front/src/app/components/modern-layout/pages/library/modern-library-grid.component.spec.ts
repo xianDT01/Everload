@@ -21,7 +21,7 @@ describe('Library as covers', () => {
       const cards = host.querySelectorAll('article');
       expect(cards.length).toBeGreaterThan(8); expect(cards.length).toBeLessThan(60);
       expect(host.querySelector('.playing strong')!.textContent).toBe('Song 7');
-      let played = -1; grid.play.subscribe(index => played = index);
+      let played = -1; grid.playAt.subscribe(index => played = index);
       (cards[6].querySelector('.play') as HTMLElement).click(); expect(played).toBe(6);
 
       grid.viewport.scrollToIndex(100); await settle();

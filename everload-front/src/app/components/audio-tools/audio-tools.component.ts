@@ -1,5 +1,5 @@
 import {
-  Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener
+  Component, OnDestroy, ViewChild, ElementRef, HostListener
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -22,7 +22,7 @@ export interface AudioInfoDto {
   templateUrl: './audio-tools.component.html',
   styleUrls: ['./audio-tools.component.css']
 })
-export class AudioToolsComponent implements OnInit, OnDestroy {
+export class AudioToolsComponent implements OnDestroy {
 
   // ── Tab ──────────────────────────────────────────────────────────────────
   activeTab: 'convert' | 'trim' = 'convert';
@@ -83,8 +83,6 @@ export class AudioToolsComponent implements OnInit, OnDestroy {
     const lang = localStorage.getItem('language');
     if (lang) translate.use(lang);
   }
-
-  ngOnInit(): void {}
 
   ngOnDestroy(): void {
     this.revokeAudioUrl();
@@ -379,12 +377,12 @@ export class AudioToolsComponent implements OnInit, OnDestroy {
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   private extractFilename(cd: string): string {
-    const match = cd.match(/filename="?([^"]+)"?/);
+    const match = /filename="?([^"]+)"?/.exec(cd);
     return match ? decodeURIComponent(match[1]) : '';
   }
 

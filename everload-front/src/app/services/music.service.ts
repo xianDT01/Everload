@@ -198,7 +198,7 @@ function ensureYouTubeAPI(): Promise<void> {
   if (ytApiReady) return ytApiReady;
   ytApiReady = new Promise<void>((resolve) => {
     if (typeof window === 'undefined') { resolve(); return; }
-    if ((window as any).YT && (window as any).YT.Player) { resolve(); return; }
+    if ((window as any).YT?.Player) { resolve(); return; }
     const existing = (window as any).onYouTubeIframeAPIReady;
     (window as any).onYouTubeIframeAPIReady = () => {
       if (existing) existing();
@@ -225,7 +225,7 @@ export class DeckPlayer {
   private activeSource: 'nas' | 'youtube' | 'local' | 'ytmusic' | null = null;
   private loadNonce = 0;
   private hls: any = null;
-  private hlsCtorPromise?: Promise<any | null>;
+  private hlsCtorPromise?: Promise<any>;
   private hlsPollTimer?: ReturnType<typeof setTimeout>;
 
   private audioCtx: AudioContext | null = null;
@@ -488,10 +488,7 @@ export class DeckPlayer {
     this.resetMasterGain();
     this.patch({ currentTrack: track, pathId, currentTime: 0, playing: false, duration: 0, loading: true, error: null });
 
-    if (track.source === 'youtube') {
-      this.activeSource = 'youtube';
-      await this.loadYoutube(track.path, loadId);
-    } else if (track.source === 'ytmusic') {
+    if (track.source === 'youtube' || track.source === 'ytmusic') {
       this.activeSource = 'youtube';
       await this.loadYoutube(track.path, loadId);
     } else if (track.source === 'local') {
@@ -536,7 +533,7 @@ export class DeckPlayer {
 
       this.loadDirectAudio(url);
       this.pollHlsReady(track, pathId, loadId, url);
-    } catch (_) {
+    } catch {
       if (!this.isStaleLoad(loadId)) this.loadDirectAudio(url);
     }
   }
@@ -554,12 +551,10 @@ export class DeckPlayer {
     return !!HlsCtor?.isSupported?.();
   }
 
-  private getHlsCtor(): Promise<any | null> {
-    if (!this.hlsCtorPromise) {
-      this.hlsCtorPromise = import('hls.js')
-        .then(mod => mod.default)
-        .catch(() => null);
-    }
+  private getHlsCtor(): Promise<any> {
+    this.hlsCtorPromise ??= import('hls.js')
+      .then(mod => mod.default)
+      .catch(() => null);
     return this.hlsCtorPromise;
   }
 
@@ -578,7 +573,7 @@ export class DeckPlayer {
     const ready = () => {
       if (this.isStaleLoad(loadId)) return;
       if (resumeAt > 0 && Number.isFinite(resumeAt)) {
-        try { this.audio.currentTime = resumeAt; } catch (_) {}
+        try { this.audio.currentTime = resumeAt; } catch { /* Not seekable yet: it starts from the beginning. */ }
       }
       this.patch({ loading: false });
       if (autoPlay) this.play();
@@ -613,7 +608,7 @@ export class DeckPlayer {
       this.destroyHls();
       this.loadDirectAudio(fallbackUrl);
       if (current > 0) {
-        try { this.audio.currentTime = current; } catch (_) {}
+        try { this.audio.currentTime = current; } catch { /* Not seekable yet: it starts from the beginning. */ }
       }
       if (wasPlaying) this.play();
     });
@@ -646,7 +641,7 @@ export class DeckPlayer {
           return;
         }
         if (info.status === 'FAILED' || !info.eligible) return;
-      } catch (_) {}
+      } catch { /* The next attempt asks again. */ }
 
       this.pollHlsReady(track, pathId, loadId, fallbackUrl, attempt + 1);
     }, attempt < 3 ? 2500 : 5000);
@@ -663,7 +658,7 @@ export class DeckPlayer {
     } else {
       // Destroy old broken player if exists
       if (this.ytPlayer) {
-        try { this.ytPlayer.destroy(); } catch (_) {}
+        try { this.ytPlayer.destroy(); } catch { /* Already destroyed. */ }
         this.ytPlayer = null;
         this.ytReady = false;
         // Re-create container since destroy removes the DOM element
@@ -775,7 +770,7 @@ export class DeckPlayer {
       });
     };
 
-    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+    if (this.audioCtx?.state === 'suspended') {
       this.audioCtx.resume().then(doPlay).catch(() => doPlay());
     } else {
       doPlay();
@@ -795,7 +790,7 @@ export class DeckPlayer {
   togglePlay() { this.state.playing ? this.pause() : this.play(); }
 
   resumeAudioContext(): Promise<void> {
-    if (!this.audioCtx || this.audioCtx.state !== 'suspended') return Promise.resolve();
+    if (this.audioCtx?.state !== 'suspended') return Promise.resolve();
     return this.audioCtx.resume().catch(() => {});
   }
 
@@ -834,16 +829,14 @@ export class DeckPlayer {
 
   getFrequencyData(): Uint8Array | null {
     if (!this.analyserNode) return null;
-    if (!this.analyserData) {
-      this.analyserData = new Uint8Array(this.analyserNode.frequencyBinCount);
-    }
+    this.analyserData ??= new Uint8Array(this.analyserNode.frequencyBinCount);
     this.analyserNode.getByteFrequencyData(this.analyserData as any);
     return this.analyserData;
   }
 
   getTimeDomainData(): Uint8Array | null {
     if (!this.analyserNode) return null;
-    if (!this.timeDomainData || this.timeDomainData.length !== this.analyserNode.fftSize) {
+    if (this.timeDomainData?.length !== this.analyserNode.fftSize) {
       this.timeDomainData = new Uint8Array(this.analyserNode.fftSize);
     }
     this.analyserNode.getByteTimeDomainData(this.timeDomainData as any);
@@ -935,7 +928,7 @@ export class DeckPlayer {
     if (!this.normalizeEnabled || !this.normalizeCompressor || !this.normalizeMakeup ||
         !this.analyserNode || !this.audioCtx || this.activeSource === 'youtube' || !this.state.playing) return;
 
-    if (!this.normalizeRmsData || this.normalizeRmsData.length !== this.analyserNode.fftSize) {
+    if (this.normalizeRmsData?.length !== this.analyserNode.fftSize) {
       this.normalizeRmsData = new Float32Array(this.analyserNode.fftSize);
     }
     this.analyserNode.getFloatTimeDomainData(this.normalizeRmsData);
@@ -1088,13 +1081,13 @@ export class DeckPlayer {
     this.audio.load();
     this.stopYtPolling();
     if (this.ytPlayer && this.ytReady) {
-      try { this.ytPlayer.stopVideo(); } catch (_) {}
+      try { this.ytPlayer.stopVideo(); } catch { /* The player is not ready, so nothing sounds. */ }
     }
   }
 
   private destroyHls(): void {
     if (!this.hls) return;
-    try { this.hls.destroy(); } catch (_) {}
+    try { this.hls.destroy(); } catch { /* Already destroyed. */ }
     this.hls = null;
   }
 }
@@ -1456,7 +1449,7 @@ export class MusicService {
       const savedYtMusicAutomix = localStorage.getItem('ev_ytmusic_automix');
       if (savedQueue) {
         const q = JSON.parse(savedQueue);
-        if (q && q.tracks && q.tracks.length > 0) {
+        if (q?.tracks?.length > 0) {
           this.queueSubj.next(q);
         }
       }
@@ -1484,7 +1477,7 @@ export class MusicService {
       localStorage.setItem('ev_repeat', this._repeat);
       localStorage.setItem('ev_shuffle', String(this._shuffle));
       localStorage.setItem('ev_ytmusic_automix', String(this._ytMusicAutomix));
-    } catch (e) {}
+    } catch { /* Storage may be full or blocked; playback goes on. */ }
   }
 
   toggleShuffle() {
@@ -1748,7 +1741,7 @@ export class MusicService {
         if (artist) fallbacks.push(itunesSearch(artist, 'album'));
         return fallbacks
           .reduce(
-            (chain, next) => chain.then(u => u != null ? u : next),
+            (chain, next) => chain.then(u => u ?? next),
             Promise.resolve<string | null>(null)
           )
           .then(u => {
@@ -2438,12 +2431,13 @@ export class MusicService {
     const q = this.queueSubj.value;
     const currentIndex = this.resolveQueueIndex();
     const currentTrack = q.tracks[currentIndex] || this.mainPlayer.state.currentTrack;
-    if (!currentTrack || currentTrack.source !== 'ytmusic' || !currentTrack.path) return;
+    if (currentTrack?.source !== 'ytmusic' || !currentTrack.path) return;
     if (this._repeat === 'one' || this._repeat === 'all') return;
     if (q.tracks.some(t => t.source !== 'ytmusic')) return;
 
+    const shuffled = this.shuffleOrder.indexOf(currentIndex);
     const hasNext = this._shuffle
-      ? this.shuffleOrder.indexOf(currentIndex) >= 0 && this.shuffleOrder.indexOf(currentIndex) < this.shuffleOrder.length - 1
+      ? shuffled >= 0 && shuffled < this.shuffleOrder.length - 1
       : currentIndex < q.tracks.length - 1;
     if (hasNext) return;
 
@@ -2457,7 +2451,7 @@ export class MusicService {
         this.ytMusicMixLoadedSeeds.add(seed);
         const current = this.queueSubj.value;
         const currentTrackNow = this.mainPlayer.state.currentTrack;
-        if (!currentTrackNow || currentTrackNow.source !== 'ytmusic') return;
+        if (currentTrackNow?.source !== 'ytmusic') return;
 
         const known = new Set(current.tracks.map(t => t.path));
         const additions = this.toYtMusicQueue(res.items || []).filter(t => t.path && !known.has(t.path));
@@ -2650,14 +2644,12 @@ export class MusicService {
       } else {
         this.ensureYtMusicAutomix(true);
       }
+    } else if (currentIndex < q.tracks.length - 1) {
+      this.setQueue(q.pathId, q.tracks, currentIndex + 1);
+    } else if (this._repeat === 'all') {
+      this.setQueue(q.pathId, q.tracks, 0);
     } else {
-      if (currentIndex < q.tracks.length - 1) {
-        this.setQueue(q.pathId, q.tracks, currentIndex + 1);
-      } else if (this._repeat === 'all') {
-        this.setQueue(q.pathId, q.tracks, 0);
-      } else {
-        this.ensureYtMusicAutomix(true);
-      }
+      this.ensureYtMusicAutomix(true);
     }
   }
 

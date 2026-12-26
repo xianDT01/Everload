@@ -11,7 +11,7 @@ import { ApiBaseService } from '../../services/api-base.service';
   styleUrls: ['./login.component.css']
 })
 export class LoginComponent implements OnInit {
-  artistHeroImages: string[] = Array(6).fill('none');
+  artistHeroImages: string[] = new Array(6).fill('none');
   username = '';
   password = '';
   error = '';

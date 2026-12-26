@@ -19,7 +19,7 @@
 
       <!-- Avatar clickable -->
       <div class="avatar-wrapper" [class.loading]="avatarLoading">
-        <div class="avatar-circle" (click)="openAvatarPicker()" title="Cambiar foto de perfil">
+        <div role="button" tabindex="0" class="avatar-circle" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openAvatarPicker()" title="Cambiar foto de perfil">
           <img *ngIf="avatarUrl" [src]="avatarUrl" alt="Avatar" class="avatar-img" />
           <span *ngIf="!avatarUrl" class="avatar-initials">
             {{ currentUser.username.charAt(0).toUpperCase() }}

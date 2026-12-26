@@ -210,7 +210,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
     const trackKey = this.key(track.title || track.name);
     if (group.tracks.some(existing => this.key(existing.title || existing.name) === trackKey)) return;
     group.tracks.push(track);
-    if (!group.cover) group.cover = track;
+    group.cover ??= track;
     if (profile && !group.profile) {
       group.profile = profile;
       group.imageUrl = this.profileImage(profile);
@@ -532,7 +532,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
       .filter(Boolean);
 
     for (const candidate of candidates) {
-      const match = candidate.match(/^(.+?)\s+-\s+(.+)$/);
+      const match = /^(.+?)\s+-\s+(.+)$/.exec(candidate);
       if (match?.[1]) {
         const artist = this.cleanInferredArtist(match[1]);
         if (artist && !this.isSuspiciousArtistName(artist)) return artist;
@@ -545,10 +545,10 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   private cleanFilenameTitle(value: string): string {
     return value
       .replace(/\.[a-z0-9]{2,5}$/i, '')
-      .replace(/[_]+/g, ' ')
+      .replace(/_+/g, ' ')
       .replace(/&amp;/gi, '&')
       .replace(/&#0*39;/gi, "'")
-      .replace(/^\s*(?:\(?\d+\)?\s*[\.-]\s*)+/, '')
+      .replace(/^\s*(?:\(?\d+\)?\s*[.-]\s*)+/, '')
       .replace(/^\s*[-–—]+\s*/, '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -556,7 +556,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
 
   private cleanInferredArtist(value: string): string {
     return value
-      .replace(/^\s*(?:\(?\d+\)?\s*[\.-]\s*)+/, '')
+      .replace(/^\s*(?:\(?\d+\)?\s*[.-]\s*)+/, '')
       .replace(/^\s*[-–—]+\s*/, '')
       .replace(/\s*\((?:audio|official|video|lyrics?|lyric video|cover audio)\)\s*$/i, '')
       .replace(/\s+/g, ' ')

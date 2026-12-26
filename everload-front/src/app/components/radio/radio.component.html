@@ -64,7 +64,7 @@
       </div>
 
       <form class="search-row" (ngSubmit)="searchStations()">
-        <input type="search" [(ngModel)]="searchQuery" name="searchQuery" [placeholder]="'RADIO.SEARCH_PLACEHOLDER' | translate">
+        <input [attr.aria-label]="'RADIO.SEARCH_PLACEHOLDER' | translate" type="search" [(ngModel)]="searchQuery" name="searchQuery" [placeholder]="'RADIO.SEARCH_PLACEHOLDER' | translate">
         <button type="submit">{{ 'RADIO.SEARCH' | translate }}</button>
       </form>
 

@@ -106,7 +106,7 @@
           <div class="vinyl" [class.spinning]="stateA?.playing"
                [style.animation-duration]="stateA?.playing ? (2.5 / (1 + pitchA)) + 's' : ''">
             <div class="vinyl-grooves"></div>
-            <img *ngIf="hasCoverToShow(stateA)" class="vinyl-art" [src]="coverUrl(stateA)" />
+            <img alt="" *ngIf="hasCoverToShow(stateA)" class="vinyl-art" [src]="coverUrl(stateA)" />
             <div *ngIf="!hasCoverToShow(stateA)" class="vinyl-art vinyl-no-art"><span>♫</span></div>
             <div class="vinyl-center"></div>
           </div>
@@ -114,7 +114,7 @@
           <!-- Pitch Slider A -->
           <div class="pitch-container">
             <span class="pitch-label" (dblclick)="resetPitch('A')">{{ 'MUSIC.DJ_PITCH' | translate }}</span>
-            <input type="range" class="pitch-slider" orient="vertical" min="-0.1" max="0.1" step="0.001" [disabled]="!effectsAvailable('A')" [title]="(effectsAvailable('A') ? 'MUSIC.DJ_PITCH' : 'DJ.YT_FX') | translate" [value]="pitchA" (input)="onPitchChange('A', $event)" />
+            <input [attr.aria-label]="('MUSIC.DJ_PITCH' | translate) + ' A'" type="range" class="pitch-slider" orient="vertical" min="-0.1" max="0.1" step="0.001" [disabled]="!effectsAvailable('A')" [title]="(effectsAvailable('A') ? 'MUSIC.DJ_PITCH' : 'DJ.YT_FX') | translate" [value]="pitchA" (input)="onPitchChange('A', $event)" />
             <output class="pitch-readout">{{ getPitchPct('A') }}</output>
           </div>
         </div>
@@ -196,7 +196,7 @@
         <div class="fx-panel">
           <div class="fx-row">
             <span class="fx-label">{{ 'MUSIC.DJ_ECHO' | translate }}</span>
-            <input type="range" class="fx-slider" min="0" max="1" step="0.01" [value]="fxA.level" (input)="onFxChange('A', 'level', $event)" />
+            <input [attr.aria-label]="('MUSIC.DJ_ECHO' | translate) + ' A'" type="range" class="fx-slider" min="0" max="1" step="0.01" [value]="fxA.level" (input)="onFxChange('A', 'level', $event)" />
             <span class="fx-val">{{ (fxA.level * 100) | number:'1.0-0' }}%</span>
           </div>
         </div>
@@ -261,7 +261,7 @@
           <div class="filter-strip">
             <span class="filter-lbl" (dblclick)="resetFilter('A')">{{ 'MUSIC.DJ_FILTER' | translate }}</span>
             <span class="dial-face filter-dial" aria-hidden="true" [style.transform]="'rotate(' + (filterA * 1.35) + 'deg)' "></span>
-            <input type="range" class="filter-knob" min="-100" max="100" step="1" [disabled]="!effectsAvailable('A')" [value]="filterA" (input)="onFilterChange('A', $event)" />
+            <input [attr.aria-label]="('MUSIC.DJ_FILTER' | translate) + ' A'" type="range" class="filter-knob" min="-100" max="100" step="1" [disabled]="!effectsAvailable('A')" [value]="filterA" (input)="onFilterChange('A', $event)" />
           </div>
           <!-- EQ Rack A (solo HI / MID / LOW) -->
           <div class="eq-rack" [attr.inert]="effectsAvailable('A') ? null : ''" [class.effects-unavailable]="!effectsAvailable('A')" [title]="!effectsAvailable('A') ? ('DJ.YT_FX' | translate) : ''">
@@ -283,7 +283,7 @@
           </div>
 
           <div class="fader-track">
-            <input type="range" class="fader fader-a" orient="vertical"
+            <input [attr.aria-label]="'MUSIC.DJ_MIDI_VOL' | translate: { deck: 'A' }" type="range" class="fader fader-a" orient="vertical"
                    min="0" max="1" step="0.01" [value]="volA" (input)="onVolA($event)" />
             <div class="fader-fill-a" [style.height.%]="volA * 100"></div>
           </div>
@@ -307,7 +307,7 @@
           <div class="filter-strip">
             <span class="filter-lbl" (dblclick)="resetFilter('B')">{{ 'MUSIC.DJ_FILTER' | translate }}</span>
             <span class="dial-face filter-dial" aria-hidden="true" [style.transform]="'rotate(' + (filterB * 1.35) + 'deg)' "></span>
-            <input type="range" class="filter-knob" min="-100" max="100" step="1" [disabled]="!effectsAvailable('B')" [value]="filterB" (input)="onFilterChange('B', $event)" />
+            <input [attr.aria-label]="('MUSIC.DJ_FILTER' | translate) + ' B'" type="range" class="filter-knob" min="-100" max="100" step="1" [disabled]="!effectsAvailable('B')" [value]="filterB" (input)="onFilterChange('B', $event)" />
           </div>
           <!-- EQ Rack B (solo HI / MID / LOW) -->
           <div class="eq-rack" [attr.inert]="effectsAvailable('B') ? null : ''" [class.effects-unavailable]="!effectsAvailable('B')" [title]="!effectsAvailable('B') ? ('DJ.YT_FX' | translate) : ''">
@@ -329,7 +329,7 @@
           </div>
 
           <div class="fader-track">
-            <input type="range" class="fader fader-b" orient="vertical"
+            <input [attr.aria-label]="'MUSIC.DJ_MIDI_VOL' | translate: { deck: 'B' }" type="range" class="fader fader-b" orient="vertical"
                    min="0" max="1" step="0.01" [value]="volB" (input)="onVolB($event)" />
             <div class="fader-fill-b" [style.height.%]="volB * 100"></div>
           </div>
@@ -346,7 +346,7 @@
           <span class="xfade-pct b-label">{{ crossPctB() }}%</span>
         </div>
         <div class="xfade-track">
-          <input type="range" class="xfader" min="-1" max="1" step="0.01"
+          <input [attr.aria-label]="'MUSIC.DECK_CROSSFADER' | translate" type="range" class="xfader" min="-1" max="1" step="0.01"
                  [value]="crossValue" (input)="onCrossfade($event)" />
           <div class="xfade-cursor" [style.left.%]="(crossValue + 1) / 2 * 100"></div>
         </div>
@@ -377,7 +377,7 @@
           <div class="vinyl" [class.spinning]="stateB?.playing"
                [style.animation-duration]="stateB?.playing ? (2.5 / (1 + pitchB)) + 's' : ''">
             <div class="vinyl-grooves"></div>
-            <img *ngIf="hasCoverToShow(stateB)" class="vinyl-art" [src]="coverUrl(stateB)" />
+            <img alt="" *ngIf="hasCoverToShow(stateB)" class="vinyl-art" [src]="coverUrl(stateB)" />
             <div *ngIf="!hasCoverToShow(stateB)" class="vinyl-art vinyl-no-art"><span>♫</span></div>
             <div class="vinyl-center"></div>
           </div>
@@ -385,7 +385,7 @@
           <!-- Pitch Slider B -->
           <div class="pitch-container">
             <span class="pitch-label" (dblclick)="resetPitch('B')">{{ 'MUSIC.DJ_PITCH' | translate }}</span>
-            <input type="range" class="pitch-slider" orient="vertical" min="-0.1" max="0.1" step="0.001" [disabled]="!effectsAvailable('B')" [title]="(effectsAvailable('B') ? 'MUSIC.DJ_PITCH' : 'DJ.YT_FX') | translate" [value]="pitchB" (input)="onPitchChange('B', $event)" />
+            <input [attr.aria-label]="('MUSIC.DJ_PITCH' | translate) + ' B'" type="range" class="pitch-slider" orient="vertical" min="-0.1" max="0.1" step="0.001" [disabled]="!effectsAvailable('B')" [title]="(effectsAvailable('B') ? 'MUSIC.DJ_PITCH' : 'DJ.YT_FX') | translate" [value]="pitchB" (input)="onPitchChange('B', $event)" />
             <output class="pitch-readout">{{ getPitchPct('B') }}</output>
           </div>
         </div>
@@ -467,7 +467,7 @@
         <div class="fx-panel">
           <div class="fx-row">
             <span class="fx-label">{{ 'MUSIC.DJ_ECHO' | translate }}</span>
-            <input type="range" class="fx-slider" min="0" max="1" step="0.01" [value]="fxB.level" (input)="onFxChange('B', 'level', $event)" />
+            <input [attr.aria-label]="('MUSIC.DJ_ECHO' | translate) + ' B'" type="range" class="fx-slider" min="0" max="1" step="0.01" [value]="fxB.level" (input)="onFxChange('B', 'level', $event)" />
             <span class="fx-val">{{ (fxB.level * 100) | number:'1.0-0' }}%</span>
           </div>
         </div>
@@ -545,7 +545,7 @@
                [style.padding-left.px]="10 + node.depth * 18">
 
             <!-- Toggle arrow -->
-            <span class="tree-toggle" (click)="toggleTreeNode(node)">
+            <span role="button" tabindex="0" class="tree-toggle" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="toggleTreeNode(node)">
               <span *ngIf="node.loading" class="tree-spin">↻</span>
               <ng-container *ngIf="!node.loading">
                 <span *ngIf="!node.childrenLoaded || node.children.length > 0"
@@ -562,7 +562,7 @@
               <ng-container *ngIf="node.source === 'local' && !node.isRoot">{{ node.expanded ? '📂' : '📁' }}</ng-container>
               <ng-container *ngIf="node.source === 'nas'">{{ node.expanded ? '📂' : '📁' }}</ng-container>
             </span>
-            <span class="tree-label" (click)="selectTreeFolder(node)">{{ node.name }}</span>
+            <span role="button" tabindex="0" class="tree-label" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="selectTreeFolder(node)">{{ node.name }}</span>
           </div>
         </ng-container>
 
@@ -623,7 +623,7 @@
             <svg class="nas-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
               <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
             </svg>
-            <input class="nas-search-input" type="text"
+            <input [attr.aria-label]="'MUSIC.SEARCH_PLACEHOLDER_LIB' | translate" class="nas-search-input" type="text"
                    [(ngModel)]="nasSearchQuery"
                    (ngModelChange)="onNasSearchChange()"
                    [placeholder]="'MUSIC.SEARCH_PLACEHOLDER_LIB' | translate" />
@@ -643,9 +643,9 @@
             <nav class="breadcrumbs">
               <ng-container *ngFor="let crumb of breadcrumbs; let last = last; let i = index">
                 <span *ngIf="i > 0" class="crumb-sep">/</span>
-                <span class="crumb"
+                <span role="button" tabindex="0" class="crumb"
                       [class.crumb-last]="last"
-                      (click)="!last && navigateToBreadcrumb(crumb)">{{ crumb.label }}</span>
+                      (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="!last && navigateToBreadcrumb(crumb)">{{ crumb.label }}</span>
               </ng-container>
             </nav>
           </div>
@@ -694,7 +694,7 @@
 
                 <!-- Normal folder / track listing -->
                 <ng-container *ngIf="nasSearchResults === null">
-                  <tr *ngFor="let item of folders" class="brow-folder" (click)="navigate(item)">
+                  <tr tabindex="0" *ngFor="let item of folders" class="brow-folder" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="navigate(item)">
                     <td class="bc-icon">📁</td>
                     <td class="bc-name" colspan="5">{{ item.name }}</td>
                     <td></td>
@@ -728,7 +728,7 @@
       <div class="browser-main">
 
         <div class="browser-toolbar yt-search-row">
-          <input class="yt-search-input" type="text" [placeholder]="'MUSIC.DJ_YT_SEARCH_PH' | translate"
+          <input [attr.aria-label]="'MUSIC.DJ_YT_SEARCH_PH' | translate" class="yt-search-input" type="text" [placeholder]="'MUSIC.DJ_YT_SEARCH_PH' | translate"
                  [value]="ytSearchQuery"
                  (input)="ytSearchQuery = $any($event.target).value"
                  (keydown.enter)="searchYouTube()" />
@@ -739,7 +739,7 @@
 
         <div class="browser-toolbar yt-url-bar">
           <span class="yt-url-icon">🔗</span>
-          <input class="yt-search-input" type="text" [placeholder]="'MUSIC.DJ_YT_URL_PH' | translate"
+          <input [attr.aria-label]="'MUSIC.DJ_YT_URL_PH' | translate" class="yt-search-input" type="text" [placeholder]="'MUSIC.DJ_YT_URL_PH' | translate"
                  [value]="ytDirectUrl"
                  (input)="ytDirectUrl = $any($event.target).value"
                  (keydown.enter)="loadDirectUrl('A')" />
@@ -759,7 +759,7 @@
             <tbody>
               <tr *ngFor="let video of ytSearchResults; let i = index" class="brow-track" [class.selected]="i === selectedIndex" (click)="selectedIndex = i" (dblclick)="loadYoutubeToIdleDeck(video)">
                 <td class="yt-icon">
-                  <img [src]="getYtThumbnail(video)" class="yt-thumb-mini" />
+                  <img alt="" [src]="getYtThumbnail(video)" class="yt-thumb-mini" />
                 </td>
                 <td class="bc-name">
                   <div class="yt-title">{{ video.snippet?.title }}</div>
@@ -840,9 +840,9 @@
             </thead>
             <tbody>
               <!-- Carpetas: clic simple para entrar, botones para cargar todo -->
-              <tr *ngFor="let item of localFolders"
+              <tr tabindex="0" *ngFor="let item of localFolders"
                   class="brow-folder local-folder-row"
-                  (click)="navigateLocal(item)">
+                  (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="navigateLocal(item)">
                 <td class="bc-icon">📁</td>
                 <td class="bc-name local-folder-name">{{ item.name }}</td>
                 <td class="bc-load">
@@ -1066,7 +1066,7 @@
         <div *ngIf="midiService.isSupported" class="midi-config-inner">
           <div class="midi-toolbar">
             <span class="md-label">{{ 'MUSIC.DJ_MIDI_DEVICE' | translate }}</span>
-            <select class="md-select" [ngModel]="activeMidiDeviceId || ''" (ngModelChange)="midiService.setActiveDevice($event || null)">
+            <select [attr.aria-label]="'MUSIC.DJ_MIDI_DEVICE' | translate" class="md-select" [ngModel]="activeMidiDeviceId || ''" (ngModelChange)="midiService.setActiveDevice($event || null)">
               <option value="">{{ 'MUSIC.DJ_MIDI_NONE' | translate }}</option>
               <option *ngFor="let d of midiDevices" [value]="d.id">{{ d.name }}</option>
             </select>
@@ -1122,7 +1122,7 @@
   </div>
 
   <!-- ══ MIDI auto-detect toast ════════════════════════════════════════════════ -->
-  <div class="midi-toast" *ngIf="midiAutoDetectMsg" (click)="midiAutoDetectMsg = ''">
+  <div role="button" tabindex="0" class="midi-toast" *ngIf="midiAutoDetectMsg" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="midiAutoDetectMsg = ''">
     <span class="midi-toast-icon">🎛️</span>
     <span class="midi-toast-text">{{ midiAutoDetectMsg }}</span>
   </div>

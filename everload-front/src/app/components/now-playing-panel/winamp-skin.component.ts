@@ -88,7 +88,10 @@ export class WinampSkinComponent implements AfterViewInit, DoCheck, OnDestroy {
 
   private keep(key: string, make: () => Style): Style {
     let style = this.styles.get(key);
-    if (!style) this.styles.set(key, style = make());
+    if (!style) {
+      style = make();
+      this.styles.set(key, style);
+    }
     return style;
   }
   private style([sheet, x, y, width, height]: Sprite, down?: Sprite): Style {

@@ -59,7 +59,10 @@ export class PartyComponent implements OnInit, OnDestroy {
     });
   }
 
-  typed(query: string): void { if (query.trim().length < 2) this.results = []; this.search$.next(query); }
+  typed(query: string): void {
+    if (query.trim().length < 2) this.results = [];
+    this.search$.next(query);
+  }
 
   add(song: GuestSong): void {
     if (song.added || !this.view?.left) return;

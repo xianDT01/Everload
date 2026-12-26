@@ -18,11 +18,11 @@
         <p>Sin notificaciones</p>
       </div>
 
-      <div
+      <div role="button" tabindex="0"
         *ngFor="let notif of notifications"
         class="notification-item"
         [class.unread]="!notif.read"
-        (click)="markRead(notif)">
+        (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="markRead(notif)">
         <div class="notif-icon">{{ getTypeIcon(notif.type) }}</div>
         <div class="notif-content">
           <div class="notif-title">{{ notif.title }}</div>

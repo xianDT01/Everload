@@ -13,7 +13,7 @@
       <p class="hint">{{ 'NAS.SELECT_LOCATION' | translate }}</p>
       <div *ngIf="error" class="error-msg">{{ error }}</div>
       <div class="path-list">
-        <div *ngFor="let p of paths" class="path-item" (click)="selectRoot(p)">
+        <div role="button" tabindex="0" *ngFor="let p of paths" class="path-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="selectRoot(p)">
           <span class="path-icon">💾</span>
           <div class="path-info">
             <strong>{{ p.name }}</strong>
@@ -36,10 +36,10 @@
 
       <!-- Breadcrumb -->
       <div class="breadcrumb">
-        <span class="bc-item" (click)="selectRoot(selectedPath)">{{ selectedPath.name }}</span>
+        <span role="button" tabindex="0" class="bc-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="selectRoot(selectedPath)">{{ selectedPath.name }}</span>
         <ng-container *ngFor="let crumb of breadcrumbs; let i = index">
           <span class="bc-sep">/</span>
-          <span class="bc-item" (click)="navigateBreadcrumb(i)">{{ crumb }}</span>
+          <span role="button" tabindex="0" class="bc-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="navigateBreadcrumb(i)">{{ crumb }}</span>
         </ng-container>
       </div>
 
@@ -52,7 +52,7 @@
 
       <!-- Nueva carpeta inline -->
       <div *ngIf="showNewFolder" class="new-folder-row">
-        <input [(ngModel)]="newFolderName" [placeholder]="'NAS.FOLDER_NAME_PLACEHOLDER' | translate"
+        <input [attr.aria-label]="'NAS.FOLDER_NAME_PLACEHOLDER' | translate" [(ngModel)]="newFolderName" [placeholder]="'NAS.FOLDER_NAME_PLACEHOLDER' | translate"
                (keyup.enter)="createFolder()" />
         <button class="btn-sm ok" (click)="createFolder()">{{ 'NAS.CREATE' | translate }}</button>
         <button class="btn-sm" (click)="showNewFolder = false; newFolderName = ''">{{ 'NAS.CANCEL' | translate }}</button>
@@ -65,10 +65,10 @@
       <div class="file-list" *ngIf="!loading">
         <div *ngIf="files.length === 0" class="empty-msg">{{ 'NAS.EMPTY_FOLDER' | translate }}</div>
         <div *ngFor="let f of files" class="file-item" [class.dir]="f.directory">
-          <span class="file-icon" (click)="f.directory && enterFolder(f)">
+          <span role="button" tabindex="0" class="file-icon" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="f.directory && enterFolder(f)">
             {{ f.directory ? '📁' : '📄' }}
           </span>
-          <span class="file-name" (click)="f.directory && enterFolder(f)">{{ f.name }}</span>
+          <span role="button" tabindex="0" class="file-name" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="f.directory && enterFolder(f)">{{ f.name }}</span>
           <span class="file-meta">
             <small>{{ f.lastModified }}</small>
             <small *ngIf="!f.directory">{{ formatSize(f.size) }}</small>

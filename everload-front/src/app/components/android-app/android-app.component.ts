@@ -50,7 +50,7 @@ export class AndroidAppComponent implements OnInit {
         link.style.display = 'none';
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.remove();
         window.URL.revokeObjectURL(url);
         this.downloading = false;
       },

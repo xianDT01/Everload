@@ -292,7 +292,7 @@
       <section class="np-manager-pane" *ngIf="musicManagerTab === 'properties'">
         <div class="np-manager-now">
           <div class="np-manager-cover">
-            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
+            <img alt="" *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
             <span *ngIf="!playerHasCover()">♪</span>
           </div>
           <div class="np-manager-now-copy">
@@ -315,28 +315,28 @@
             <img *ngIf="coverPreviewUrl || playerHasCover()" [src]="coverPreviewUrl || playerCoverUrl()" alt="" />
             <span *ngIf="!coverPreviewUrl && !playerHasCover()">♪</span>
             <div>
-              <label>{{ 'WINDOWS.MANAGER_COVER_LABEL' | translate }}</label>
-              <input type="file" accept="image/jpeg,image/png" (change)="onCoverFileSelected($event)" [disabled]="coverUploading" />
+              <label for="np-meta-cover">{{ 'WINDOWS.MANAGER_COVER_LABEL' | translate }}</label>
+              <input id="np-meta-cover" type="file" accept="image/jpeg,image/png" (change)="onCoverFileSelected($event)" [disabled]="coverUploading" />
               <button type="button" (click)="uploadTrackCover()" [disabled]="!coverFile || coverUploading">
                 {{ coverUploading ? ('WINDOWS.MANAGER_COVER_UPLOADING' | translate) : ('WINDOWS.MANAGER_COVER_SAVE' | translate) }}
               </button>
             </div>
           </div>
           <div class="np-meta-field">
-            <label>{{ 'NAS.METADATA_TITLE' | translate }}</label>
-            <input type="text" [(ngModel)]="metaTitle" [placeholder]="'NAS.METADATA_TITLE' | translate" (mousedown)="$event.stopPropagation()" />
+            <label for="np-meta-title">{{ 'NAS.METADATA_TITLE' | translate }}</label>
+            <input id="np-meta-title" type="text" [(ngModel)]="metaTitle" [placeholder]="'NAS.METADATA_TITLE' | translate" (mousedown)="$event.stopPropagation()" />
           </div>
           <div class="np-meta-field">
-            <label>{{ 'NAS.METADATA_ARTIST' | translate }}</label>
-            <input type="text" [(ngModel)]="metaArtist" [placeholder]="'NAS.METADATA_ARTIST' | translate" (mousedown)="$event.stopPropagation()" />
+            <label for="np-meta-artist">{{ 'NAS.METADATA_ARTIST' | translate }}</label>
+            <input id="np-meta-artist" type="text" [(ngModel)]="metaArtist" [placeholder]="'NAS.METADATA_ARTIST' | translate" (mousedown)="$event.stopPropagation()" />
           </div>
           <div class="np-meta-field">
-            <label>{{ 'NAS.METADATA_ALBUM' | translate }}</label>
-            <input type="text" [(ngModel)]="metaAlbum" [placeholder]="'NAS.METADATA_ALBUM' | translate" (mousedown)="$event.stopPropagation()" />
+            <label for="np-meta-album">{{ 'NAS.METADATA_ALBUM' | translate }}</label>
+            <input id="np-meta-album" type="text" [(ngModel)]="metaAlbum" [placeholder]="'NAS.METADATA_ALBUM' | translate" (mousedown)="$event.stopPropagation()" />
           </div>
           <div class="np-meta-field">
-            <label>{{ 'NAS.METADATA_YEAR' | translate }}</label>
-            <input type="text" [(ngModel)]="metaYear" [placeholder]="'NAS.METADATA_YEAR_PLACEHOLDER' | translate" (mousedown)="$event.stopPropagation()" (keydown.enter)="saveMetadata()" />
+            <label for="np-meta-year">{{ 'NAS.METADATA_YEAR' | translate }}</label>
+            <input id="np-meta-year" type="text" [(ngModel)]="metaYear" [placeholder]="'NAS.METADATA_YEAR_PLACEHOLDER' | translate" (mousedown)="$event.stopPropagation()" (keydown.enter)="saveMetadata()" />
           </div>
           <div class="np-meta-actions">
             <button class="np-meta-yt-btn" (click)="fetchYoutubeMetadata()" [disabled]="metadataYtLoading || metadataLoading">
@@ -384,7 +384,7 @@
           </div>
           <div class="np-manager-control-row">
             <span class="np-ctrl-label">{{ 'MUSIC.CROSSFADE' | translate }} <small>{{ musicService.crossfadeDuration }}s</small></span>
-            <input type="range" min="0" max="12" step="1" [value]="musicService.crossfadeDuration"
+            <input [attr.aria-label]="'MUSIC.CROSSFADE' | translate" type="range" min="0" max="12" step="1" [value]="musicService.crossfadeDuration"
                    (input)="musicService.crossfadeDuration = +$any($event.target).value"
                    class="np-crossfade-slider" (mousedown)="$event.stopPropagation()" />
           </div>
@@ -430,10 +430,10 @@
             <span class="num">{{ i + 1 }}</span>
             <span class="copy"><strong>{{ track.title || track.name }}</strong><small>{{ track.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }} · {{ fmt(track.duration) }}</small></span>
             <span class="np-manager-row-actions">
-              <i (click)="playQueueTrack(i); $event.stopPropagation()">▶</i>
-              <i (click)="moveQueueTrack(i, -1); $event.stopPropagation()">↑</i>
-              <i (click)="moveQueueTrack(i, 1); $event.stopPropagation()">↓</i>
-              <i (click)="removeQueueTrack(i); $event.stopPropagation()">x</i>
+              <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playQueueTrack(i); $event.stopPropagation()">▶</i>
+              <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="moveQueueTrack(i, -1); $event.stopPropagation()">↑</i>
+              <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="moveQueueTrack(i, 1); $event.stopPropagation()">↓</i>
+              <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="removeQueueTrack(i); $event.stopPropagation()">x</i>
             </span>
           </button>
         </div>
@@ -453,7 +453,7 @@
           <button class="np-manager-track" *ngFor="let item of historyItems" (dblclick)="playHistoryItem(item)" [disabled]="item.available === false">
             <span class="num">♪</span>
             <span class="copy"><strong>{{ item.title || item.name || item.trackPath }}</strong><small>{{ item.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }} · {{ item.playedAt || item.createdAt || '' }}</small><small class="track-unavailable" *ngIf="item.available === false">{{ 'TRACK_UNAVAILABLE' | translate }}</small></span>
-            <span class="np-manager-row-actions"><i (click)="playHistoryItem(item); $event.stopPropagation()">▶</i></span>
+            <span class="np-manager-row-actions"><i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playHistoryItem(item); $event.stopPropagation()">▶</i></span>
           </button>
         </div>
         <ng-template #noHistory><div class="np-manager-empty">{{ 'WINDOWS.MANAGER_EMPTY_HISTORY' | translate }}</div></ng-template>
@@ -524,7 +524,7 @@
         <div class="np-review-list" *ngIf="artistReviewItems.length">
           <div class="np-artist-review-row" *ngFor="let item of artistReviewItems" [class.saved]="item.status === 'saved'" [class.rejected]="item.status === 'rejected'">
             <div class="np-artist-review-avatar">
-              <img *ngIf="item.suggestionUrl || item.imageUrl" [src]="item.suggestionUrl || item.imageUrl" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
+              <img alt="" *ngIf="item.suggestionUrl || item.imageUrl" [src]="item.suggestionUrl || item.imageUrl" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
               <span *ngIf="!item.suggestionUrl && !item.imageUrl">♪</span>
             </div>
             <div class="np-review-main">
@@ -555,7 +555,7 @@
         </div>
         <!-- New playlist input -->
         <div class="np-playlist-create">
-          <input type="text" [(ngModel)]="newPlaylistName"
+          <input [attr.aria-label]="'MUSIC.PLAYLIST_NEW' | translate" type="text" [(ngModel)]="newPlaylistName"
                  [placeholder]="'MUSIC.PLAYLIST_NEW' | translate"
                  (keydown.enter)="createPlaylist()"
                  class="np-playlist-input" (mousedown)="$event.stopPropagation()" />
@@ -564,19 +564,19 @@
         <div *ngIf="playlistsLoading" class="np-manager-empty">...</div>
         <div class="np-playlist-workspace" *ngIf="!playlistsLoading">
           <div class="np-playlist-sidebar">
-            <div class="np-playlist-row" *ngFor="let pl of playlists" [class.active]="selectedPlaylist?.id === pl.id" (click)="selectPlaylist(pl)">
+            <div role="button" tabindex="0" class="np-playlist-row" *ngFor="let pl of playlists" [class.active]="selectedPlaylist?.id === pl.id" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="selectPlaylist(pl)">
               <ng-container *ngIf="renamingPlaylistId !== pl.id; else renameMode">
                 <span class="np-playlist-name" (dblclick)="playPlaylist(pl)" [title]="'MUSIC.PLAYLIST_DBLCLICK' | translate">{{ pl.name }}</span>
                 <span class="np-playlist-count">{{ pl.tracks?.length || 0 }}</span>
                 <span class="np-playlist-actions">
-                  <i (click)="playPlaylist(pl); $event.stopPropagation()" title="▶">▶</i>
-                  <i (click)="addCurrentTrackToPlaylist(pl.id); $event.stopPropagation()" [title]="isCurrentTrackInPlaylist(pl) ? 'Ya está añadida' : ('MUSIC.PLAYLIST_ADD_CURRENT' | translate)">{{ isCurrentTrackInPlaylist(pl) ? '✓' : '+♪' }}</i>
-                  <i (click)="startRenamePlaylist(pl, $event)" title="✎">✎</i>
-                  <i (click)="deletePlaylist(pl.id, $event)" title="×">×</i>
+                  <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playPlaylist(pl); $event.stopPropagation()" title="▶">▶</i>
+                  <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="addCurrentTrackToPlaylist(pl.id); $event.stopPropagation()" [title]="isCurrentTrackInPlaylist(pl) ? 'Ya está añadida' : ('MUSIC.PLAYLIST_ADD_CURRENT' | translate)">{{ isCurrentTrackInPlaylist(pl) ? '✓' : '+♪' }}</i>
+                  <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="startRenamePlaylist(pl, $event)" title="✎">✎</i>
+                  <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="deletePlaylist(pl.id, $event)" title="×">×</i>
                 </span>
               </ng-container>
               <ng-template #renameMode>
-                <input type="text" [(ngModel)]="renamingPlaylistName"
+                <input [attr.aria-label]="'COMMON.RENAME' | translate" type="text" [(ngModel)]="renamingPlaylistName"
                        class="np-playlist-input" style="flex:1"
                        (keydown.enter)="confirmRenamePlaylist(pl)"
                        (keydown.escape)="renamingPlaylistId = null"
@@ -602,22 +602,22 @@
                 <span class="num">{{ i + 1 }}</span>
                 <span class="copy"><strong>{{ t.title || t.trackPath }}</strong><small>{{ t.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }} · {{ t.album || ('MUSIC.MODERN_NO_ALBUM' | translate) }}</small><small class="track-unavailable" *ngIf="t.available === false">{{ 'TRACK_UNAVAILABLE' | translate }}</small></span>
                 <span class="np-manager-row-actions">
-                  <i (click)="playPlaylistTrack(i); $event.stopPropagation()">▶</i>
-                  <i (click)="removeSelectedPlaylistTrack(t.id, $event)">×</i>
+                  <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playPlaylistTrack(i); $event.stopPropagation()">▶</i>
+                  <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="removeSelectedPlaylistTrack(t.id, $event)">×</i>
                 </span>
               </button>
               <div *ngIf="!selectedPlaylist.tracks?.length" class="np-manager-empty">{{ 'MUSIC.MODERN_PLAYLIST_EMPTY' | translate }}</div>
             </div>
 
             <div class="np-playlist-search">
-              <input type="text" [(ngModel)]="playlistSearchQuery" [placeholder]="'PLAYER.SEARCH_SONGS_TO_ADD' | translate" (keydown.enter)="searchTracksForPlaylist()" (mousedown)="$event.stopPropagation()" />
+              <input [attr.aria-label]="'PLAYER.SEARCH_SONGS_TO_ADD' | translate" type="text" [(ngModel)]="playlistSearchQuery" [placeholder]="'PLAYER.SEARCH_SONGS_TO_ADD' | translate" (keydown.enter)="searchTracksForPlaylist()" (mousedown)="$event.stopPropagation()" />
               <button (click)="searchTracksForPlaylist()" [disabled]="playlistLibraryLoading">{{ playlistLibraryLoading ? '...' : ('COMMON.SEARCH' | translate) }}</button>
             </div>
             <div class="np-playlist-results" *ngIf="playlistLibraryTracks.length">
               <button class="np-manager-track" *ngFor="let t of playlistLibraryTracks" [disabled]="isTrackInSelectedPlaylist(t)" (dblclick)="addTrackToSelectedPlaylist(t)">
                 <span class="num">{{ isTrackInSelectedPlaylist(t) ? '✓' : '+' }}</span>
                 <span class="copy"><strong>{{ t.title || t.name }}</strong><small>{{ t.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }} · {{ t.album || ('MUSIC.MODERN_NO_ALBUM' | translate) }}</small></span>
-                <span class="np-manager-row-actions"><i (click)="addTrackToSelectedPlaylist(t, $event)">{{ isTrackInSelectedPlaylist(t) ? 'Ya está' : '+♪' }}</i></span>
+                <span class="np-manager-row-actions"><i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="addTrackToSelectedPlaylist(t, $event)">{{ isTrackInSelectedPlaylist(t) ? 'Ya está' : '+♪' }}</i></span>
               </button>
             </div>
           </div>
@@ -764,44 +764,44 @@
     <div class="np-exp-ctx-backdrop" *ngIf="explorerCtxOpen" (click)="closeExplorerCtxMenu()" (contextmenu)="closeExplorerCtxMenu(); $event.preventDefault()"></div>
     <div class="np-exp-ctx-menu" *ngIf="explorerCtxOpen" [style.left.px]="explorerCtxX" [style.top.px]="explorerCtxY" (click)="$event.stopPropagation()">
       <ng-container *ngIf="explorerCtxTarget && !explorerCtxTarget.directory && explorerSelectionCount <= 1">
-        <div class="np-exp-ctx-item" (click)="explorerCtxPlay()">
+        <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxPlay()">
           <span class="np-exp-ctx-icon play"></span> {{ 'COMMON.PLAY' | translate }}
         </div>
         <div class="np-exp-ctx-separator"></div>
       </ng-container>
       <ng-container *ngIf="explorerCtxTarget && canManageNas">
-        <div class="np-exp-ctx-item" (click)="explorerCtxCopy()">
+        <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxCopy()">
           <span class="np-exp-ctx-icon copy"></span> {{ 'COMMON.COPY' | translate }}<span class="np-exp-ctx-hint" *ngIf="explorerSelectionCount > 1"> ({{ explorerSelectionCount }})</span>
         </div>
-        <div class="np-exp-ctx-item" (click)="explorerCtxCut()">
+        <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxCut()">
           <span class="np-exp-ctx-icon cut"></span> {{ 'PLAYER.CUT' | translate }}<span class="np-exp-ctx-hint" *ngIf="explorerSelectionCount > 1"> ({{ explorerSelectionCount }})</span>
         </div>
       </ng-container>
-      <div class="np-exp-ctx-item" *ngIf="explorerClipboard && canManageNas" (click)="explorerCtxPaste()">
+      <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="explorerClipboard && canManageNas" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxPaste()">
         <span class="np-exp-ctx-icon paste"></span>
         {{ 'PLAYER.PASTE' | translate }} <span class="np-exp-ctx-hint">({{ explorerClipboardLabel }})</span>
       </div>
       <ng-container *ngIf="explorerCtxTarget && canManageNas">
         <div class="np-exp-ctx-separator"></div>
-        <div class="np-exp-ctx-item" *ngIf="explorerCanRename" (click)="explorerCtxRename()">
+        <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="explorerCanRename" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxRename()">
           <span class="np-exp-ctx-icon rename"></span> {{ 'COMMON.RENAME' | translate }}
         </div>
-        <div class="np-exp-ctx-item danger" (click)="explorerCtxDelete()">
+        <div role="button" tabindex="0" class="np-exp-ctx-item danger" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxDelete()">
           <span class="np-exp-ctx-icon delete"></span> {{ 'COMMON.DELETE' | translate }}<span class="np-exp-ctx-hint" *ngIf="explorerSelectionCount > 1"> ({{ explorerSelectionCount }})</span>
         </div>
       </ng-container>
       <div class="np-exp-ctx-separator" *ngIf="explorerCtxTarget"></div>
-      <div class="np-exp-ctx-item" (click)="explorerCtxDownload()" *ngIf="explorerCtxTarget">
+      <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxDownload()" *ngIf="explorerCtxTarget">
         <span class="np-exp-ctx-icon download"></span> {{ 'DOWNLOAD' | translate }}
       </div>
-      <div class="np-exp-ctx-item" *ngIf="!explorerCtxTarget && canManageNas" (click)="explorerCtxNewFolder()">
+      <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="!explorerCtxTarget && canManageNas" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxNewFolder()">
         <span class="np-exp-ctx-icon folder"></span> {{ 'NAS.NEW_FOLDER' | translate }}
       </div>
-      <div class="np-exp-ctx-item" *ngIf="!explorerCtxTarget && explorerClipboard && canManageNas" (click)="explorerCtxPaste()">
+      <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="!explorerCtxTarget && explorerClipboard && canManageNas" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxPaste()">
         <span class="np-exp-ctx-icon paste"></span>
         {{ 'PLAYER.PASTE' | translate }} <span class="np-exp-ctx-hint">({{ explorerClipboardLabel }})</span>
       </div>
-      <div class="np-exp-ctx-item" (click)="loadExplorerItems(); closeExplorerCtxMenu()">
+      <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="loadExplorerItems(); closeExplorerCtxMenu()">
         <span class="np-exp-ctx-icon refresh"></span> {{ 'ADMIN.REFRESH' | translate }}
       </div>
     </div>
@@ -811,13 +811,13 @@
         <p>{{ 'WINDOWS.METADATA_SELECTED_COUNT' | translate:{ count: explorerSelectedTracks.length } }}</p>
         <small>{{ 'WINDOWS.METADATA_BULK_HINT' | translate }}</small>
         <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.title" />{{ 'NAS.METADATA_TITLE' | translate }}</label>
-        <input type="text" [(ngModel)]="explorerMetadataValues.title" [disabled]="!explorerMetadataFields.title" maxlength="200" />
+        <input [attr.aria-label]="'NAS.METADATA_TITLE' | translate" type="text" [(ngModel)]="explorerMetadataValues.title" [disabled]="!explorerMetadataFields.title" maxlength="200" />
         <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.artist" />{{ 'NAS.METADATA_ARTIST' | translate }}</label>
-        <input type="text" [(ngModel)]="explorerMetadataValues.artist" [disabled]="!explorerMetadataFields.artist" maxlength="200" />
+        <input [attr.aria-label]="'NAS.METADATA_ARTIST' | translate" type="text" [(ngModel)]="explorerMetadataValues.artist" [disabled]="!explorerMetadataFields.artist" maxlength="200" />
         <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.album" />{{ 'NAS.METADATA_ALBUM' | translate }}</label>
-        <input type="text" [(ngModel)]="explorerMetadataValues.album" [disabled]="!explorerMetadataFields.album" maxlength="200" />
+        <input [attr.aria-label]="'NAS.METADATA_ALBUM' | translate" type="text" [(ngModel)]="explorerMetadataValues.album" [disabled]="!explorerMetadataFields.album" maxlength="200" />
         <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.year" />{{ 'NAS.METADATA_YEAR' | translate }}</label>
-        <input type="text" inputmode="numeric" maxlength="4" [(ngModel)]="explorerMetadataValues.year" [disabled]="!explorerMetadataFields.year" [placeholder]="'NAS.METADATA_YEAR_PLACEHOLDER' | translate" />
+        <input [attr.aria-label]="'NAS.METADATA_YEAR' | translate" type="text" inputmode="numeric" maxlength="4" [(ngModel)]="explorerMetadataValues.year" [disabled]="!explorerMetadataFields.year" [placeholder]="'NAS.METADATA_YEAR_PLACEHOLDER' | translate" />
         <div class="np-explorer-meta-progress" *ngIf="explorerMetadataSaving">{{ 'WINDOWS.METADATA_PROGRESS' | translate }} {{ explorerMetadataProgress }}</div>
         <footer>
           <button type="button" (click)="explorerMetadataEditorOpen = false" [disabled]="explorerMetadataSaving">{{ 'COMMON.CANCEL' | translate }}</button>
@@ -1008,7 +1008,7 @@
       </button>
       <form class="np-browser-address" (submit)="submitBrowserAddress(); $event.preventDefault()">
         <span>{{ 'WINDOWS.BROWSER_ADDRESS' | translate }}</span>
-        <input [(ngModel)]="browserAddress" name="browserAddress" autocomplete="off" />
+        <input [attr.aria-label]="'WINDOWS.BROWSER_ADDRESS' | translate" [(ngModel)]="browserAddress" name="browserAddress" autocomplete="off" />
         <button type="submit">{{ 'WINDOWS.BROWSER_GO' | translate }}</button>
       </form>
     </div>
@@ -1023,11 +1023,11 @@
       <span>{{ 'WINDOWS.BROWSER_FAVORITES_BAR' | translate }}</span>
       <button *ngFor="let favorite of browserFavorites" (click)="navigateBrowser(favorite.url)">
         <span>{{ favorite.title }}</span>
-        <em (click)="removeBrowserFavorite($event, favorite)" [title]="'WINDOWS.BROWSER_REMOVE_FAVORITE' | translate">x</em>
+        <em role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="removeBrowserFavorite($event, favorite)" [title]="'WINDOWS.BROWSER_REMOVE_FAVORITE' | translate">x</em>
       </button>
     </div>
     <div class="np-browser-content">
-      <iframe *ngIf="browserFrameUrl" [src]="browserFrameUrl" [style.pointer-events]="activeDesktopWindow === 'browser' ? 'auto' : 'none'" (load)="onBrowserFrameLoad()" referrerpolicy="no-referrer"></iframe>
+      <iframe *ngIf="browserFrameUrl" [title]="browserCurrentUrl" [src]="browserFrameUrl" [style.pointer-events]="activeDesktopWindow === 'browser' ? 'auto' : 'none'" (load)="onBrowserFrameLoad()" referrerpolicy="no-referrer"></iframe>
       <div class="np-browser-block-note">
         {{ 'WINDOWS.BROWSER_BLOCK_NOTE' | translate }}
       </div>
@@ -1179,7 +1179,7 @@
           (click)="selectNotepadFile(file.id)">
           <span class="np-start-item-icon notepad"></span>
           <span>{{ file.name }}</span>
-          <i (click)="deleteNotepadFile(file, $event)">x</i>
+          <i role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="deleteNotepadFile(file, $event)">x</i>
         </button>
       </aside>
       <section class="np-notepad-editor">
@@ -1190,7 +1190,7 @@
           </label>
           <em>{{ notepadSaveStatus | translate }}</em>
         </div>
-        <textarea class="np-notepad-area" [(ngModel)]="notepadText" (ngModelChange)="onNotepadInput()" (blur)="saveNotepad()" (mousedown)="$event.stopPropagation()" [placeholder]="'WINDOWS.NOTEPAD_PLACEHOLDER' | translate"></textarea>
+        <textarea [attr.aria-label]="'WINDOWS.NOTEPAD_PLACEHOLDER' | translate" class="np-notepad-area" [(ngModel)]="notepadText" (ngModelChange)="onNotepadInput()" (blur)="saveNotepad()" (mousedown)="$event.stopPropagation()" [placeholder]="'WINDOWS.NOTEPAD_PLACEHOLDER' | translate"></textarea>
       </section>
     </div>
     <span class="np-resize-handle top-left"     (mousedown)="beginWindowResize($event,'notepad','left','top')"></span>
@@ -1222,7 +1222,7 @@
     <div class="np-eq-body">
       <div class="np-eq-band" *ngFor="let band of eqBands; let i = index">
         <label>{{ eqBandNames[i] }}</label>
-        <input type="range" min="-12" max="12" step="1" [value]="band" (input)="setEqBand(i, $any($event.target).value)" class="np-eq-slider" orient="vertical" (mousedown)="$event.stopPropagation()" />
+        <input [attr.aria-label]="eqBandNames[i]" type="range" min="-12" max="12" step="1" [value]="band" (input)="setEqBand(i, $any($event.target).value)" class="np-eq-slider" orient="vertical" (mousedown)="$event.stopPropagation()" />
         <span class="np-eq-val">{{ band > 0 ? '+' : '' }}{{ band }}</span>
       </div>
       <div class="np-eq-actions">
@@ -1634,7 +1634,7 @@
             </div>
             <div class="wmp-side-album">
               <div class="wmp-side-art">
-                <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
+                <img alt="" *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
                 <div *ngIf="!playerHasCover()" class="wmp-side-fallback">♪</div>
               </div>
               <div class="wmp-side-trackline">{{ state?.currentTrack?.title || state?.currentTrack?.name || 'Trance - 009 Sound System...' }}</div>
@@ -1668,7 +1668,7 @@
         <span>Total Time: {{ fmt(state?.duration || 0) }}</span>
         <div class="wmp-volume-strip">
           <span>Volume</span>
-          <input type="range" min="0" max="100" [value]="currentVolumePercent" (input)="setDesktopVolume($any($event.target).value)" />
+          <input [attr.aria-label]="'WINDOWS.TRAY_VOLUME' | translate" type="range" min="0" max="100" [value]="currentVolumePercent" (input)="setDesktopVolume($any($event.target).value)" />
           <strong>{{ currentVolumePercent }}%</strong>
         </div>
         <span>{{ state?.pathId != null ? 'NAS' : 'LOCAL' }}</span>
@@ -1734,7 +1734,7 @@
         <div class="wa-sliders-row" (mousedown)="$event.stopPropagation()">
           <div class="wa-vol-group">
             <span class="wa-slider-lbl">VOL</span>
-            <input type="range" class="wa-hslider wa-vol-slider" min="0" max="100" [value]="currentVolumePercent"
+            <input [attr.aria-label]="'WINDOWS.TRAY_VOLUME' | translate" type="range" class="wa-hslider wa-vol-slider" min="0" max="100" [value]="currentVolumePercent"
                    (input)="setDesktopVolume($any($event.target).value)" (click)="$event.stopPropagation()" />
           </div>
           <div class="wa-bal-group">
@@ -1858,9 +1858,9 @@
     <div *ngSwitchCase="'macos'" class="macos-window">
       <div class="macos-titlebar" (mousedown)="beginWindowDrag($event, 'player')">
         <div class="macos-traffic">
-          <span class="macos-traffic-btn macos-close" (click)="closePlayerWindow(); $event.stopPropagation()"></span>
-          <span class="macos-traffic-btn macos-min" (click)="minimizeWindow('player'); $event.stopPropagation()"></span>
-          <span class="macos-traffic-btn macos-max" (click)="toggleFullscreen(); $event.stopPropagation()"></span>
+          <span role="button" tabindex="0" class="macos-traffic-btn macos-close" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="closePlayerWindow(); $event.stopPropagation()"></span>
+          <span role="button" tabindex="0" class="macos-traffic-btn macos-min" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="minimizeWindow('player'); $event.stopPropagation()"></span>
+          <span role="button" tabindex="0" class="macos-traffic-btn macos-max" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="toggleFullscreen(); $event.stopPropagation()"></span>
         </div>
         <span class="macos-app-title">Music</span>
         <button class="macos-skin-btn" (click)="cycleSkin(); $event.stopPropagation()" [title]="'WINDOWS.CHANGE_SKIN' | translate">◈</button>
@@ -1868,7 +1868,7 @@
       <div class="macos-body">
         <div class="macos-sidebar">
           <div class="macos-art">
-            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
+            <img alt="" *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
             <div *ngIf="!playerHasCover()" class="macos-art-placeholder">♪</div>
           </div>
           <canvas #panelCanvas class="macos-canvas"></canvas>
@@ -1914,7 +1914,7 @@
           </div>
           <div class="macos-vol-row">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5 12A4.5 4.5 0 0 0 16 8.1V15.9A4.5 4.5 0 0 0 18.5 12zM5 9v6h4l5 5V4L9 9H5z"/></svg>
-            <input type="range" min="0" max="100" [value]="currentVolumePercent" (input)="setDesktopVolume($any($event.target).value)" class="macos-vol-slider" (click)="$event.stopPropagation()" />
+            <input [attr.aria-label]="'WINDOWS.TRAY_VOLUME' | translate" type="range" min="0" max="100" [value]="currentVolumePercent" (input)="setDesktopVolume($any($event.target).value)" class="macos-vol-slider" (click)="$event.stopPropagation()" />
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.5 12A4.5 4.5 0 0 0 16 8.1V15.9A4.5 4.5 0 0 0 18.5 12zM5 9v6h4l5 5V4L9 9H5zm13.5-2c3 1.77 3 6.46 0 8.94V6.06z"/></svg>
           </div>
         </div>
@@ -1949,7 +1949,7 @@
         <span class="foobar-time-display">{{ fmt(state?.currentTime||0) }} / {{ fmt(state?.duration||0) }}</span>
         <div class="foobar-tb-vol">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M5 9v6h4l5 5V4L9 9H5z"/></svg>
-          <input type="range" min="0" max="100" [value]="currentVolumePercent" (input)="setDesktopVolume($any($event.target).value)" class="foobar-vol-slider" (click)="$event.stopPropagation()" />
+          <input [attr.aria-label]="'WINDOWS.TRAY_VOLUME' | translate" type="range" min="0" max="100" [value]="currentVolumePercent" (input)="setDesktopVolume($any($event.target).value)" class="foobar-vol-slider" (click)="$event.stopPropagation()" />
           <span>{{ currentVolumePercent }}%</span>
         </div>
       </div>
@@ -1962,7 +1962,7 @@
       <div class="foobar-body">
         <div class="foobar-np-panel">
           <div class="foobar-np-art">
-            <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
+            <img alt="" *ngIf="playerHasCover()" [src]="playerCoverUrl()" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
             <div *ngIf="!playerHasCover()" class="foobar-art-ph">♪</div>
           </div>
           <div class="foobar-np-info">
@@ -2012,7 +2012,7 @@
     <div class="np-art-wrap">
       <div class="np-art-glow" [class.np-art-pulse]="state?.playing"></div>
       <div class="np-art" [class.np-art-spin]="state?.playing">
-        <img *ngIf="playerHasCover()" [src]="playerCoverUrl()"
+        <img alt="" *ngIf="playerHasCover()" [src]="playerCoverUrl()"
              (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
         <div *ngIf="!playerHasCover()" class="np-art-placeholder">
           <svg width="72" height="72" viewBox="0 0 24 24" fill="rgba(255,255,255,0.15)">

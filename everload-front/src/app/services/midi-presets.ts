@@ -121,7 +121,7 @@ export const MIDI_PRESETS: { pattern: RegExp; preset: MidiPreset }[] = [
 
   // ─── Denon DJ MC2000 / MC3000 / MC4000 / SC Live ──────────────────────────
   {
-    pattern: /denon|mc[0-9]{4}|sc.?live/i,
+    pattern: /denon|mc\d{4}|sc.?live/i,
     preset: {
       name: 'Denon DJ',
       mappings: {

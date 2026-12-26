@@ -54,11 +54,11 @@
   </section>
 
   <!-- ══ MINI PLAYER ══════════════════════════════════════════════════════════ -->
-  <div *ngIf="mode === 'mini'" class="mini-bar" (click)="goToLibrary()">
+  <div role="button" tabindex="0" *ngIf="mode === 'mini'" class="mini-bar" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="goToLibrary()">
 
     <!-- Cover -->
     <div class="mini-art" [class.playing]="state?.playing">
-      <img *ngIf="playerHasCover()" [src]="playerCoverUrl()" />
+      <img alt="" *ngIf="playerHasCover()" [src]="playerCoverUrl()" />
       <div *ngIf="!playerHasCover()" class="mini-art-placeholder">♪</div>
       <div class="mini-waveform" *ngIf="state?.playing">
         <span></span><span></span><span></span>

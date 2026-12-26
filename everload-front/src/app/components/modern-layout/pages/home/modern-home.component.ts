@@ -182,8 +182,8 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
       const raw = localStorage.getItem(LS_SECTIONS);
       if (raw) {
         const saved: HomeSection[] = JSON.parse(raw);
-        const validKeys = HOME_SECTION_DEFAULTS.map(s => s.key);
-        const merged = saved.filter(s => validKeys.includes(s.key));
+        const validKeys = new Set(HOME_SECTION_DEFAULTS.map(s => s.key));
+        const merged = saved.filter(s => validKeys.has(s.key));
         const missing = HOME_SECTION_DEFAULTS.filter(d => !merged.some(m => m.key === d.key));
         this.homeSections = [...merged, ...missing];
       } else {
@@ -407,7 +407,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
         } else {
           const maxOwnAlbum = this.maxCount(Array.from(ownAlbumCounts.values()));
           const maxGlobalAlbum = this.maxCount(Array.from(globalAlbumCounts.values()));
-          this.listenNow = albumCards.sort((a, b) => {
+          this.listenNow = [...albumCards].sort((a, b) => {
             const keyA = this.albumRecommendationKey(a.artist, a.album);
             const keyB = this.albumRecommendationKey(b.artist, b.album);
             return this.blendedScore(ownAlbumCounts.get(keyB) || 0, globalAlbumCounts.get(keyB) || 0, personalWeight, maxOwnAlbum, maxGlobalAlbum)
@@ -674,7 +674,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   /** Refresca el estado de "me gusta" del destacado actual. */
   private checkFeaturedFav() {
     const f = this.featured;
-    if (!f || !f.track?.path || (f.pathId ?? 0) < 0) { this.featuredFav = false; return; }
+    if (!f?.track?.path || (f.pathId ?? 0) < 0) { this.featuredFav = false; return; }
     this.music.checkFavorite(f.track.path, f.pathId)
       .subscribe({ next: (res: any) => { this.featuredFav = !!res?.isFavorite; }, error: () => { this.featuredFav = false; } });
   }

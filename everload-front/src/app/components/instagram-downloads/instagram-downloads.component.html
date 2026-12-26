@@ -13,7 +13,7 @@
         ⚠️ {{ 'INSTAGRAM_LIMITATION' | translate }}
       </div>
 
-      <input type="text" [(ngModel)]="videoUrl" placeholder="{{ 'PASTE_INSTAGRAM_URL' | translate }}"
+      <input [attr.aria-label]="'PASTE_INSTAGRAM_URL' | translate" type="text" [(ngModel)]="videoUrl" placeholder="{{ 'PASTE_INSTAGRAM_URL' | translate }}"
         class="login-input" />
 
       <button class="login-button instagram-button" (click)="download()" [disabled]="loading">

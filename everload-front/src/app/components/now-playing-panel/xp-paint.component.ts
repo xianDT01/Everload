@@ -71,7 +71,10 @@ export class XpPaintComponent implements AfterViewInit, OnDestroy {
     event.preventDefault();
     if (this.text) { this.write(); return; }
     const at = this.at(event), ink = event.button === 2 ? this.second : this.color;
-    if (this.tool === 'pick') { event.button === 2 ? this.second = this.read(at) : this.color = this.read(at); return; }
+    if (this.tool === 'pick') { 
+      if (event.button === 2) this.second = this.read(at); else this.color = this.read(at);
+      return;
+    }
     if (this.tool === 'text') { this.text = {...at, value: ''}; setTimeout(() => this.writer?.nativeElement.focus()); return; }
     this.remember();
     if (this.tool === 'fill') {
@@ -185,7 +188,7 @@ export class XpPaintComponent implements AfterViewInit, OnDestroy {
     if (this.text) this.write();
     this.sending = true; this.status = '';
     try {
-      const image = await new Promise<Blob>((resolve, reject) => this.canvas.nativeElement.toBlob(blob => blob ? resolve(blob) : reject(new Error()), 'image/png'));
+      const image = await new Promise<Blob>((resolve, reject) => this.canvas.nativeElement.toBlob(blob => blob ? resolve(blob) : reject(new Error('PAINT_IMAGE')), 'image/png'));
       const pack = (await this.stickers.packs()).find(item => item.name === PACK) ?? await this.stickers.createPack(PACK, false);
       const sticker = await this.stickers.upload({visual: new File([image], 'Paint.png', {type: 'image/png'})}, pack.id);
       await firstValueFrom(this.chat.sendSticker(group.id, sticker.id));
@@ -207,7 +210,8 @@ export class XpPaintComponent implements AfterViewInit, OnDestroy {
   private remember(): void { this.undoStack = [...this.undoStack, this.snapshot()].slice(-20); this.redoStack = []; }
   private travel(from: ImageData[], to: ImageData[]): void {
     const image = from.pop();
-    if (!image || this.stroke) { if (image) from.push(image); return; }
+    if (!image) return;
+    if (this.stroke) { from.push(image); return; }
     to.push(this.snapshot()); this.context.putImageData(image, 0, 0); this.changed();
   }
   private at(event: PointerEvent): Pixel {

@@ -307,7 +307,7 @@ export class MidiService implements OnDestroy {
   private persistMappings() {
     try {
       localStorage.setItem('everload_midi_mappings', JSON.stringify(this.mappings));
-    } catch (e) {}
+    } catch { /* Storage may be full or blocked; the mappings still work until the page closes. */ }
   }
 
   private loadMappings() {
@@ -330,7 +330,7 @@ export class MidiService implements OnDestroy {
           Object.defineProperty(this.mappings, deviceId, { value: clean, writable: true, enumerable: true, configurable: true });
         }
       }
-    } catch (e) {}
+    } catch { /* Damaged settings are ignored and the default mappings stay. */ }
   }
 
   ngOnDestroy(): void {

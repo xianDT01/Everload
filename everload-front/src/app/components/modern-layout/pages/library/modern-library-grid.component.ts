@@ -17,7 +17,7 @@ export class ModernLibraryGridComponent implements OnChanges, AfterViewInit, OnD
   @Input() pathId: number | null = null;
   /** Smallest width of a cover. They grow to fill the row. */
   @Input() cover = 170;
-  @Output() play = new EventEmitter<number>();
+  @Output() playAt = new EventEmitter<number>();
   @Output() queued = new EventEmitter<MusicMetadataDto>();
   @Output() playlist = new EventEmitter<{track: MusicMetadataDto; event: Event}>();
   @ViewChild(CdkVirtualScrollViewport) viewport!: CdkVirtualScrollViewport;

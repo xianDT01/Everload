@@ -18,7 +18,10 @@ export class LazyMountComponent implements OnChanges, OnDestroy {
   private readonly listening = new Subscription();
 
   ngOnChanges({inputs}: SimpleChanges): void {
-    if (!this.view) { if (!inputs || inputs.firstChange) void this.mount(); return; }
+    if (!this.view) {
+      if (!inputs || inputs.firstChange) void this.mount();
+      return;
+    }
     for (const [name, value] of Object.entries(this.inputs)) if (value !== inputs?.previousValue[name]) this.view.setInput(name, value);
   }
   ngOnDestroy(): void { this.gone = true; this.listening.unsubscribe(); }

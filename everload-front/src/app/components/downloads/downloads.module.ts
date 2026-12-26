@@ -12,7 +12,6 @@ import { InstagramDownloadsComponent } from '../instagram-downloads/instagram-do
 import { SpotifyDownloadsComponent } from '../spotify-downloads/spotify-downloads.component';
 import { TiktokDownloadsComponent } from '../tiktok-downloads/tiktok-downloads.component';
 import { NasBrowserModule } from '../nas-browser/nas-browser.module';
-import { SafeUrlPipe } from '../youtube-downloads/safe-url.pipe';
 
 const routes: Routes = [
   { path: 'youtube-downloads',   component: YoutubeDownloadsComponent },
@@ -31,7 +30,6 @@ const routes: Routes = [
     InstagramDownloadsComponent,
     SpotifyDownloadsComponent,
     TiktokDownloadsComponent,
-    SafeUrlPipe,
   ],
   imports: [
     CommonModule,

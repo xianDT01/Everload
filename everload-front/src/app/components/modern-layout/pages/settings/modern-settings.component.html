@@ -10,7 +10,7 @@
     <h2 class="mst-section-title">{{ 'MUSIC.MODERN_SETTINGS_DEFAULT_VOLUME' | translate }}</h2>
     <p class="mst-section-desc">{{ 'MUSIC.MODERN_SETTINGS_DEFAULT_VOLUME_DESC' | translate }}</p>
     <div class="mst-slider-row">
-      <input class="mst-slider" type="range" min="0" max="100" step="1"
+      <input [attr.aria-label]="'MUSIC.MODERN_SETTINGS_DEFAULT_VOLUME' | translate" class="mst-slider" type="range" min="0" max="100" step="1"
              [value]="volume * 100" (input)="setVolume(+$any($event.target).value / 100)">
       <span class="mst-slider-val">{{ (volume * 100) | number:'1.0-0' }}%</span>
     </div>
@@ -49,7 +49,7 @@
     <h2 class="mst-section-title">Crossfade</h2>
     <p class="mst-section-desc">{{ 'MUSIC.MODERN_SETTINGS_CROSSFADE_DESC' | translate }}</p>
     <div class="mst-slider-row">
-      <input class="mst-slider" type="range" min="0" max="12" step="0.5"
+      <input [attr.aria-label]="'MUSIC.MODERN_CROSSFADE' | translate" class="mst-slider" type="range" min="0" max="12" step="0.5"
              [value]="crossfade" (input)="setCrossfade(+$any($event.target).value)">
       <span class="mst-slider-val">{{ crossfade === 0 ? ('MUSIC.UI_OFF' | translate) : crossfade + 's' }}</span>
     </div>
@@ -101,7 +101,7 @@
     <h2 class="mst-section-title">{{ 'MUSIC.MODERN_SETTINGS_VOLUME_STEP' | translate }}</h2>
     <p class="mst-section-desc">{{ 'MUSIC.MODERN_SETTINGS_VOLUME_STEP_DESC' | translate }}</p>
     <div class="mst-slider-row">
-      <input class="mst-slider" type="range" min="1" max="20" step="1"
+      <input [attr.aria-label]="'MUSIC.MODERN_SETTINGS_VOLUME_STEP' | translate" class="mst-slider" type="range" min="1" max="20" step="1"
              [value]="volumeScrollStep"
              (input)="setVolumeScrollStep(+$any($event.target).value)">
       <span class="mst-slider-val">{{ volumeScrollStep }}%</span>

@@ -94,8 +94,8 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   fxA = { level: 0, feedback: 0.5, time: 0.5 };
   fxB = { level: 0, feedback: 0.5, time: 0.5 };
 
-  hotCuesA: number[] = [];
-  hotCuesB: number[] = [];
+  hotCuesA: (number | undefined)[] = [];
+  hotCuesB: (number | undefined)[] = [];
 
   sessionHistory: MusicMetadataDto[] = [];
   private historyTimers: any = { A: null, B: null };
@@ -115,7 +115,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   localDirStack: any[] = [];
   localItems: MusicMetadataDto[] = [];
   localCurrentPathStr = '';
-  localFsApiSupported = typeof (window as any) !== 'undefined' && typeof (window as any).showDirectoryPicker === 'function';
+  localFsApiSupported = typeof window !== 'undefined' && typeof (window as any).showDirectoryPicker === 'function';
   localFallbackMode = false;
   private localFallbackAllFiles: File[] = [];
   private localFallbackCurrentPath = '';
@@ -539,7 +539,6 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   syncBpm(targetDeck: 'A' | 'B'): void {
     const refDeck = targetDeck === 'A' ? 'B' : 'A';
     const refBpm = this.getCurrentBpm(refDeck);
-    const targetState = targetDeck === 'A' ? this.stateA : this.stateB;
     const originalBpm = this.baseBpm(targetDeck);
 
     if (!refBpm || !originalBpm) return;
@@ -571,7 +570,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   clearHotCue(deck: 'A' | 'B', index: number, e: Event) {
     e.stopPropagation();
     const cues = deck === 'A' ? this.hotCuesA : this.hotCuesB;
-    delete cues[index];
+    cues[index] = undefined;
   }
 
   // ── Looping ──────────────────────────────────────────────────────────────
@@ -1164,7 +1163,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get currentPlayableList(): any[] {
-    if (this.browserTab === 'nas') return this.nasSearchResults !== null ? this.nasSearchResults : this.tracks;
+    if (this.browserTab === 'nas') return this.nasSearchResults ?? this.tracks;
     if (this.browserTab === 'youtube') return this.ytSearchResults;
     if (this.browserTab === 'local') return this.localTracks;
     return [];
@@ -1211,7 +1210,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private extractVideoId(url: string): string | null {
-    const m = url.match(/(?:v=|\/)([0-9A-Za-z_-]{11})(?:[&?]|$)/);
+    const m = /(?:v=|\/)([0-9A-Za-z_-]{11})(?:[&?]|$)/.exec(url);
     return m ? m[1] : null;
   }
 
@@ -1645,7 +1644,7 @@ export class DeckModeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   handleMidiAction(action: MidiActionPayload) {
     const isButtonRelease = action.pressed === false || action.rawValue === 0;
-    const performanceAction = action.actionId.match(/^(TAP|JUMP_BACK|JUMP_FORWARD|LOOP_HALF|LOOP_DOUBLE|LOOP_4|LOOP_8|LOOP_16|HOTCUE_[1-4])_([AB])$/);
+    const performanceAction = /^(TAP|JUMP_BACK|JUMP_FORWARD|LOOP_HALF|LOOP_DOUBLE|LOOP_4|LOOP_8|LOOP_16|HOTCUE_[1-4])_([AB])$/.exec(action.actionId);
     if (performanceAction) {
       if (isButtonRelease) return;
       const deck = performanceAction[2] as DjDeck;

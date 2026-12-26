@@ -7,7 +7,7 @@ export interface DecodedMidiMessage {
 }
 
 export function decodeMidiMessage(data: ArrayLike<number> | undefined): DecodedMidiMessage | null {
-  if (!data || data.length !== 3) return null;
+  if (data?.length !== 3) return null;
   const [status, first, second] = [data[0], data[1], data[2]];
   if (![status, first, second].every(Number.isInteger) || first < 0 || first > 127 || second < 0 || second > 127) return null;
   const type = status & 0xf0;

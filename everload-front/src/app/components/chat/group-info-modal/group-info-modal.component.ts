@@ -12,7 +12,7 @@ export class GroupInfoModalComponent implements OnInit, OnChanges {
   @Input() modern = false;
   @Input() windows = false;
   @Input() group!: ChatGroupDto;
-  @Output() close = new EventEmitter<void>();
+  @Output() closed = new EventEmitter<void>();
   @Output() groupUpdated = new EventEmitter<void>();
 
   members: MemberDto[] = [];
@@ -78,7 +78,7 @@ export class GroupInfoModalComponent implements OnInit, OnChanges {
     this.loading = true;
     this.chatService.getMembers(this.group.id).subscribe({
       next: (m) => {
-        this.members = m.sort((a, b) => {
+        this.members = [...m].sort((a, b) => {
           if (a.username === this.group.createdByUsername) return -1;
           if (b.username === this.group.createdByUsername) return 1;
           if (a.role === 'ADMIN' && b.role !== 'ADMIN') return -1;
@@ -112,7 +112,7 @@ export class GroupInfoModalComponent implements OnInit, OnChanges {
   // ── Close ─────────────────────────────────────────────────────────────────
 
   closeModal(): void {
-    this.close.emit();
+    this.closed.emit();
   }
 
   // ── Edit group info ───────────────────────────────────────────────────────

@@ -44,7 +44,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   loadingAuto = false;
   saving = false;
   view: 'list' | 'detail' = 'list';
-  selectedPlaylist: any | null = null;
+  selectedPlaylist: any = null;
 
   searchQuery = '';
   searchResults: MusicMetadataDto[] = [];

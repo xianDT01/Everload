@@ -11,7 +11,7 @@ import { ApiBaseService } from '../../services/api-base.service';
   styleUrls: ['./register.component.css']
 })
 export class RegisterComponent implements OnInit {
-  artistHeroImages: string[] = Array(6).fill('none');
+  artistHeroImages: string[] = new Array(6).fill('none');
   username = '';
   email = '';
   password = '';

@@ -9,7 +9,7 @@
 
       <p class="subtitle">{{ 'SUBTITLE_FACEBOOK' | translate }}</p>
 
-      <input type="text" [(ngModel)]="videoUrl" placeholder="{{ 'PASTE_FACEBOOK_URL' | translate }}"
+      <input [attr.aria-label]="'PASTE_FACEBOOK_URL' | translate" type="text" [(ngModel)]="videoUrl" placeholder="{{ 'PASTE_FACEBOOK_URL' | translate }}"
         class="login-input" />
 
       <button class="login-button facebook-button" (click)="download()" [disabled]="loading">

@@ -51,7 +51,7 @@ export class InstagramDownloadsComponent {
       next: (response) => {
         const cd = response.headers.get('Content-Disposition');
         let fileName = 'instagram-video.mp4';
-        if (cd) { const m = cd.match(/filename="(.+)"/); if (m) fileName = m[1]; }
+        if (cd) { const m = /filename="(.+)"/.exec(cd); if (m) fileName = m[1]; }
         const url = window.URL.createObjectURL(new Blob([response.body!], { type: 'application/octet-stream' }));
         const a = document.createElement('a'); a.href = url; a.download = fileName; a.click();
         window.URL.revokeObjectURL(url);

@@ -6,7 +6,7 @@
     </header>
     <div class="flow-cards" #flowCardsRow appModernReveal>
       <button type="button" class="flow-card" *ngFor="let card of flowCards; trackBy: albumKey" (click)="playAlbum(card)" [title]="card.album + ' - ' + card.artist">
-        <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
+        <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
         <span class="flow-card-shade"></span><span class="flow-card-play" aria-hidden="true">▶</span>
         <span class="flow-card-copy"><strong>{{ card.album }}</strong><small>{{ card.artist }}</small></span>
       </button>
@@ -22,7 +22,7 @@
       <h2>{{ 'MUSIC.MODERN_LISTEN_NOW' | translate }}</h2>
       <div class="flow-listen-grid" appModernReveal>
         <button type="button" class="flow-listen-item" *ngFor="let card of listenNow.slice(0, 8); trackBy: albumKey" (click)="playAlbum(card)">
-          <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
+          <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
           <span><strong>{{ card.album }}</strong><small>{{ card.artist }}</small></span><span class="flow-inline-play" aria-hidden="true">▶</span>
         </button>
       </div>
@@ -120,7 +120,7 @@
       <div class="mh-listen-grid" *ngIf="listenNowStyle === 'cards'" appModernReveal>
         <div class="mh-listen-card" *ngFor="let card of listenNow; trackBy: albumKey" (dblclick)="playAlbum(card)">
           <div class="mh-listen-cover">
-            <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
+            <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
           </div>
           <div class="mh-listen-meta">
             <span class="mh-listen-title">{{ card.album }}</span>
@@ -136,7 +136,7 @@
       <div class="mh-listen-list" *ngIf="listenNowStyle === 'list'">
         <button type="button" class="mh-listen-list-item" *ngFor="let card of listenNow; trackBy: albumKey" (click)="playAlbum(card)">
           <div class="mh-listen-list-cover">
-            <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
+            <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
           </div>
           <div class="mh-listen-list-meta">
             <span class="mh-listen-title">{{ card.album }}</span>
@@ -157,9 +157,9 @@
         </div>
       </div>
       <div class="mh-artists-row" #artistsRow appModernReveal>
-        <div class="mh-artist" *ngFor="let a of topArtists; trackBy: artistKey" (click)="openArtist(a)" [title]="'MUSIC.MODERN_VIEW_ARTIST_SONGS' | translate">
+        <div role="button" tabindex="0" class="mh-artist" *ngFor="let a of topArtists; trackBy: artistKey" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openArtist(a)" [title]="'MUSIC.MODERN_VIEW_ARTIST_SONGS' | translate">
           <div class="mh-artist-circle">
-            <img *ngIf="a.imageUrl || a.autoImageUrl" [src]="a.imageUrl || a.autoImageUrl" (error)="$any($event.target).style.display='none'" loading="lazy" />
+            <img alt="" *ngIf="a.imageUrl || a.autoImageUrl" [src]="a.imageUrl || a.autoImageUrl" (error)="$any($event.target).style.display='none'" loading="lazy" />
             <span class="mh-artist-fallback">
               <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
             </span>
@@ -184,7 +184,7 @@
             <div class="mh-cover-fallback" [ngStyle]="coverFallbackStyle(card.album, card.artist)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.55A4 4 0 1 0 14 18V7h6V3h-8Z"/></svg>
             </div>
-            <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
+            <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
             <div class="mh-album-overlay">
               <span class="mh-album-title">{{ card.album }}</span>
               <span class="mh-album-artist">{{ card.artist }}</span>
@@ -216,7 +216,7 @@
             <div class="mh-cover-fallback" [ngStyle]="coverFallbackStyle(card.album, card.artist)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.55A4 4 0 1 0 14 18V7h6V3h-8Z"/></svg>
             </div>
-            <img [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
+            <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
             <div class="mh-album-overlay">
               <span class="mh-album-title">{{ card.album }}</span>
               <span class="mh-album-artist">{{ card.artist }}</span>
@@ -243,9 +243,9 @@
         </div>
       </div>
       <div class="mh-albums-row" #ytPlaylistsRow>
-        <div class="mh-album-card" *ngFor="let item of ytPlaylists" (click)="openYtPlaylist(item)">
+        <div role="button" tabindex="0" class="mh-album-card" *ngFor="let item of ytPlaylists" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openYtPlaylist(item)">
           <div class="mh-album-cover">
-            <img [src]="item.thumbnailUrl" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
+            <img alt="" [src]="item.thumbnailUrl" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
             <div class="mh-album-overlay">
               <span class="mh-album-title">{{ item.title }}</span>
               <span class="mh-album-artist">{{ item.subtitle }}</span>

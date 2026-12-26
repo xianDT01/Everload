@@ -92,7 +92,7 @@ describe('Snake window', () => {
 
   it('starts with an arrow in that direction, and Space pauses and resumes', () => {
     create(); http.expectOne(board).flush([]);
-    const playing: boolean[] = []; snake.playing.subscribe(value => playing.push(value));
+    const playing: boolean[] = []; snake.playingChange.subscribe(value => playing.push(value));
     expect(press('ArrowUp').defaultPrevented).toBeTrue();
     expect(snake.status).toBe('playing');
     snake.game.step(); expect(snake.game.direction).toBe('up');

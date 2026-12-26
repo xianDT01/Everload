@@ -101,7 +101,9 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
     this.songsSub = this.music.getYtMusicPlaylist(chart.playlistId).subscribe({
       next: playlist => {
         const tracks = this.music.toYtMusicQueue(playlist.tracks);
-        if (tracks.length) this.songsCache.set(country, this.regionalSongs = {title:playlist.title || chart.title,tracks});
+        if (!tracks.length) return;
+        this.regionalSongs = {title:playlist.title || chart.title,tracks};
+        this.songsCache.set(country, this.regionalSongs);
       }, error: () => { /* The charts and artists are still useful without the song list. */ }
     });
   }

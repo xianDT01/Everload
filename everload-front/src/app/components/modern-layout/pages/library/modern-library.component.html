@@ -25,7 +25,7 @@
     <div class="ml-tools">
     <div class="ml-search-wrap">
       <svg class="ml-search-icon" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 0 1 5.12 10.5l4.44 4.44-1.42 1.42-4.44-4.44A6.5 6.5 0 1 1 10.5 4Zm0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg>
-      <input class="ml-search" type="search"
+      <input [attr.aria-label]="'MUSIC.MODERN_SEARCH_PLACEHOLDER_SHORT' | translate" class="ml-search" type="search"
              [placeholder]="'MUSIC.MODERN_SEARCH_PLACEHOLDER_SHORT' | translate"
              [(ngModel)]="query"
              (input)="onSearch()" />
@@ -76,7 +76,7 @@
       <span class="ml-col-actions"></span>
     </div>
 
-    <app-modern-library-grid *ngIf="view.mode === 'grid'" [tracks]="tracks" [pathId]="pathId" [cover]="view.cover" (play)="play($event)" (queued)="appendTrack($event)" (playlist)="openPlaylistPicker($event.track, $event.event)"></app-modern-library-grid>
+    <app-modern-library-grid *ngIf="view.mode === 'grid'" [tracks]="tracks" [pathId]="pathId" [cover]="view.cover" (playAt)="play($event)" (queued)="appendTrack($event)" (playlist)="openPlaylistPicker($event.track, $event.event)"></app-modern-library-grid>
 
     <cdk-virtual-scroll-viewport *ngIf="view.mode !== 'grid'" [itemSize]="view.mode === 'compact' ? 34 : 56" class="ml-virtual-list">
       <div class="ml-track-row" [mlTrackMenu]="t" [mlTrackMenuPath]="pathId"
@@ -148,11 +148,11 @@
       <h2 id="ml-metadata-title">Editar etiquetas</h2>
       <p>{{ selectedPaths.size }} pistas seleccionadas. Marca solo lo que quieras reemplazar.</p>
       <label><input type="checkbox" [(ngModel)]="bulkFields.title" /> Título</label>
-      <input type="text" [(ngModel)]="bulkValues.title" [disabled]="!bulkFields.title" maxlength="200" />
+      <input type="text" aria-label="Título" [(ngModel)]="bulkValues.title" [disabled]="!bulkFields.title" maxlength="200" />
       <label><input type="checkbox" [(ngModel)]="bulkFields.artist" /> Artista</label>
-      <input type="text" [(ngModel)]="bulkValues.artist" [disabled]="!bulkFields.artist" maxlength="200" />
+      <input type="text" aria-label="Artista" [(ngModel)]="bulkValues.artist" [disabled]="!bulkFields.artist" maxlength="200" />
       <label><input type="checkbox" [(ngModel)]="bulkFields.album" /> Álbum</label>
-      <input type="text" [(ngModel)]="bulkValues.album" [disabled]="!bulkFields.album" maxlength="200" />
+      <input type="text" aria-label="Álbum" [(ngModel)]="bulkValues.album" [disabled]="!bulkFields.album" maxlength="200" />
       <div class="ml-dialog-progress" *ngIf="metadataSaving">Guardando {{ metadataProgress }}</div>
       <div class="ml-dialog-actions">
         <button type="button" class="ml-action-secondary" (click)="metadataEditorOpen = false" [disabled]="metadataSaving">Cancelar</button>

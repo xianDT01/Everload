@@ -25,7 +25,7 @@ export class XpSnakeComponent implements OnInit, OnChanges, OnDestroy {
   /** The window is in front and nothing covers it. Otherwise the game pauses. */
   @Input() active = false;
   @Input() sounds = true;
-  @Output() playing = new EventEmitter<boolean>();
+  @Output() playingChange = new EventEmitter<boolean>();
   @ViewChild('board', {static: true}) board!: ElementRef<HTMLCanvasElement>;
 
   readonly modes: {id: SnakeMode; name: string; hint: string}[] = [
@@ -94,7 +94,7 @@ export class XpSnakeComponent implements OnInit, OnChanges, OnDestroy {
   pause(): void {
     if (this.status !== 'playing') return;
     cancelAnimationFrame(this.frame);
-    this.status = 'paused'; this.playing.emit(false);
+    this.status = 'paused'; this.playingChange.emit(false);
   }
   resume(): void { if (this.status === 'paused') { this.ranking = false; this.run(); } }
 
@@ -102,7 +102,7 @@ export class XpSnakeComponent implements OnInit, OnChanges, OnDestroy {
   toggleSound(): void { this.saved.muted = !this.saved.muted; this.store(); }
 
   private run(): void {
-    this.status = 'playing'; this.playing.emit(true);
+    this.status = 'playing'; this.playingChange.emit(true);
     this.board.nativeElement.focus({preventScroll: true});
     cancelAnimationFrame(this.frame);
     this.last = performance.now();
@@ -131,7 +131,7 @@ export class XpSnakeComponent implements OnInit, OnChanges, OnDestroy {
 
   private finish(won: boolean): void {
     this.status = 'over'; this.won = won; this.endedAt = performance.now();
-    this.playing.emit(false);
+    this.playingChange.emit(false);
     const {score} = this.game;
     this.record = score > this.saved.best;
     this.saved.best = Math.max(this.saved.best, score);

@@ -55,9 +55,9 @@ export class ModernThemeEditorComponent {
   }
 
   private freeName(label: string): string {
-    const used = this.appearance.themes.map(theme => theme.label);
+    const used = new Set(this.appearance.themes.map(theme => theme.label));
     let name = label;
-    for (let i = 2; used.includes(name); i++) name = `${label} ${i}`;
+    for (let i = 2; used.has(name); i++) name = `${label} ${i}`;
     return name;
   }
 }

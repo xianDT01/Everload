@@ -39,7 +39,8 @@ export class ExpressionPickerHostComponent implements AfterViewInit, OnChanges, 
   ngOnDestroy(): void { this.destroyed = true; this.subscriptions.unsubscribe(); }
 
   load(): Promise<void> {
-    return this.pending ??= this.loadPicker().finally(() => this.pending = undefined);
+    this.pending ??= this.loadPicker().finally(() => { this.pending = undefined; });
+    return this.pending;
   }
 
   private async loadPicker(): Promise<void> {

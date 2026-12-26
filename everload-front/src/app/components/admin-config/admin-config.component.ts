@@ -582,7 +582,7 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
         this.userMsg = this.translate.instant('ADMIN.ROLE_CHANGED', { username: user.username, role });
         user.role = role;
         const current = this.authService.getCurrentUser();
-        if (current && current.username === user.username) {
+        if (current?.username === user.username) {
           this.authService.updateStoredUser({ role: role as 'ADMIN' | 'NAS_USER' | 'BASIC_USER' });
         }
       },
@@ -661,7 +661,7 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
 
   loadChatGroups(): void {
     this.http.get<AdminChatGroup[]>(`${this.BASE}/api/admin/chat/groups`).subscribe({
-      next: data => this.chatGroups = data.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      next: data => this.chatGroups = [...data].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       error: () => this.chatMsg = '❌ ' + this.translate.instant('ADMIN.CHAT_ERROR_LOAD')
     });
   }

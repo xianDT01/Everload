@@ -378,7 +378,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     const value = textarea.value;
     const cursor = textarea.selectionStart ?? value.length;
     const textBeforeCursor = value.slice(0, cursor);
-    const match = textBeforeCursor.match(/@(\w*)$/);
+    const match = /@(\w*)$/.exec(textBeforeCursor);
 
     if (match) {
       this.mentionStartIndex = cursor - match[0].length;
@@ -683,7 +683,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     // if the user left or were deleted. Let's just fetch groups manually and verify.
     this.chatService.getGroups().subscribe({
       next: (groups) => {
-        if (!groups.find(g => g.id === this.selectedGroup?.id)) {
+        if (!groups.some(g => g.id === this.selectedGroup?.id)) {
            this.selectedGroup = null;
            this.messages = [];
            this.sidebarVisible = true;
@@ -744,7 +744,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   }
 
   get displayMessages(): ChatMessageDto[] {
-    return this.searchResults !== null ? this.searchResults : this.messages;
+    return this.searchResults ?? this.messages;
   }
 
   // ── Copy message ───────────────────────────────────────────────────────────
