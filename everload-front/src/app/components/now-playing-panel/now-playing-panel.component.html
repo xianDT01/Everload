@@ -4,67 +4,67 @@
   <div class="np-desktop-backdrop" (click)="onDesktopBackdropClick(); closeCtxMenu()">
     <div class="np-desktop-wallpaper" [ngClass]="desktopWallpaperClass" [ngStyle]="desktopWallpaperStyle" (mousedown)="beginDesktopSelection($event)" (click)="onDesktopWallpaperClick($event)" (contextmenu)="openCtxMenu($event)">
       <div class="np-desktop-icons" [style.--xp-icon-scale]="desktopSettings.iconScale" [style.--xp-label-size]="desktopSettings.labelSize + 'px'" (mousedown)="beginDesktopIconPointer($event)" (click)="$event.stopPropagation()">
-        <button class="np-desktop-icon" data-icon="explorer" [ngStyle]="desktopIconStyle('explorer')" [class.selected]="isDesktopIconSelected('explorer')" (click)="runDesktopIcon('explorer', $event)">
+        <button class="np-desktop-icon" data-icon="explorer" [ngStyle]="desktopIconStyle('explorer')" [class.selected]="isDesktopIconSelected('explorer')" (click)="clickDesktopIcon('explorer', $event)" (dblclick)="runDesktopIcon('explorer', $event)" (contextmenu)="openIconMenu('explorer', $event)">
           <span class="np-desktop-icon-glyph folder"></span>
           <span>NAS Explorer</span>
         </button>
-        <button class="np-desktop-icon" data-icon="music" [ngStyle]="desktopIconStyle('music')" [class.selected]="isDesktopIconSelected('music')" (click)="runDesktopIcon('music', $event)">
+        <button class="np-desktop-icon" data-icon="music" [ngStyle]="desktopIconStyle('music')" [class.selected]="isDesktopIconSelected('music')" (click)="clickDesktopIcon('music', $event)" (dblclick)="runDesktopIcon('music', $event)" (contextmenu)="openIconMenu('music', $event)">
           <span class="np-desktop-icon-glyph music"></span>
           <span>{{ 'WINDOWS.MY_MUSIC' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="manager" *ngIf="canManageNas" [ngStyle]="desktopIconStyle('manager')" [class.selected]="isDesktopIconSelected('manager')" (click)="runDesktopIcon('manager', $event)">
+        <button class="np-desktop-icon" data-icon="manager" *ngIf="canManageNas" [ngStyle]="desktopIconStyle('manager')" [class.selected]="isDesktopIconSelected('manager')" (click)="clickDesktopIcon('manager', $event)" (dblclick)="runDesktopIcon('manager', $event)" (contextmenu)="openIconMenu('manager', $event)">
           <span class="np-desktop-icon-glyph manager"></span>
           <span>{{ 'WINDOWS.MANAGER_TITLE' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="player" [ngStyle]="desktopIconStyle('player')" [class.selected]="isDesktopIconSelected('player')" (click)="runDesktopIcon('player', $event)">
+        <button class="np-desktop-icon" data-icon="player" [ngStyle]="desktopIconStyle('player')" [class.selected]="isDesktopIconSelected('player')" (click)="clickDesktopIcon('player', $event)" (dblclick)="runDesktopIcon('player', $event)" (contextmenu)="openIconMenu('player', $event)">
           <span class="np-desktop-icon-glyph player"></span>
           <span>{{ 'WINDOWS.MEDIA_PLAYER' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="calculator" [ngStyle]="desktopIconStyle('calculator')" [class.selected]="isDesktopIconSelected('calculator')" (click)="runDesktopIcon('calculator', $event)">
+        <button class="np-desktop-icon" data-icon="calculator" [ngStyle]="desktopIconStyle('calculator')" [class.selected]="isDesktopIconSelected('calculator')" (click)="clickDesktopIcon('calculator', $event)" (dblclick)="runDesktopIcon('calculator', $event)" (contextmenu)="openIconMenu('calculator', $event)">
           <span class="np-desktop-icon-glyph calculator"></span>
           <span>{{ 'WINDOWS.CALCULATOR' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="notepad" [ngStyle]="desktopIconStyle('notepad')" [class.selected]="isDesktopIconSelected('notepad')" (click)="runDesktopIcon('notepad', $event)">
+        <button class="np-desktop-icon" data-icon="notepad" [ngStyle]="desktopIconStyle('notepad')" [class.selected]="isDesktopIconSelected('notepad')" (click)="clickDesktopIcon('notepad', $event)" (dblclick)="runDesktopIcon('notepad', $event)" (contextmenu)="openIconMenu('notepad', $event)">
           <span class="np-desktop-icon-glyph notepad"></span>
           <span>{{ 'WINDOWS.NOTEPAD' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="equalizer" [ngStyle]="desktopIconStyle('equalizer')" [class.selected]="isDesktopIconSelected('equalizer')" (click)="runDesktopIcon('equalizer', $event)">
+        <button class="np-desktop-icon" data-icon="equalizer" [ngStyle]="desktopIconStyle('equalizer')" [class.selected]="isDesktopIconSelected('equalizer')" (click)="clickDesktopIcon('equalizer', $event)" (dblclick)="runDesktopIcon('equalizer', $event)" (contextmenu)="openIconMenu('equalizer', $event)">
           <span class="np-desktop-icon-glyph equalizer"></span>
           <span>{{ 'WINDOWS.EQUALIZER' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="snake" [ngStyle]="desktopIconStyle('snake')" [class.selected]="isDesktopIconSelected('snake')" (click)="runDesktopIcon('snake', $event)">
+        <button class="np-desktop-icon" data-icon="snake" [ngStyle]="desktopIconStyle('snake')" [class.selected]="isDesktopIconSelected('snake')" (click)="clickDesktopIcon('snake', $event)" (dblclick)="runDesktopIcon('snake', $event)" (contextmenu)="openIconMenu('snake', $event)">
           <span class="np-desktop-icon-glyph snake"></span>
           <span>Snake</span>
         </button>
-        <button class="np-desktop-icon" data-icon="xp" [ngStyle]="desktopIconStyle('xp')" [class.selected]="isDesktopIconSelected('xp')" (click)="runDesktopIcon('xp', $event)">
+        <button class="np-desktop-icon" data-icon="xp" [ngStyle]="desktopIconStyle('xp')" [class.selected]="isDesktopIconSelected('xp')" (click)="clickDesktopIcon('xp', $event)" (dblclick)="runDesktopIcon('xp', $event)" (contextmenu)="openIconMenu('xp', $event)">
           <span class="np-desktop-icon-glyph xp"></span>
           <span>{{ 'WINDOWS.MY_COMPUTER' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="messenger" [ngStyle]="desktopIconStyle('messenger')" [class.selected]="isDesktopIconSelected('messenger')" (click)="runDesktopIcon('messenger', $event)">
+        <button class="np-desktop-icon" data-icon="messenger" [ngStyle]="desktopIconStyle('messenger')" [class.selected]="isDesktopIconSelected('messenger')" (click)="clickDesktopIcon('messenger', $event)" (dblclick)="runDesktopIcon('messenger', $event)" (contextmenu)="openIconMenu('messenger', $event)">
           <span class="np-desktop-icon-glyph messenger"></span>
           <span>Messenger</span>
         </button>
-        <button class="np-desktop-icon" data-icon="youtube" [ngStyle]="desktopIconStyle('youtube')" [class.selected]="isDesktopIconSelected('youtube')" (click)="runDesktopIcon('youtube', $event)">
+        <button class="np-desktop-icon" data-icon="youtube" [ngStyle]="desktopIconStyle('youtube')" [class.selected]="isDesktopIconSelected('youtube')" (click)="clickDesktopIcon('youtube', $event)" (dblclick)="runDesktopIcon('youtube', $event)" (contextmenu)="openIconMenu('youtube', $event)">
           <span class="np-desktop-icon-glyph youtube"></span>
           <span>YouTube XP</span>
         </button>
-        <button class="np-desktop-icon" data-icon="browser" [ngStyle]="desktopIconStyle('browser')" [class.selected]="isDesktopIconSelected('browser')" (click)="runDesktopIcon('browser', $event)">
+        <button class="np-desktop-icon" data-icon="browser" [ngStyle]="desktopIconStyle('browser')" [class.selected]="isDesktopIconSelected('browser')" (click)="clickDesktopIcon('browser', $event)" (dblclick)="runDesktopIcon('browser', $event)" (contextmenu)="openIconMenu('browser', $event)">
           <span class="np-desktop-icon-glyph browser"></span>
           <span>{{ 'WINDOWS.BROWSER' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="minesweeper" [ngStyle]="desktopIconStyle('minesweeper')" [class.selected]="isDesktopIconSelected('minesweeper')" (click)="runDesktopIcon('minesweeper', $event)">
+        <button class="np-desktop-icon" data-icon="minesweeper" [ngStyle]="desktopIconStyle('minesweeper')" [class.selected]="isDesktopIconSelected('minesweeper')" (click)="clickDesktopIcon('minesweeper', $event)" (dblclick)="runDesktopIcon('minesweeper', $event)" (contextmenu)="openIconMenu('minesweeper', $event)">
           <span class="np-desktop-icon-glyph minesweeper"></span>
           <span>{{ 'WINDOWS.MINESWEEPER' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="wallpaper" [ngStyle]="desktopIconStyle('wallpaper')" [class.selected]="isDesktopIconSelected('wallpaper')" (click)="runDesktopIcon('wallpaper', $event)">
+        <button class="np-desktop-icon" data-icon="wallpaper" [ngStyle]="desktopIconStyle('wallpaper')" [class.selected]="isDesktopIconSelected('wallpaper')" (click)="clickDesktopIcon('wallpaper', $event)" (dblclick)="runDesktopIcon('wallpaper', $event)" (contextmenu)="openIconMenu('wallpaper', $event)">
           <span class="np-desktop-icon-glyph wallpaper"></span>
           <span>{{ 'WINDOWS.WALLPAPER_SHORT' | translate }}</span>
         </button>
-        <button class="np-desktop-icon" data-icon="paint" [ngStyle]="desktopIconStyle('paint')" [class.selected]="isDesktopIconSelected('paint')" (click)="runDesktopIcon('paint', $event)"><span class="np-desktop-icon-glyph paint"></span><span>Paint</span></button>
-        <button class="np-desktop-icon" data-icon="recycle" [ngStyle]="desktopIconStyle('recycle')" [class.selected]="isDesktopIconSelected('recycle')" (click)="runDesktopIcon('recycle', $event)"><span class="np-desktop-icon-glyph recycle" [class.full]="recycleCount > 0"></span><span>{{ 'WINDOWS.BIN' | translate }}</span></button>
-        <button class="np-desktop-icon" data-icon="rooms" [ngStyle]="desktopIconStyle('rooms')" [class.selected]="isDesktopIconSelected('rooms')" (click)="runDesktopIcon('rooms', $event)"><span class="np-desktop-icon-glyph rooms"></span><span>{{ 'ROOMS.TITLE' | translate }}</span></button>
-        <button class="np-desktop-icon" data-icon="bpm" [ngStyle]="desktopIconStyle('bpm')" [class.selected]="isDesktopIconSelected('bpm')" (click)="runDesktopIcon('bpm', $event)"><span class="np-desktop-icon-glyph bpm"></span><span>BPM Studio</span></button>
-        <button class="np-desktop-icon" data-icon="settings" [ngStyle]="desktopIconStyle('settings')" [class.selected]="isDesktopIconSelected('settings')" (click)="runDesktopIcon('settings', $event)"><mat-icon class="np-desktop-icon-glyph">settings</mat-icon><span>{{ 'XP_SETTINGS.TITLE' | translate }}</span></button>
+        <button class="np-desktop-icon" data-icon="paint" [ngStyle]="desktopIconStyle('paint')" [class.selected]="isDesktopIconSelected('paint')" (click)="clickDesktopIcon('paint', $event)" (dblclick)="runDesktopIcon('paint', $event)" (contextmenu)="openIconMenu('paint', $event)"><span class="np-desktop-icon-glyph paint"></span><span>Paint</span></button>
+        <button class="np-desktop-icon" data-icon="recycle" [ngStyle]="desktopIconStyle('recycle')" [class.selected]="isDesktopIconSelected('recycle')" (click)="clickDesktopIcon('recycle', $event)" (dblclick)="runDesktopIcon('recycle', $event)" (contextmenu)="openIconMenu('recycle', $event)"><span class="np-desktop-icon-glyph recycle" [class.full]="recycleCount > 0"></span><span>{{ 'WINDOWS.BIN' | translate }}</span></button>
+        <button class="np-desktop-icon" data-icon="rooms" [ngStyle]="desktopIconStyle('rooms')" [class.selected]="isDesktopIconSelected('rooms')" (click)="clickDesktopIcon('rooms', $event)" (dblclick)="runDesktopIcon('rooms', $event)" (contextmenu)="openIconMenu('rooms', $event)"><span class="np-desktop-icon-glyph rooms"></span><span>{{ 'ROOMS.TITLE' | translate }}</span></button>
+        <button class="np-desktop-icon" data-icon="bpm" [ngStyle]="desktopIconStyle('bpm')" [class.selected]="isDesktopIconSelected('bpm')" (click)="clickDesktopIcon('bpm', $event)" (dblclick)="runDesktopIcon('bpm', $event)" (contextmenu)="openIconMenu('bpm', $event)"><span class="np-desktop-icon-glyph bpm"></span><span>BPM Studio</span></button>
+        <button class="np-desktop-icon" data-icon="settings" [ngStyle]="desktopIconStyle('settings')" [class.selected]="isDesktopIconSelected('settings')" (click)="clickDesktopIcon('settings', $event)" (dblclick)="runDesktopIcon('settings', $event)" (contextmenu)="openIconMenu('settings', $event)"><mat-icon class="np-desktop-icon-glyph">settings</mat-icon><span>{{ 'XP_SETTINGS.TITLE' | translate }}</span></button>
       </div>
       <div class="np-desktop-selection" *ngIf="desktopSelection" [ngStyle]="desktopSelectionStyle()"></div>
     </div>
@@ -98,7 +98,7 @@
           <span class="np-start-item-icon manager"></span>
           <div><strong>{{ 'WINDOWS.MANAGER_TITLE' | translate }}</strong><small>{{ 'WINDOWS.MANAGER_DESC' | translate }}</small></div>
         </button>
-        <button class="np-xp-item bold" (click)="desktopStartOpen = false">
+        <button class="np-xp-item bold" (click)="showPlayer()">
           <span class="np-start-item-icon player"></span>
           <div><strong>{{ 'WINDOWS.MEDIA_PLAYER' | translate }}</strong><small>{{ currentSkinName }}</small></div>
         </button>
@@ -170,6 +170,10 @@
         <button class="np-xp-place" (click)="openCurrentTrackFolder()">
           <span class="np-start-item-icon music"></span>
           <span>{{ 'WINDOWS.MY_MUSIC' | translate }}</span>
+        </button>
+        <button class="np-xp-place" (click)="openMyComputer()">
+          <span class="np-start-item-icon xp"></span>
+          <span>{{ 'WINDOWS.MY_COMPUTER' | translate }}</span>
         </button>
         <button class="np-xp-place" (click)="openExplorerWindow()">
           <span class="np-start-item-icon folder"></span>
@@ -262,7 +266,7 @@
   </div>
 
   <div class="np-music-manager-window"
-       data-desktop-window="manager"
+       data-desktop-window="manager" [class.np-win-idle]="activeDesktopWindow !== 'manager'"
        *ngIf="musicManagerOpen && canManageNas && !isFullscreen && !musicManagerMinimized"
        (click)="$event.stopPropagation()"
        [class.np-win-focused]="activeDesktopWindow === 'manager'"
@@ -640,11 +644,11 @@
     <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, 'manager', 'right', 'bottom')"></span>
   </div>
 
-  <div class="np-explorer-window" data-desktop-window="explorer" *ngIf="desktopExplorerOpen && !isFullscreen && !explorerMinimized" (click)="closeExplorerCtxMenu(); $event.stopPropagation()" [ngStyle]="explorerWindowStyle">
+  <div class="np-explorer-window" data-desktop-window="explorer" [class.np-win-idle]="activeDesktopWindow !== 'explorer'" *ngIf="desktopExplorerOpen && !isFullscreen" [hidden]="explorerMinimized" (click)="$event.stopPropagation()" [ngStyle]="explorerWindowStyle">
     <div class="np-explorer-titlebar" (mousedown)="beginWindowDrag($event, 'explorer')" (dblclick)="toggleExplorerMaximize()">
       <div class="np-explorer-titlecopy">
         <span class="np-start-item-icon folder np-explorer-title-icon" aria-hidden="true"></span>
-        <strong>NAS Explorer</strong>
+        <strong>{{ explorerTitle }}</strong>
       </div>
       <div class="np-window-titleactions" (mousedown)="$event.stopPropagation()">
         <button class="np-window-min-btn" (click)="minimizeWindow('explorer')" [title]="'PLAYER.MINIMIZE' | translate">_</button>
@@ -655,184 +659,7 @@
         <button class="np-explorer-close" (click)="closeExplorerWindow()">×</button>
       </div>
     </div>
-    <div class="np-explorer-menubar">
-      <span>{{ 'WINDOWS.MENU_FILE' | translate }}</span>
-      <span>{{ 'WINDOWS.MENU_EDIT' | translate }}</span>
-      <span>{{ 'WINDOWS.MENU_VIEW' | translate }}</span>
-      <span>{{ 'WINDOWS.MENU_FAVORITES' | translate }}</span>
-      <span>{{ 'WINDOWS.MENU_TOOLS' | translate }}</span>
-      <span>{{ 'WINDOWS.MENU_HELP' | translate }}</span>
-    </div>
-    <div class="np-explorer-toolbar">
-      <button class="np-explorer-nav" (click)="goExplorerUp()" [disabled]="!explorerSubPath">{{ 'WINDOWS.NAV_BACK' | translate }}</button>
-      <ng-container *ngIf="canManageNas">
-        <button class="np-explorer-nav" (click)="createExplorerFolder()">{{ 'WINDOWS.NAV_NEW_FOLDER' | translate }}</button>
-        <button class="np-explorer-nav" (click)="renameExplorerItem()" [disabled]="!explorerCanRename">{{ 'WINDOWS.NAV_RENAME' | translate }}</button>
-        <button class="np-explorer-nav" (click)="moveExplorerItem()" [disabled]="!explorerCanBulkOperate">{{ 'WINDOWS.NAV_MOVE' | translate }}</button>
-        <button class="np-explorer-nav" (click)="openExplorerMetadataEditor()" [disabled]="!explorerCanEditMetadata" [title]="explorerSelectionCount > 100 ? ('WINDOWS.METADATA_LIMIT' | translate) : ''">{{ 'COMMON.EDIT_METADATA' | translate }} <span *ngIf="explorerSelectionCount">({{ explorerSelectionCount }})</span></button>
-        <button class="np-explorer-nav danger" (click)="deleteExplorerItem()" [disabled]="!explorerCanBulkOperate">{{ 'WINDOWS.NAV_DELETE' | translate }}</button>
-        <button class="np-explorer-nav" (click)="uploadFilesInput.click()">{{ 'WINDOWS.NAV_UPLOAD_FILES' | translate }}</button>
-        <button class="np-explorer-nav" (click)="uploadFolderInput.click()">{{ 'WINDOWS.NAV_UPLOAD_FOLDER' | translate }}</button>
-      </ng-container>
-    </div>
-    <div class="np-explorer-location" [title]="explorerPathName + '/' + explorerSubPath">{{ explorerPathName }}<span *ngIf="explorerSubPath"> / {{ explorerSubPath }}</span></div>
-    <div class="np-explorer-body">
-      <aside class="np-explorer-sidebar xp">
-        <div class="np-explorer-sidegroup" *ngIf="canManageNas">
-          <h4>{{ 'WINDOWS.SIDE_SYSTEM_TASKS' | translate }}</h4>
-          <button class="np-explorer-sideaction" (click)="createExplorerFolder()">{{ 'WINDOWS.SIDE_CREATE_FOLDER' | translate }}</button>
-          <button class="np-explorer-sideaction" (click)="uploadFilesInput.click()">{{ 'WINDOWS.NAV_UPLOAD_FILES' | translate }}</button>
-          <button class="np-explorer-sideaction" (click)="uploadFolderInput.click()">{{ 'WINDOWS.NAV_UPLOAD_FOLDER' | translate }}</button>
-        </div>
-        <div class="np-explorer-sidegroup" *ngIf="canManageNas">
-          <h4>{{ 'WINDOWS.SIDE_FILE_TASKS' | translate }}</h4>
-          <button class="np-explorer-sideaction" (click)="renameExplorerItem()" [disabled]="!explorerCanRename">{{ 'WINDOWS.SIDE_RENAME_ITEM' | translate }}</button>
-          <button class="np-explorer-sideaction" (click)="moveExplorerItem()" [disabled]="!explorerCanBulkOperate">{{ 'WINDOWS.SIDE_MOVE_ITEM' | translate }}</button>
-          <button class="np-explorer-sideaction danger" (click)="deleteExplorerItem()" [disabled]="!explorerCanBulkOperate">{{ 'WINDOWS.SIDE_DELETE_ITEM' | translate }}</button>
-        </div>
-        <div class="np-explorer-sidegroup">
-          <h4>{{ 'WINDOWS.SIDE_OTHER_PLACES' | translate }}</h4>
-          <button
-            class="np-explorer-path"
-            *ngFor="let path of explorerPaths"
-            [class.active]="explorerPathId === path.id"
-            (click)="selectExplorerPath(path.id)">
-            {{ path.name }}
-          </button>
-        </div>
-        <div class="np-explorer-sidegroup details" *ngIf="explorerSelectionCount > 1">
-          <h4>{{ 'WINDOWS.SIDE_DETAILS' | translate }}</h4>
-          <div class="np-explorer-sidecopy">
-            <strong>{{ 'WINDOWS.SIDE_SELECTED_COUNT' | translate:{ count: explorerSelectionCount } }}</strong>
-            <span>{{ 'WINDOWS.SIDE_SELECTED_READY' | translate }}</span>
-          </div>
-        </div>
-        <div class="np-explorer-sidegroup details" *ngIf="explorerSelectedItem as selected">
-          <h4>{{ 'WINDOWS.SIDE_DETAILS' | translate }}</h4>
-          <div class="np-explorer-sidecopy">
-            <strong>{{ selected.title || selected.name }}</strong>
-            <span>{{ selected.directory ? ('WINDOWS.TYPE_FOLDER' | translate) : (selected.artist || ('WINDOWS.TYPE_AUDIO' | translate)) }}</span>
-            <span *ngIf="!selected.directory">{{ fmt(selected.duration) }}</span>
-          </div>
-        </div>
-      </aside>
-      <section class="np-explorer-content">
-        <div class="np-explorer-breadcrumbs">
-          <button class="crumb home" (click)="explorerPathId && selectExplorerPath(explorerPathId)">{{ explorerPathName }}</button>
-          <ng-container *ngFor="let crumb of explorerCrumbs; let i = index">
-            <span>/</span>
-            <span class="crumb">{{ crumb }}</span>
-          </ng-container>
-        </div>
-
-        <div class="np-explorer-state" *ngIf="explorerLoading">{{ 'WINDOWS.STATE_LOADING' | translate }}</div>
-        <div class="np-explorer-state error" *ngIf="!explorerLoading && explorerError">{{ explorerError }}</div>
-
-        <div class="np-explorer-list" *ngIf="!explorerLoading && !explorerError"
-             (contextmenu)="openExplorerCtxMenu($event, null)">
-          <button
-            class="np-explorer-item folder"
-            *ngFor="let folder of explorerFolders"
-            (click)="selectExplorerItem(folder, $event)"
-            (dblclick)="openExplorerFolder(folder)"
-            (contextmenu)="openExplorerCtxMenu($event, folder)"
-            [class.selected]="isExplorerItemSelected(folder)">
-            <span class="icon folder"></span>
-            <div class="copy">
-              <strong>{{ folder.name }}</strong>
-              <span>{{ 'WINDOWS.NAS_FOLDER' | translate }}</span>
-            </div>
-            <span class="meta">{{ 'WINDOWS.TYPE_FOLDER' | translate }}</span>
-          </button>
-
-          <button
-            class="np-explorer-item track"
-            *ngFor="let track of explorerTracks"
-            (click)="selectExplorerItem(track, $event)"
-            (dblclick)="playExplorerTrack(track)"
-            (contextmenu)="openExplorerCtxMenu($event, track)"
-            [class.active]="state?.currentTrack?.path === track.path"
-            [class.selected]="isExplorerItemSelected(track)">
-            <span class="icon track"></span>
-            <div class="copy">
-              <strong>{{ track.title || track.name }}</strong>
-              <span>{{ track.artist || ('MUSIC.UNKNOWN_ARTIST' | translate) }}</span>
-            </div>
-            <span class="meta">{{ fmt(track.duration) }}</span>
-          </button>
-
-          <div class="np-explorer-state" *ngIf="!explorerFolders.length && !explorerTracks.length">{{ 'WINDOWS.STATE_EMPTY' | translate }}</div>
-        </div>
-      </section>
-    </div>
-    <!-- Explorer right-click context menu -->
-    <div class="np-exp-ctx-backdrop" *ngIf="explorerCtxOpen" (click)="closeExplorerCtxMenu()" (contextmenu)="closeExplorerCtxMenu(); $event.preventDefault()"></div>
-    <div class="np-exp-ctx-menu" *ngIf="explorerCtxOpen" [style.left.px]="explorerCtxX" [style.top.px]="explorerCtxY" (click)="$event.stopPropagation()">
-      <ng-container *ngIf="explorerCtxTarget && !explorerCtxTarget.directory && explorerSelectionCount <= 1">
-        <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxPlay()">
-          <span class="np-exp-ctx-icon play"></span> {{ 'COMMON.PLAY' | translate }}
-        </div>
-        <div class="np-exp-ctx-separator"></div>
-      </ng-container>
-      <ng-container *ngIf="explorerCtxTarget && canManageNas">
-        <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxCopy()">
-          <span class="np-exp-ctx-icon copy"></span> {{ 'COMMON.COPY' | translate }}<span class="np-exp-ctx-hint" *ngIf="explorerSelectionCount > 1"> ({{ explorerSelectionCount }})</span>
-        </div>
-        <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxCut()">
-          <span class="np-exp-ctx-icon cut"></span> {{ 'PLAYER.CUT' | translate }}<span class="np-exp-ctx-hint" *ngIf="explorerSelectionCount > 1"> ({{ explorerSelectionCount }})</span>
-        </div>
-      </ng-container>
-      <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="explorerClipboard && canManageNas" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxPaste()">
-        <span class="np-exp-ctx-icon paste"></span>
-        {{ 'PLAYER.PASTE' | translate }} <span class="np-exp-ctx-hint">({{ explorerClipboardLabel }})</span>
-      </div>
-      <ng-container *ngIf="explorerCtxTarget && canManageNas">
-        <div class="np-exp-ctx-separator"></div>
-        <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="explorerCanRename" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxRename()">
-          <span class="np-exp-ctx-icon rename"></span> {{ 'COMMON.RENAME' | translate }}
-        </div>
-        <div role="button" tabindex="0" class="np-exp-ctx-item danger" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxDelete()">
-          <span class="np-exp-ctx-icon delete"></span> {{ 'COMMON.DELETE' | translate }}<span class="np-exp-ctx-hint" *ngIf="explorerSelectionCount > 1"> ({{ explorerSelectionCount }})</span>
-        </div>
-      </ng-container>
-      <div class="np-exp-ctx-separator" *ngIf="explorerCtxTarget"></div>
-      <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxDownload()" *ngIf="explorerCtxTarget">
-        <span class="np-exp-ctx-icon download"></span> {{ 'DOWNLOAD' | translate }}
-      </div>
-      <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="!explorerCtxTarget && canManageNas" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxNewFolder()">
-        <span class="np-exp-ctx-icon folder"></span> {{ 'NAS.NEW_FOLDER' | translate }}
-      </div>
-      <div role="button" tabindex="0" class="np-exp-ctx-item" *ngIf="!explorerCtxTarget && explorerClipboard && canManageNas" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="explorerCtxPaste()">
-        <span class="np-exp-ctx-icon paste"></span>
-        {{ 'PLAYER.PASTE' | translate }} <span class="np-exp-ctx-hint">({{ explorerClipboardLabel }})</span>
-      </div>
-      <div role="button" tabindex="0" class="np-exp-ctx-item" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="loadExplorerItems(); closeExplorerCtxMenu()">
-        <span class="np-exp-ctx-icon refresh"></span> {{ 'ADMIN.REFRESH' | translate }}
-      </div>
-    </div>
-    <div class="np-explorer-meta-backdrop" *ngIf="explorerMetadataEditorOpen" (click)="!explorerMetadataSaving && (explorerMetadataEditorOpen = false)">
-      <section class="np-explorer-meta-dialog" role="dialog" aria-modal="true" aria-labelledby="np-explorer-meta-title" (click)="$event.stopPropagation()">
-        <h3 id="np-explorer-meta-title">{{ 'COMMON.EDIT_METADATA' | translate }}</h3>
-        <p>{{ 'WINDOWS.METADATA_SELECTED_COUNT' | translate:{ count: explorerSelectedTracks.length } }}</p>
-        <small>{{ 'WINDOWS.METADATA_BULK_HINT' | translate }}</small>
-        <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.title" />{{ 'NAS.METADATA_TITLE' | translate }}</label>
-        <input [attr.aria-label]="'NAS.METADATA_TITLE' | translate" type="text" [(ngModel)]="explorerMetadataValues.title" [disabled]="!explorerMetadataFields.title" maxlength="200" />
-        <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.artist" />{{ 'NAS.METADATA_ARTIST' | translate }}</label>
-        <input [attr.aria-label]="'NAS.METADATA_ARTIST' | translate" type="text" [(ngModel)]="explorerMetadataValues.artist" [disabled]="!explorerMetadataFields.artist" maxlength="200" />
-        <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.album" />{{ 'NAS.METADATA_ALBUM' | translate }}</label>
-        <input [attr.aria-label]="'NAS.METADATA_ALBUM' | translate" type="text" [(ngModel)]="explorerMetadataValues.album" [disabled]="!explorerMetadataFields.album" maxlength="200" />
-        <label><input type="checkbox" [(ngModel)]="explorerMetadataFields.year" />{{ 'NAS.METADATA_YEAR' | translate }}</label>
-        <input [attr.aria-label]="'NAS.METADATA_YEAR' | translate" type="text" inputmode="numeric" maxlength="4" [(ngModel)]="explorerMetadataValues.year" [disabled]="!explorerMetadataFields.year" [placeholder]="'NAS.METADATA_YEAR_PLACEHOLDER' | translate" />
-        <div class="np-explorer-meta-progress" *ngIf="explorerMetadataSaving">{{ 'WINDOWS.METADATA_PROGRESS' | translate }} {{ explorerMetadataProgress }}</div>
-        <footer>
-          <button type="button" (click)="explorerMetadataEditorOpen = false" [disabled]="explorerMetadataSaving">{{ 'COMMON.CANCEL' | translate }}</button>
-          <button type="button" class="primary" (click)="saveExplorerMetadata()" [disabled]="explorerMetadataSaving || (!explorerMetadataFields.title && !explorerMetadataFields.artist && !explorerMetadataFields.album && !explorerMetadataFields.year) || (explorerMetadataFields.title && !explorerMetadataValues.title.trim()) || (explorerMetadataFields.artist && !explorerMetadataValues.artist.trim()) || (explorerMetadataFields.album && !explorerMetadataValues.album.trim()) || (explorerMetadataFields.year && !explorerMetadataValues.year.trim())">{{ 'WINDOWS.METADATA_APPLY' | translate }}</button>
-        </footer>
-      </section>
-    </div>
-    <div class="np-explorer-meta-result" *ngIf="explorerMetadataResult" role="status">{{ explorerMetadataResult }}</div>
-    <input #uploadFilesInput type="file" multiple hidden (change)="onExplorerFilesSelected($event)" />
-    <input #uploadFolderInput type="file" multiple webkitdirectory hidden (change)="onExplorerFolderSelected($event)" />
+    <app-lazy-mount [load]="loadExplorer" [inputs]="{user: settingsUser, manage: canManageNas, start: explorerStart, revision: explorerRevision, playing: explorerPlaying}" [outputs]="explorerOutputs"></app-lazy-mount>
     <ng-container *ngIf="!explorerMaximized">
       <span class="np-resize-handle top-left" (mousedown)="beginWindowResize($event, 'explorer', 'left', 'top')"></span>
       <span class="np-resize-handle top-right" (mousedown)="beginWindowResize($event, 'explorer', 'right', 'top')"></span>
@@ -841,7 +668,7 @@
     </ng-container>
   </div>
 
-  <div class="np-messenger-window np-msn-directory" data-desktop-window="messenger" *ngIf="messengerOpen && !isFullscreen" [hidden]="messengerMinimized" (click)="$event.stopPropagation()" [class.is-buzzing]="messengerBuzzing" [ngStyle]="messengerWindowStyle" [style.--msn-accent]="messengerAppearance.accent">
+  <div class="np-messenger-window np-msn-directory" data-desktop-window="messenger" [class.np-win-idle]="activeDesktopWindow !== 'messenger'" *ngIf="messengerOpen && !isFullscreen" [hidden]="messengerMinimized" (click)="$event.stopPropagation()" [class.is-buzzing]="messengerBuzzing" [ngStyle]="messengerWindowStyle" [style.--msn-accent]="messengerAppearance.accent">
     <div class="np-msn-titlebar" (mousedown)="beginWindowDrag($event, 'messenger')" (dblclick)="toggleMessengerMaximize()">
       <div class="np-msn-titlecopy">
         <span class="np-msn-logo"></span>
@@ -900,7 +727,7 @@
     </section>
   </ng-container>
 
-  <div class="np-youtube-window" data-desktop-window="youtube" *ngIf="youtubeDownloaderOpen && !isFullscreen && !youtubeDownloaderMinimized" (click)="$event.stopPropagation()" [ngStyle]="youtubeWindowStyle">
+  <div class="np-youtube-window" data-desktop-window="youtube" [class.np-win-idle]="activeDesktopWindow !== 'youtube'" *ngIf="youtubeDownloaderOpen && !isFullscreen && !youtubeDownloaderMinimized" (click)="$event.stopPropagation()" [ngStyle]="youtubeWindowStyle">
     <div class="np-youtube-titlebar" (mousedown)="beginWindowDrag($event, 'youtube')">
       <div class="np-youtube-titlecopy">
         <span class="np-start-item-icon youtube"></span>
@@ -977,7 +804,7 @@
     </ng-container>
   </div>
 
-  <div class="np-browser-window" data-desktop-window="browser" [class.np-win-focused]="activeDesktopWindow === 'browser'" *ngIf="browserOpen && !isFullscreen && !browserMinimized" (click)="$event.stopPropagation()" [ngStyle]="browserWindowStyle">
+  <div class="np-browser-window" data-desktop-window="browser" [class.np-win-idle]="activeDesktopWindow !== 'browser'" [class.np-win-focused]="activeDesktopWindow === 'browser'" *ngIf="browserOpen && !isFullscreen && !browserMinimized" (click)="$event.stopPropagation()" [ngStyle]="browserWindowStyle">
     <div class="np-browser-titlebar" (mousedown)="beginWindowDrag($event, 'browser')">
       <div class="np-browser-titlecopy">
         <span class="np-start-item-icon browser"></span>
@@ -1046,7 +873,7 @@
     </ng-container>
   </div>
 
-  <div class="np-mines-window" data-desktop-window="minesweeper" *ngIf="minesweeperOpen && !isFullscreen && !minesweeperMinimized" (click)="$event.stopPropagation()" [ngStyle]="minesweeperWindowStyle">
+  <div class="np-mines-window" data-desktop-window="minesweeper" [class.np-win-idle]="activeDesktopWindow !== 'minesweeper'" *ngIf="minesweeperOpen && !isFullscreen && !minesweeperMinimized" (click)="$event.stopPropagation()" [ngStyle]="minesweeperWindowStyle">
     <div class="np-mines-titlebar" (mousedown)="beginWindowDrag($event, 'minesweeper')">
       <div class="np-mines-titlecopy">
         <span class="np-start-item-icon minesweeper"></span>
@@ -1091,7 +918,7 @@
 
   <!-- ═══ CALCULATOR ═══ -->
   <div class="np-calc-window" *ngIf="calculatorOpen && !isFullscreen && !calculatorMinimized"
-       data-desktop-window="calculator" (click)="$event.stopPropagation()"
+       data-desktop-window="calculator" [class.np-win-idle]="activeDesktopWindow !== 'calculator'" (click)="$event.stopPropagation()"
        [class.np-win-focused]="activeDesktopWindow === 'calculator'"
        [class.np-win-maximized]="calculatorMaximized"
        [ngStyle]="calculatorMaximized ? {left:'0',top:'0',width:'100%',height:'100%',zIndex:getWindowZIndex('calculator')} : {left: calculatorWindowPosition.x + 'px', top: calculatorWindowPosition.y + 'px', width: calculatorWindowSize.width + 'px', height: calculatorWindowSize.height + 'px', zIndex:getWindowZIndex('calculator')}">
@@ -1144,7 +971,7 @@
 
   <!-- ═══ NOTEPAD ═══ -->
   <div class="np-notepad-window" *ngIf="notepadOpen && !isFullscreen && !notepadMinimized"
-       data-desktop-window="notepad" (click)="$event.stopPropagation()"
+       data-desktop-window="notepad" [class.np-win-idle]="activeDesktopWindow !== 'notepad'" (click)="$event.stopPropagation()"
        [class.np-win-focused]="activeDesktopWindow === 'notepad'"
        [class.np-win-maximized]="notepadMaximized"
        [ngStyle]="notepadMaximized ? {left:'0',top:'0',width:'100%',height:'100%',zIndex:getWindowZIndex('notepad')} : {left: notepadWindowPosition.x + 'px', top: notepadWindowPosition.y + 'px', width: notepadWindowSize.width + 'px', height: notepadWindowSize.height + 'px', zIndex:getWindowZIndex('notepad')}">
@@ -1206,7 +1033,7 @@
 
   <!-- ═══ EQUALIZER ═══ -->
   <div class="np-eq-window" *ngIf="equalizerOpen && !isFullscreen && !equalizerMinimized"
-       data-desktop-window="equalizer" (click)="$event.stopPropagation()"
+       data-desktop-window="equalizer" [class.np-win-idle]="activeDesktopWindow !== 'equalizer'" (click)="$event.stopPropagation()"
        [class.np-win-focused]="activeDesktopWindow === 'equalizer'"
        [class.np-win-maximized]="equalizerMaximized"
        [ngStyle]="equalizerMaximized ? {left:'0',top:'0',width:'100%',height:'100%',zIndex:getWindowZIndex('equalizer')} : {left: equalizerWindowPosition.x + 'px', top: equalizerWindowPosition.y + 'px', width: equalizerWindowSize.width + 'px', height: equalizerWindowSize.height + 'px', zIndex:getWindowZIndex('equalizer')}">
@@ -1249,7 +1076,7 @@
 
   <!-- ═══ SNAKE ═══ -->
   <div class="np-snake-window" *ngIf="snakeOpen" [hidden]="snakeMinimized || isFullscreen"
-       data-desktop-window="snake" (click)="$event.stopPropagation()"
+       data-desktop-window="snake" [class.np-win-idle]="activeDesktopWindow !== 'snake'" (click)="$event.stopPropagation()"
        [class.np-win-focused]="activeDesktopWindow === 'snake'"
        [ngStyle]="{left: snakeWindowPosition.x + 'px', top: snakeWindowPosition.y + 'px', zIndex:getWindowZIndex('snake')}">
     <div class="np-snake-titlebar" (mousedown)="beginWindowDrag($event, 'snake')">
@@ -1306,7 +1133,7 @@
   <app-lazy-mount *ngIf="waSkinsOpen" [load]="loadSkinList" [inputs]="{owner: settingsUser, current: waSkin?.name || '', files: waSkinFiles}" [outputs]="skinListOutputs"></app-lazy-mount>
 
   <!-- ═══ PAINT ═══ -->
-  <div class="np-notepad-window" *ngIf="paintOpen && !isFullscreen" [hidden]="paintMinimized" data-desktop-window="paint" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'paint'" [class.np-win-maximized]="paintMaximized"
+  <div class="np-notepad-window" *ngIf="paintOpen && !isFullscreen" [hidden]="paintMinimized" data-desktop-window="paint" [class.np-win-idle]="activeDesktopWindow !== 'paint'" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'paint'" [class.np-win-maximized]="paintMaximized"
        [ngStyle]="{left: paintWindowPosition.x + 'px', top: paintWindowPosition.y + 'px', width: paintWindowSize.width + 'px', height: paintWindowSize.height + 'px', zIndex: getWindowZIndex('paint')}">
     <div class="np-notepad-titlebar" (mousedown)="beginWindowDrag($event, 'paint')" (dblclick)="togglePaintMaximize()">
       <div class="np-notepad-title-copy"><span class="np-task-icon paint"></span><strong>Paint</strong></div>
@@ -1326,7 +1153,7 @@
   </div>
 
   <!-- ═══ ROOMS ═══ -->
-  <div class="np-notepad-window" *ngIf="roomsOpen && !isFullscreen" [hidden]="roomsMinimized" data-desktop-window="rooms" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'rooms'" [class.np-win-maximized]="roomsMaximized"
+  <div class="np-notepad-window" *ngIf="roomsOpen && !isFullscreen" [hidden]="roomsMinimized" data-desktop-window="rooms" [class.np-win-idle]="activeDesktopWindow !== 'rooms'" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'rooms'" [class.np-win-maximized]="roomsMaximized"
        [ngStyle]="{left: roomsWindowPosition.x + 'px', top: roomsWindowPosition.y + 'px', width: roomsWindowSize.width + 'px', height: roomsWindowSize.height + 'px', zIndex: getWindowZIndex('rooms')}">
     <div class="np-notepad-titlebar" (mousedown)="beginWindowDrag($event, 'rooms')" (dblclick)="toggleRoomsMaximize()">
       <div class="np-notepad-title-copy"><span class="np-task-icon rooms"></span><strong>{{ 'ROOMS.TITLE' | translate }}</strong></div>
@@ -1344,7 +1171,7 @@
       <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, 'rooms', 'right', 'bottom')"></span>
     </ng-container>
   </div>
-  <div class="np-notepad-window" *ngIf="bpmOpen" [hidden]="bpmMinimized || isFullscreen" data-desktop-window="bpm" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'bpm'" [class.np-win-maximized]="bpmMaximized"
+  <div class="np-notepad-window" *ngIf="bpmOpen" [hidden]="bpmMinimized || isFullscreen" data-desktop-window="bpm" [class.np-win-idle]="activeDesktopWindow !== 'bpm'" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'bpm'" [class.np-win-maximized]="bpmMaximized"
        [ngStyle]="{left: bpmWindowPosition.x + 'px', top: bpmWindowPosition.y + 'px', width: bpmWindowSize.width + 'px', height: bpmWindowSize.height + 'px', zIndex: getWindowZIndex('bpm')}">
     <div class="np-notepad-titlebar" (mousedown)="beginWindowDrag($event, 'bpm')" (dblclick)="toggleBpmMaximize()">
       <div class="np-notepad-title-copy"><span class="np-task-icon bpm"></span><strong>BPM Studio</strong></div>
@@ -1364,7 +1191,7 @@
   </div>
 
   <!-- ═══ RECYCLE BIN ═══ -->
-  <div class="np-notepad-window" *ngIf="recycleOpen && !isFullscreen" [hidden]="recycleMinimized" data-desktop-window="recycle" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'recycle'" [class.np-win-maximized]="recycleMaximized"
+  <div class="np-notepad-window" *ngIf="recycleOpen && !isFullscreen" [hidden]="recycleMinimized" data-desktop-window="recycle" [class.np-win-idle]="activeDesktopWindow !== 'recycle'" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'recycle'" [class.np-win-maximized]="recycleMaximized"
        [ngStyle]="{left: recycleWindowPosition.x + 'px', top: recycleWindowPosition.y + 'px', width: recycleWindowSize.width + 'px', height: recycleWindowSize.height + 'px', zIndex: getWindowZIndex('recycle')}">
     <div class="np-notepad-titlebar" (mousedown)="beginWindowDrag($event, 'recycle')" (dblclick)="toggleRecycleMaximize()">
       <div class="np-notepad-title-copy"><span class="np-task-icon recycle"></span><strong>{{ 'WINDOWS.BIN' | translate }}</strong></div>
@@ -1384,25 +1211,31 @@
   </div>
 
   <!-- ═══ CONTEXT MENU ═══ -->
-  <div class="np-ctx-menu" *ngIf="ctxMenuOpen" [style.left.px]="ctxMenuX" [style.top.px]="ctxMenuY" (click)="$event.stopPropagation()">
-    <button class="np-ctx-item" (click)="showDesktop()">{{ 'WINDOWS.SHOW_DESKTOP' | translate }}</button>
-    <button class="np-ctx-item" (click)="arrangeDesktopWindows('cascade')">{{ 'WINDOWS.CASCADE_WINDOWS' | translate }}</button>
-    <button class="np-ctx-item" (click)="arrangeDesktopWindows('tile')">{{ 'WINDOWS.TILE_WINDOWS' | translate }}</button>
-    <div class="np-ctx-sep"></div>
-    <button class="np-ctx-item" (click)="openWallpaperSettings(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_WALLPAPER' | translate }}</button>
-    <button class="np-ctx-item" (click)="openCalculator(); closeCtxMenu()">{{ 'WINDOWS.CALCULATOR' | translate }}</button>
-    <button class="np-ctx-item" (click)="openNotepad(); closeCtxMenu()">{{ 'WINDOWS.NOTEPAD' | translate }}</button>
-    <button class="np-ctx-item" (click)="openBpm(); closeCtxMenu()">BPM Studio</button>
-    <button class="np-ctx-item" (click)="openRooms(); closeCtxMenu()">{{ 'ROOMS.TITLE' | translate }}</button>
-    <button class="np-ctx-item" (click)="openPaint(); closeCtxMenu()">Paint</button>
-    <button class="np-ctx-item" (click)="openEqualizer(); closeCtxMenu()">{{ 'WINDOWS.EQUALIZER' | translate }}</button>
-    <button class="np-ctx-item" (click)="openSnake(); closeCtxMenu()">🐍 Snake</button>
-    <button class="np-ctx-item" (click)="openBrowser(); closeCtxMenu()">{{ 'WINDOWS.BROWSER' | translate }}</button>
-    <div class="np-ctx-sep"></div>
-    <button class="np-ctx-item" (click)="cycleSkin(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_PLAYER_SKIN' | translate }}</button>
-    <button class="np-ctx-item" (click)="openWinampSkins()">{{ 'WINAMP.SKINS' | translate }}</button>
-    <div class="np-ctx-sep"></div>
-    <button class="np-ctx-item" (click)="toggleFullscreen(); closeCtxMenu()">{{ 'WINDOWS.START_FULLSCREEN' | translate }}</button>
+  <div class="np-ctx-menu" *ngIf="ctxMenuOpen" role="menu" [style.left.px]="ctxMenuX" [style.top.px]="ctxMenuY" (click)="$event.stopPropagation()" (contextmenu)="$event.preventDefault(); $event.stopPropagation()">
+    <ng-container *ngIf="ctxMenuIcon as icon">
+      <button class="np-ctx-item bold" role="menuitem" (click)="closeCtxMenu(); runDesktopIcon(icon, $event)">{{ 'XPX.OPEN' | translate }}</button>
+      <div class="np-ctx-sep"></div>
+      <button class="np-ctx-item" role="menuitem" (click)="closeCtxMenu(); hideDesktopIcon(icon)">{{ 'XPX.HIDE_ICON' | translate }}</button>
+    </ng-container>
+    <ng-container *ngIf="!ctxMenuIcon">
+      <ng-container *ngIf="!ctxMenuTaskbar">
+        <button class="np-ctx-item" role="menuitem" (click)="closeCtxMenu(); arrangeDesktopIcons()">{{ 'XPX.ARRANGE_NAME' | translate }}</button>
+        <button class="np-ctx-item" role="menuitem" (click)="closeCtxMenu(); refreshDesktop()">{{ 'ADMIN.REFRESH' | translate }}</button>
+        <div class="np-ctx-sep"></div>
+      </ng-container>
+      <button class="np-ctx-item" role="menuitem" (click)="arrangeDesktopWindows('cascade')">{{ 'WINDOWS.CASCADE_WINDOWS' | translate }}</button>
+      <button class="np-ctx-item" role="menuitem" (click)="arrangeDesktopWindows('tile')">{{ 'WINDOWS.TILE_WINDOWS' | translate }}</button>
+      <button class="np-ctx-item" role="menuitem" (click)="showDesktop()">{{ 'WINDOWS.SHOW_DESKTOP' | translate }}</button>
+      <div class="np-ctx-sep"></div>
+      <ng-container *ngIf="!ctxMenuTaskbar">
+        <button class="np-ctx-item" role="menuitem" (click)="cycleSkin(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_PLAYER_SKIN' | translate }}</button>
+        <button class="np-ctx-item" role="menuitem" (click)="openWinampSkins()">{{ 'WINAMP.SKINS' | translate }}</button>
+        <button class="np-ctx-item" role="menuitem" (click)="openWallpaperSettings(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_WALLPAPER' | translate }}</button>
+        <button class="np-ctx-item" role="menuitem" (click)="toggleFullscreen(); closeCtxMenu()">{{ 'WINDOWS.START_FULLSCREEN' | translate }}</button>
+        <div class="np-ctx-sep"></div>
+      </ng-container>
+      <button class="np-ctx-item" role="menuitem" (click)="closeCtxMenu(); openControlPanel()">{{ 'XPX.PROPERTIES' | translate }}</button>
+    </ng-container>
   </div>
 
   <div *ngIf="windowMenu as menu" class="np-window-system-menu" role="menu" [attr.aria-label]="'WINDOWS.WINDOW_ACTIONS' | translate" [style.left.px]="menu.x" [style.top.px]="menu.y" (click)="$event.stopPropagation()" (contextmenu)="$event.preventDefault(); $event.stopPropagation()" (keydown)="onWindowMenuKeydown($event)">
@@ -1413,7 +1246,7 @@
     <button type="button" role="menuitem" class="close-action" (click)="runWindowMenuAction('close')"><mat-icon>close</mat-icon>{{ 'WINDOWS.START_CLOSE' | translate }}</button>
   </div>
 
-  <div class="np-desktop-taskbar" [class.hidden]="isFullscreen" [style.height.px]="desktopTaskbarHeight">
+  <div class="np-desktop-taskbar" (contextmenu)="openTaskbarMenu($event)" [class.hidden]="isFullscreen" [style.height.px]="desktopTaskbarHeight">
     <button class="np-chrome-resize taskbar-resize" aria-label="Redimensionar barra de tareas" title="Arrastrar para cambiar la altura" (mousedown)="beginChromeResize($event, 'taskbar')"></button>
     <button class="np-start-btn" (click)="toggleStartMenu()">
       <span class="np-windows-flag" aria-hidden="true">
@@ -1431,9 +1264,9 @@
               [class.active]="activeDesktopWindow === 'explorer' && !explorerMinimized"
               [class.minimized]="explorerMinimized"
               (click)="toggleTaskWindow('explorer')"
-              title="NAS Explorer">
+              [title]="explorerTitle">
         <span class="np-task-icon folder"></span>
-        <span>NAS Explorer</span>
+        <span>{{ explorerTitle }}</span>
       </button>
       <button class="np-task-chip"
               *ngIf="musicManagerOpen && canManageNas"

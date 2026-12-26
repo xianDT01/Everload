@@ -1,0 +1,186 @@
+<div class="menubar" role="menubar">
+  <button *ngFor="let item of bar" type="button" class="opens" role="menuitem" aria-haspopup="menu" [attr.aria-expanded]="menu?.id === item[0]" [class.on]="menu?.id === item[0]" (click)="toggleMenu(item[0], $event)" (mouseenter)="slideMenu(item[0], $event)">{{ item[1] | translate }}</button>
+</div>
+
+<div class="toolbar" role="toolbar">
+  <button type="button" class="nav" (click)="goBack()" [disabled]="!back.length && found === null" [title]="'WINDOWS.NAV_BACK' | translate"><i class="xpi back"></i><span>{{ 'WINDOWS.NAV_BACK' | translate }}</span></button>
+  <button type="button" class="nav" (click)="goForward()" [disabled]="!forward.length" [title]="'XPX.FORWARD' | translate" [attr.aria-label]="'XPX.FORWARD' | translate"><i class="xpi forward"></i></button>
+  <button type="button" (click)="goUp()" [disabled]="!parent" [title]="'XPX.UP' | translate" [attr.aria-label]="'XPX.UP' | translate"><i class="xpi up"></i></button>
+  <b class="split"></b>
+  <button type="button" [class.on]="searching" [attr.aria-pressed]="searching" (click)="toggleSearch()"><i class="xpi search"></i><span>{{ 'XPX.SEARCH' | translate }}</span></button>
+  <button type="button" [class.on]="settings.side === 'folders' && !searching" [attr.aria-pressed]="settings.side === 'folders' && !searching" (click)="toggleTree()"><i class="xpi tree"></i><span>{{ 'XPX.FOLDERS' | translate }}</span></button>
+  <b class="split"></b>
+  <button type="button" class="opens" aria-haspopup="menu" [class.on]="menu?.id === 'views'" (click)="toggleMenu('views', $event)" [title]="'XPX.VIEWS' | translate" [attr.aria-label]="'XPX.VIEWS' | translate"><i class="xpi views"></i><small>▾</small></button>
+</div>
+
+<form class="address" (submit)="$event.preventDefault(); travel(address)">
+  <label for="xpx-address">{{ 'XPX.ADDRESS' | translate }}</label>
+  <span class="box"><i class="xpi" [ngClass]="found !== null ? 'search' : atTop ? 'pc' : place.sub ? 'folder' : 'drive'"></i>
+    <input id="xpx-address" name="address" autocomplete="off" spellcheck="false" [(ngModel)]="address" (focus)="$any($event.target).select()" />
+    <button type="button" class="drop opens" aria-haspopup="menu" (click)="toggleMenu('places', $event)" [attr.aria-label]="'WINDOWS.SIDE_OTHER_PLACES' | translate">▾</button></span>
+  <button type="submit" class="go"><i class="xpi go"></i>{{ 'XPX.GO' | translate }}</button>
+</form>
+
+<div class="body">
+  <aside class="side" [class.plain]="searching || settings.side === 'folders'">
+    <!-- Search -->
+    <form class="find" *ngIf="searching; else panes" (submit)="$event.preventDefault(); search()">
+      <header>{{ 'XPX.SEARCH' | translate }}<button type="button" (click)="searching = false" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button></header>
+      <label>{{ 'XPX.SEARCH_WHAT' | translate }}<input type="search" name="query" maxlength="120" [(ngModel)]="query" /></label>
+      <label>{{ 'XPX.SEARCH_WHERE' | translate }}
+        <select name="where" [(ngModel)]="searchAll"><option [ngValue]="false" [disabled]="atTop">{{ atTop ? '' : nameOf(place) }}</option><option [ngValue]="true">{{ 'WINDOWS.MY_COMPUTER' | translate }}</option></select></label>
+      <button type="submit" class="push" [disabled]="!query.trim()">{{ 'XPX.SEARCH' | translate }}</button>
+      <p *ngIf="found !== null && !loading">{{ 'XPX.SEARCH_FOUND' | translate:{ count: shown.length } }}</p>
+    </form>
+    <ng-template #panes>
+      <!-- Folder tree -->
+      <ng-container *ngIf="settings.side === 'folders'; else tasks">
+        <header class="treehead">{{ 'XPX.FOLDERS' | translate }}<button type="button" (click)="toggleTree()" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button></header>
+        <app-xp-folder-tree [drives]="drives" [place]="place" [revision]="tree" [droppable]="manage" (picked)="go($event)" (dropped)="dropOn($event.event, $event.place)"></app-xp-folder-tree>
+      </ng-container>
+      <!-- Tasks -->
+      <ng-template #tasks>
+        <ng-container *ngTemplateOutlet="pane; context: { id: 'music', title: 'XPX.MUSIC_TASKS', body: musicPane, main: true }"></ng-container>
+        <ng-container *ngIf="canChange"><ng-container *ngTemplateOutlet="pane; context: { id: 'files', title: 'WINDOWS.SIDE_FILE_TASKS', body: filePane }"></ng-container></ng-container>
+        <ng-container *ngTemplateOutlet="pane; context: { id: 'places', title: 'WINDOWS.SIDE_OTHER_PLACES', body: placePane }"></ng-container>
+        <ng-container *ngTemplateOutlet="pane; context: { id: 'details', title: 'WINDOWS.SIDE_DETAILS', body: detailPane }"></ng-container>
+      </ng-template>
+    </ng-template>
+  </aside>
+
+  <section class="content">
+    <div class="files" #files tabindex="0" role="listbox" aria-multiselectable="true" [attr.aria-label]="nameOf(place)" [ngClass]="found !== null ? 'details' : settings.view" [class.results]="found !== null" [class.incoming]="dragging && !over"
+      (mousedown)="startBand($event)" (scroll)="scrolled()" (contextmenu)="contextMenu($event, null)" (dragover)="over = ''; dragOver($event, null)" (drop)="drop($event, null)">
+      <div class="head" *ngIf="(found !== null || settings.view === 'details') && shown.length && !(atTop && found === null)" role="presentation">
+        <button type="button" *ngFor="let column of columns" [ngClass]="'c-' + column.key" (click)="sortBy(column.key)" [attr.aria-pressed]="settings.sort === column.key">{{ column.label | translate }}<i *ngIf="settings.sort === column.key">{{ settings.down ? '▾' : '▴' }}</i></button>
+        <span class="c-place" *ngIf="found !== null">{{ 'XPX.C_PLACE' | translate }}</span>
+      </div>
+      <h4 class="group" *ngIf="atTop && found === null && shown.length">{{ 'XPX.DRIVES' | translate }}</h4>
+      <div class="item" *ngFor="let item of shown | slice:0:limit; trackBy: byKey" role="option" [attr.data-key]="key(item)" [attr.aria-selected]="selected.has(key(item))" [class.selected]="selected.has(key(item))" [class.focused]="focused === key(item)" [class.cut]="isCut(item)" [class.over]="over === key(item)" [class.sounding]="playing === key(item)"
+        [draggable]="canChange && renaming === null" [title]="settings.view === 'details' ? '' : item.name" (click)="click(item, $event)" (dblclick)="activate(item)" (contextmenu)="contextMenu($event, item)"
+        (dragstart)="startDrag($event, item)" (dragend)="endDrag()" (dragover)="dragOver($event, item)" (dragleave)="over = ''" (drop)="drop($event, item)">
+        <span class="picture"><i class="xpi" [ngClass]="icon(item)"></i><img *ngIf="settings.view === 'thumbs' && found === null && cover(item) as image" [src]="image" alt="" loading="lazy" draggable="false" (error)="$any($event.target).remove()" /></span>
+        <span class="text">
+          <input *ngIf="renaming === key(item); else label" #name [value]="item.name" maxlength="200" [attr.aria-label]="'COMMON.RENAME' | translate" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation(); finishRename(item, name.value, true)" (blur)="finishRename(item, name.value)" />
+          <ng-template #label><span class="label">{{ item.name }}</span></ng-template>
+          <ng-container *ngIf="settings.view === 'tiles' && found === null"><small>{{ item.directory ? type(item) : item.artist || type(item) }}</small><small *ngIf="!item.directory">{{ size(item.size) }}<ng-container *ngIf="item.duration"> · {{ time(item) }}</ng-container></small></ng-container>
+        </span>
+        <ng-container *ngIf="found !== null || settings.view === 'details'">
+          <span class="c-size">{{ item.directory || !item.size ? '' : size(item.size) }}</span><span class="c-type">{{ type(item) }}</span><span class="c-artist">{{ item.artist }}</span><span class="c-length">{{ time(item) }}</span><span class="c-date">{{ item.lastModified }}</span><span class="c-place" *ngIf="found !== null">{{ folderOf(item) }}</span>
+        </ng-container>
+      </div>
+      <p class="state" *ngIf="loading && !shown.length" role="status">{{ (found !== null ? 'XPX.SEARCHING' : 'WINDOWS.STATE_LOADING') | translate }}</p>
+      <p class="state bad" *ngIf="error" role="alert">{{ error | translate }}</p>
+      <p class="state" *ngIf="!loading && !error && !shown.length">{{ (found !== null ? 'XPX.SEARCH_NONE' : 'WINDOWS.STATE_EMPTY') | translate }}</p>
+      <div class="band" *ngIf="band" [style.left.px]="band.x" [style.top.px]="band.y" [style.width.px]="band.width" [style.height.px]="band.height"></div>
+    </div>
+  </section>
+</div>
+
+<footer class="status" *ngIf="settings.status"><span role="status">{{ statusLeft }}</span><span>{{ statusSize }}</span><span><i class="xpi" [ngClass]="atTop ? 'pc' : 'drive'"></i>{{ driveName }}</span></footer>
+
+<!-- Pieces of the task pane -->
+<ng-template #pane let-id="id" let-title="title" let-body="body" let-main="main">
+  <section class="pane" [class.main]="main" [class.shut]="isClosed(id)">
+    <button type="button" class="panehead" [attr.aria-expanded]="!isClosed(id)" (click)="togglePane(id)"><span>{{ title | translate }}</span><i aria-hidden="true">{{ isClosed(id) ? '»' : '«' }}</i></button>
+    <div class="panebody" *ngIf="!isClosed(id)"><ng-container *ngTemplateOutlet="body"></ng-container></div>
+  </section>
+</ng-template>
+<ng-template #musicPane>
+  <button type="button" *ngIf="!selected.size" [disabled]="!hasSongs" (click)="play(shown)"><i class="xpi song"></i>{{ 'XPX.PLAY_ALL' | translate }}</button>
+  <button type="button" *ngIf="selected.size" (click)="playChosen()"><i class="xpi song"></i>{{ 'XPX.PLAY_CHOSEN' | translate }}</button>
+  <button type="button" [disabled]="!selected.size || atTop && found === null" (click)="download()"><i class="xpi drive"></i>{{ 'DOWNLOAD' | translate }}</button>
+  <button type="button" (click)="searching = false; toggleSearch()"><i class="xpi search"></i>{{ 'XPX.SEARCH_MUSIC' | translate }}</button>
+</ng-template>
+<ng-template #filePane>
+  <ng-container *ngIf="!selected.size">
+    <button type="button" [disabled]="!canAdd" (click)="newFolder()"><i class="xpi folder"></i>{{ 'WINDOWS.SIDE_CREATE_FOLDER' | translate }}</button>
+    <button type="button" [disabled]="!canAdd" (click)="upFiles.click()"><i class="xpi song"></i>{{ 'WINDOWS.NAV_UPLOAD_FILES' | translate }}</button>
+    <button type="button" [disabled]="!canAdd" (click)="upFolder.click()"><i class="xpi up"></i>{{ 'WINDOWS.NAV_UPLOAD_FOLDER' | translate }}</button>
+  </ng-container>
+  <ng-container *ngIf="selected.size">
+    <button type="button" *ngIf="selected.size === 1" (click)="beginRename()"><i class="xpi views"></i>{{ 'WINDOWS.SIDE_RENAME_ITEM' | translate }}</button>
+    <button type="button" (click)="pick('move')"><i class="xpi forward"></i>{{ 'WINDOWS.SIDE_MOVE_ITEM' | translate }}</button>
+    <button type="button" (click)="pick('copy')"><i class="xpi tree"></i>{{ 'XPX.SIDE_COPY' | translate }}</button>
+    <button type="button" *ngIf="canTag" (click)="editTags()"><i class="xpi song"></i>{{ 'COMMON.EDIT_METADATA' | translate }}</button>
+    <button type="button" (click)="remove()"><i class="xpi error"></i>{{ 'WINDOWS.SIDE_DELETE_ITEM' | translate }}</button>
+  </ng-container>
+</ng-template>
+<ng-template #placePane>
+  <button type="button" *ngIf="parent as above" (click)="goUp()"><i class="xpi" [ngClass]="above.pathId === null ? 'pc' : above.sub ? 'folder' : 'drive'"></i>{{ nameOf(above) }}</button>
+  <button type="button" *ngIf="!atTop && place.sub" (click)="go({ pathId: null, sub: '' })"><i class="xpi pc"></i>{{ 'WINDOWS.MY_COMPUTER' | translate }}</button>
+  <ng-container *ngFor="let drive of drives"><button type="button" *ngIf="drive.id !== place.pathId" (click)="go({ pathId: drive.id, sub: '' })"><i class="xpi drive"></i>{{ drive.name }}</button></ng-container>
+  <button type="button" (click)="bin.emit()"><i class="xpi bin"></i>{{ 'WINDOWS.BIN' | translate }}</button>
+</ng-template>
+<ng-template #detailPane>
+  <dl *ngIf="chosen as picked">
+    <ng-container *ngIf="picked.length > 1"><dt>{{ 'XPX.SELECTED' | translate:{ count: picked.length } }}</dt><dd *ngIf="statusSize">{{ 'XPX.C_SIZE' | translate }}: {{ statusSize }}</dd></ng-container>
+    <ng-container *ngIf="picked.length === 1"><dt>{{ picked[0].name }}</dt><dd>{{ type(picked[0]) }}</dd>
+      <dd *ngIf="picked[0].artist">{{ 'XPX.C_ARTIST' | translate }}: {{ picked[0].artist }}</dd><dd *ngIf="picked[0].album">{{ 'NAS.METADATA_ALBUM' | translate }}: {{ picked[0].album }}</dd>
+      <dd *ngIf="picked[0].duration">{{ 'XPX.C_LENGTH' | translate }}: {{ time(picked[0]) }}</dd><dd *ngIf="picked[0].lastModified">{{ 'XPX.C_DATE' | translate }}: {{ picked[0].lastModified }}</dd><dd *ngIf="picked[0].size">{{ 'XPX.C_SIZE' | translate }}: {{ size(picked[0].size) }}</dd></ng-container>
+    <ng-container *ngIf="!picked.length"><dt>{{ found !== null ? ('XPX.SEARCH_RESULTS' | translate) : nameOf(place) }}</dt><dd>{{ (atTop ? 'XPX.SYSTEM_FOLDER' : place.sub ? 'WINDOWS.TYPE_FOLDER' : 'XPX.DRIVE') | translate }}</dd></ng-container>
+  </dl>
+</ng-template>
+
+<!-- Menus -->
+<div class="menu" *ngIf="menu as open" tabindex="-1" [class.left]="open.left" [style.left.px]="open.x" [style.top.px]="open.y" (contextmenu)="$event.preventDefault(); $event.stopPropagation()">
+  <ng-container *ngTemplateOutlet="list; context: { $implicit: open.entries }"></ng-container>
+</div>
+<ng-template #list let-entries>
+  <ul role="menu">
+    <li *ngFor="let entry of entries" [class.line]="entry.line" [attr.role]="entry.line ? 'separator' : 'none'">
+      <button *ngIf="!entry.line" type="button" role="menuitem" [class.bold]="entry.bold" [disabled]="entry.off" [attr.aria-haspopup]="entry.sub ? 'menu' : null" (click)="choose(entry)">
+        <i>{{ entry.tick ? '✓' : entry.dot ? '●' : '' }}</i><span>{{ entry.raw ? entry.label : (entry.label | translate) }}</span><kbd *ngIf="entry.key">{{ entry.key }}</kbd><b *ngIf="entry.sub">▸</b></button>
+      <ng-container *ngIf="entry.sub"><ng-container *ngTemplateOutlet="list; context: { $implicit: entry.sub }"></ng-container></ng-container>
+    </li>
+  </ul>
+</ng-template>
+
+<!-- Dialogs -->
+<div class="veil" *ngIf="dialog as box" (mousedown)="$event.stopPropagation()" (keydown.tab)="keepInside($event)" (keydown.shift.tab)="keepInside($event)">
+  <section class="dialog" role="dialog" aria-modal="true" [class.wide]="box.kind === 'pick' || box.kind === 'tags' || box.kind === 'props'" [ngSwitch]="box.kind" *ngIf="$any(box) as box">
+    <header><strong>{{ box.kind === 'props' ? ('XPX.PROPERTIES_OF' | translate:{ name: box.item.name }) : box.kind === 'tags' ? ('COMMON.EDIT_METADATA' | translate) : box.title }}</strong><button type="button" (click)="box.kind === 'work' ? box.stop() : answer(false)" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button></header>
+    <ng-container *ngSwitchCase="'message'">
+      <div class="message"><i class="xpi" [ngClass]="box.icon"></i><p>{{ box.text }}</p></div>
+      <div class="buttons"><ng-container *ngIf="box.yes; else ok"><button type="button" data-first (click)="answer(true)">{{ 'XPX.YES' | translate }}</button><button type="button" (click)="answer(false)">{{ 'XPX.NO' | translate }}</button></ng-container></div>
+    </ng-container>
+    <ng-container *ngSwitchCase="'work'">
+      <div class="flying" aria-hidden="true"><i class="xpi folder"></i><i class="xpi song fly"></i><i class="xpi folder"></i></div>
+      <p class="name">{{ box.name }}</p>
+      <div class="progress" role="progressbar" [attr.aria-valuenow]="box.total ? 100 * box.done / box.total : null"><i [style.width.%]="box.total ? 100 * box.done / box.total : 100" [class.busy]="!box.total"></i></div>
+      <div class="buttons"><button type="button" (click)="box.stop()">{{ 'COMMON.CANCEL' | translate }}</button></div>
+    </ng-container>
+    <ng-container *ngSwitchCase="'pick'">
+      <p>{{ 'XPX.PICK_HELP' | translate }}</p>
+      <div class="picktree"><app-xp-folder-tree [drives]="drives" [place]="box.place" [revision]="tree" (picked)="box.place = $event"></app-xp-folder-tree></div>
+      <p class="name">{{ pathText(box.place) }}</p>
+      <div class="buttons"><button type="button" (click)="picked()" [disabled]="box.place.pathId === null">{{ (box.mode === 'copy' ? 'COMMON.COPY' : 'WINDOWS.NAV_MOVE') | translate }}</button><button type="button" data-first (click)="answer(false)">{{ 'COMMON.CANCEL' | translate }}</button></div>
+    </ng-container>
+    <ng-container *ngSwitchCase="'props'">
+      <div class="tabs" role="tablist"><button type="button" role="tab" [attr.aria-selected]="box.tab === 'general'" [class.on]="box.tab === 'general'" (click)="box.tab = 'general'">{{ 'XPX.GENERAL' | translate }}</button><button type="button" role="tab" *ngIf="!box.item.directory" [attr.aria-selected]="box.tab === 'summary'" [class.on]="box.tab === 'summary'" (click)="box.tab = 'summary'">{{ 'XPX.SUMMARY' | translate }}</button></div>
+      <dl class="sheet" *ngIf="box.tab === 'general'">
+        <div class="first"><i class="xpi" [ngClass]="box.item.directory ? box.id === null ? 'pc' : box.item.path ? 'folder' : 'drive' : 'song'"></i><strong>{{ box.item.name }}</strong></div>
+        <dt>{{ 'XPX.C_TYPE' | translate }}:</dt><dd>{{ box.id === null ? ('XPX.SYSTEM_FOLDER' | translate) : box.item.path ? type(box.item) : ('XPX.DRIVE' | translate) }}</dd>
+        <ng-container *ngIf="box.item.path"><dt>{{ 'XPX.LOCATION' | translate }}:</dt><dd>{{ parentText(box.id, box.item.path) }}</dd></ng-container>
+        <ng-container *ngIf="box.item.size"><dt>{{ 'XPX.C_SIZE' | translate }}:</dt><dd>{{ size(box.item.size) }}</dd></ng-container>
+        <ng-container *ngIf="box.inside"><dt>{{ 'XPX.INSIDE' | translate }}:</dt><dd>{{ box.inside }}</dd></ng-container>
+        <ng-container *ngIf="box.item.lastModified"><dt>{{ 'XPX.C_DATE' | translate }}:</dt><dd>{{ box.item.lastModified }}</dd></ng-container>
+      </dl>
+      <dl class="sheet" *ngIf="box.tab === 'summary'">
+        <dt>{{ 'NAS.METADATA_TITLE' | translate }}:</dt><dd>{{ box.item.title || '—' }}</dd><dt>{{ 'NAS.METADATA_ARTIST' | translate }}:</dt><dd>{{ box.item.artist || '—' }}</dd>
+        <dt>{{ 'NAS.METADATA_ALBUM' | translate }}:</dt><dd>{{ box.item.album || '—' }}</dd><dt>{{ 'XPX.C_LENGTH' | translate }}:</dt><dd>{{ time(box.item) || '—' }}</dd>
+      </dl>
+      <div class="buttons"><ng-container *ngTemplateOutlet="ok"></ng-container></div>
+    </ng-container>
+    <form *ngSwitchCase="'tags'" (submit)="$event.preventDefault(); saveTags()">
+      <p><strong>{{ 'WINDOWS.METADATA_SELECTED_COUNT' | translate:{ count: box.tracks.length } }}</strong></p><p>{{ 'WINDOWS.METADATA_BULK_HINT' | translate }}</p>
+      <div class="tag" *ngFor="let tag of tags"><label><input type="checkbox" [name]="'use-' + tag" [(ngModel)]="box.use[tag]" />{{ 'NAS.METADATA_' + tag.toUpperCase() | translate }}</label>
+        <input [name]="tag" [attr.aria-label]="'NAS.METADATA_' + tag.toUpperCase() | translate" autocomplete="off" [attr.maxlength]="tag === 'year' ? 4 : 200" [attr.inputmode]="tag === 'year' ? 'numeric' : null" [(ngModel)]="box.value[tag]" [disabled]="!box.use[tag]" /></div>
+      <div class="buttons"><button type="submit" [disabled]="!canSaveTags()">{{ 'XPX.OK' | translate }}</button><button type="button" data-first (click)="answer(false)">{{ 'COMMON.CANCEL' | translate }}</button></div>
+    </form>
+  </section>
+</div>
+<ng-template #ok><button type="button" data-first (click)="answer(false)">{{ 'XPX.OK' | translate }}</button></ng-template>
+
+<input #upFiles type="file" multiple hidden accept="audio/*,.mp3,.flac,.m4a,.ogg,.wav,.opus,.aac,.wma" (change)="chosenFiles($event)" />
+<input #upFolder type="file" multiple webkitdirectory hidden (change)="chosenFiles($event, true)" />

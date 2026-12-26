@@ -29,6 +29,27 @@ Se guarda en este navegador, por cuenta, en `everload.windows.session.<usuario>`
 orden, minimizadas, maximizadas y acopladas. Va aparte del almacén de la cuenta, que contiene el fondo de pantalla y
 sería costoso reescribir en cada clic. Las conversaciones vuelven cuando llega su grupo. Lo dañado se descarta.
 
+## Escritorio
+
+Un clic marca un icono y dos lo abren; `Intro` también. El botón derecho tiene un menú para el escritorio, otro para cada
+icono y otro para la barra de tareas. Pulsar en cualquier otro sitio cierra Inicio y los menús. `Esc` cierra lo que esté
+abierto, pero no apaga el escritorio: se sale con **Inicio → Apagar**. La ventana en uso es la única con el azul fuerte.
+
+## NAS Explorer
+
+`xp-explorer.component` se descarga al abrirlo y es dueño de todo lo que hay dentro de la ventana; el panel solo guarda su
+sitio, su título y la carpeta abierta, que es donde se guardan las descargas. `xp-explorer-files.ts` tiene lo que no toca la
+pantalla (orden, tamaños, preferencias) y `xp-folder-tree.component`, el árbol, que también sirve para elegir destino.
+
+- Menús, Atrás/Adelante/Arriba, dirección que se puede escribir, búsqueda, árbol de carpetas y barra de estado.
+- Vistas en miniatura, mosaicos, iconos, lista y detalles, con columnas para ordenar. Se recuerdan por usuario.
+- Teclado: `F2`, `Supr`, `F3`, `F5`, `Retroceso`, `Alt` + flechas, `Ctrl` + `A`/`C`/`X`/`V` y escribir el nombre.
+- Se arrastra a una carpeta para mover, con `Ctrl` para copiar, y desde el equipo para subir.
+- El servidor copia encima de lo que haya, así que antes se mira el destino y se pregunta. Mover nunca pisa nada.
+- Quien no puede gestionar el NAS navega, busca, reproduce y descarga; no ve nada de cambiar archivos.
+
+Los iconos están dibujados para Everload (`xp-explorer-icons.css`).
+
 ## Avisos
 
 Uno cada vez: canción nueva (con «Siguiente canción»), alguien que se conecta y mensajes. La presencia se consulta cada

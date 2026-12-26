@@ -1,6 +1,7 @@
 import { HttpEventType, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { of, Subject, throwError } from 'rxjs';
 import { clearDesktopStorage, desktopHarness, DesktopHarness, song } from './now-playing-harness.spec';
+import { readXpValue } from './xp-desktop-settings';
 
 const failure = (error?: string) => throwError(() => ({ error: { error }, message: 'red' }));
 const mouse = (values: object = {}) => ({
@@ -32,6 +33,57 @@ describe('Windows desktop', () => {
     h.desktop.runDesktopIcon('settings', mouse());
     expect(h.desktop.settingsOpen).toBeTrue();
     expect(h.desktop.wallpaperSettingsOpen).toBeFalse();
+  });
+
+  it('marks an icon with one click and opens it with two, or with Enter', () => {
+    h.desktop.clickDesktopIcon('calculator', mouse({ detail: 1 }));
+    expect([h.desktop.calculatorOpen, h.desktop.isDesktopIconSelected('calculator')]).toEqual([false, true]);
+    h.desktop.runDesktopIcon('calculator', mouse({ detail: 2 }));
+    expect(h.desktop.calculatorOpen).toBeTrue();
+    h.desktop.clickDesktopIcon('notepad', mouse({ detail: 0 }));
+    expect(h.desktop.notepadOpen).withContext('from the keyboard').toBeTrue();
+  });
+
+  it('has its own menu for icons, desktop and taskbar', () => {
+    h.desktop.openIconMenu('paint', mouse());
+    expect([h.desktop.ctxMenuOpen, h.desktop.ctxMenuIcon, h.desktop.isDesktopIconSelected('paint')]).toEqual([true, 'paint', true]);
+    h.desktop.hideDesktopIcon('paint'); h.desktop.hideDesktopIcon('paint');
+    expect(h.desktop.desktopSettings.hiddenIcons).toEqual(['paint']);
+    expect(h.desktop.desktopIconStyle('paint')['display']).toBe('none');
+    expect(JSON.parse(readXpValue('panel-test', 'everload.windows.preferences')!).hiddenIcons).toEqual(['paint']);
+    h.desktop.openTaskbarMenu(mouse({ target: document.createElement('div') }));
+    expect([h.desktop.ctxMenuTaskbar, h.desktop.ctxMenuIcon]).toEqual([true, null]);
+    h.desktop.closeCtxMenu();
+    const chip = document.createElement('button'); chip.className = 'np-task-chip';
+    h.desktop.openTaskbarMenu(mouse({ target: chip }));
+    expect(h.desktop.ctxMenuOpen).toBeFalse();
+    h.desktop.toggleStartMenu(); h.desktop.openCtxMenu(mouse());
+    expect([h.desktop.desktopStartOpen, h.desktop.ctxMenuTaskbar]).toEqual([false, false]);
+    h.desktop.desktopStartOpen = true;
+    h.desktop.onDesktopWindowActivate({ type: 'pointerdown', target: document.createElement('div') } as any);
+    expect([h.desktop.desktopStartOpen, h.desktop.ctxMenuOpen]).withContext('pressing elsewhere').toEqual([false, false]);
+  });
+
+  it('arranges the icons by name without two in the same place', () => {
+    const bin = { ...h.desktop.desktopIconPositions['recycle'] };
+    h.desktop.arrangeDesktopIcons(); h.desktop.refreshDesktop();
+    const places = Object.values(h.desktop.desktopIconPositions).map(place => place.x + ',' + place.y);
+    expect(new Set(places).size).toBe(places.length);
+    expect(h.desktop.desktopIconPositions['bpm']).toEqual({ x: 18, y: 24 });
+    expect(h.desktop.desktopIconPositions['recycle']).toEqual(bin);
+  });
+
+  it('follows the folder of the song that sounds and the title of the Explorer', () => {
+    h.player$.next({ currentTrack: song('jazz/x.mp3'), pathId: 1 });
+    h.desktop.minimizeWindow('explorer'); h.desktop.openCurrentTrackFolder();
+    expect([h.desktop.explorerStart, h.desktop.explorerMinimized, h.desktop.explorerPlaying]).toEqual([{ pathId: 1, sub: 'jazz' }, false, '1:jazz/x.mp3']);
+    h.desktop.explorerOutputs.moved({ pathId: 1, sub: 'jazz', title: 'jazz', icon: 'folder' });
+    expect([h.desktop.explorerPathId, h.desktop.explorerSubPath, h.desktop.windowFace('explorer').name]).toEqual([1, 'jazz', 'jazz']);
+    h.desktop.explorerOutputs.trashed(); h.desktop.explorerOutputs.bin(); expect(h.desktop.recycleOpen).toBeTrue();
+    h.desktop.recycleOutputs.restored(); expect(h.desktop.explorerRevision).toBe(1);
+    h.desktop.explorerOutputs.closed(); expect([h.desktop.desktopExplorerOpen, h.desktop.explorerStart]).toEqual([false, null]);
+    h.desktop.runDesktopIcon('xp', mouse()); expect([h.desktop.desktopExplorerOpen, h.desktop.explorerStart]).toEqual([true, { pathId: null, sub: '' }]);
+    h.desktop.minimizeWindow('player'); h.desktop.showPlayer(); expect(h.desktop.playerMinimized).toBeFalse();
   });
 
   const programs = ['explorer', 'manager', 'messenger', 'youtube', 'browser', 'minesweeper', 'calculator', 'notepad', 'equalizer', 'snake', 'paint', 'recycle', 'rooms', 'bpm'] as const;
@@ -79,7 +131,7 @@ describe('Windows desktop', () => {
     expect(close).not.toHaveBeenCalled();
     h.desktop.bpmOutputs.playingChange(false);
     h.desktop.onEscape();
-    expect(close).toHaveBeenCalled();
+    expect(close).withContext('Escape does not turn the desktop off').not.toHaveBeenCalled();
   });
 
   it('shows the desktop, brings the windows back and arranges them', () => {
@@ -521,10 +573,12 @@ describe('Windows desktop', () => {
     expect(desktop.settingsOpen).toBeFalse();
     desktop.onEscape();
     expect(desktop.windowMenu).toBeNull();
-    desktop.snakeOutputs.playingChange(true); desktop.onEscape();
-    expect(desktop.isOpen).toBeTrue();
-    desktop.snakeOutputs.playingChange(false); desktop.onEscape();
-    expect(desktop.isOpen).toBeFalse();
+    desktop.toggleStartMenu(); desktop.onEscape();
+    expect(desktop.desktopStartOpen).toBeFalse();
+    desktop.openCtxMenu(mouse()); desktop.onEscape();
+    expect(desktop.ctxMenuOpen).toBeFalse();
+    desktop.onEscape();
+    expect(desktop.isOpen).withContext('as in Windows, Escape never turns it off').toBeTrue();
   });
 
   it('opens the window menu from the keyboard and moves through it', () => {

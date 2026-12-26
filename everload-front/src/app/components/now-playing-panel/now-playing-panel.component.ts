@@ -2,9 +2,9 @@ import { Component, OnInit, OnDestroy, AfterViewChecked, HostListener, ViewChild
 import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EMPTY, forkJoin, Subscription, from, of, timer } from 'rxjs';
-import { catchError, concatMap, exhaustMap, finalize, tap } from 'rxjs/operators';
+import { catchError, exhaustMap } from 'rxjs/operators';
 import { ArtistProfileDto, MusicMetadataDto, MusicService, PlayerState } from '../../services/music.service';
-import { NasPath, NasService } from '../../services/nas.service';
+import { NasService } from '../../services/nas.service';
 import { ChatGroupDto, ChatMessageDto, ChatService } from '../../services/chat.service';
 import { AuthService } from '../../services/auth.service';
 import { ApiBaseService } from '../../services/api-base.service';
@@ -13,6 +13,8 @@ import { readWinampPresets, writeWinampPreset, WinampPreset } from './winamp-pre
 import { loadMessengerAppearance, MessengerAppearance, XpMessengerDirectoryComponent } from './xp-messenger-directory.component';
 import { XpBalloon, XpBalloonQueue, PresenceWatch } from './xp-balloon.component';
 import { XpWindowManager } from './xp-window-manager';
+import { parentOf, Place } from './xp-explorer-files';
+import type { ExplorerTitle } from './xp-explorer.component';
 import { DeletedNote, readDeletedNotes, writeDeletedNotes } from './xp-recycle-notes';
 import type { WinampSkin } from './winamp-skin';
 import { normalizeXpSettings, readXpValue, writeXpValues, XpDesktopSettings } from './xp-desktop-settings';
@@ -173,17 +175,20 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   applyDesktopSettings(event: {value:XpDesktopSettings;close:boolean}): void {
     this.previewDesktopSettings(event.value);
     const value = this.captureDesktopSettings();
+    this.settingsError = !this.writeDesktopSettings(value);
+    if (this.settingsError) return;
+    this.settingsValue = value;
+    this.settingsGeometry = {position:{...this.desktopPanelPosition},size:{...this.desktopPanelSize},scale:this.winampScale};
+    if (event.close) this.settingsOpen = false;
+  }
+  private writeDesktopSettings(value: XpDesktopSettings): boolean {
     const {positions,customWallpaper,...preferences} = value;
-    this.settingsError = !writeXpValues(this.settingsUser,{
+    return writeXpValues(this.settingsUser,{
       'everload.windows.preferences':JSON.stringify(preferences),
       [this.desktopSessionSoundsKey]:String(value.sessionSounds),[this.skinStorageKey]:value.skin,
       [this.wallpaperStorageKey]:value.wallpaper,[this.customWallpaperStorageKey]:value.customWallpaper,
       'everload.windows.desktopIcons':JSON.stringify(value.positions)
     });
-    if (this.settingsError) return;
-    this.settingsValue = value;
-    this.settingsGeometry = {position:{...this.desktopPanelPosition},size:{...this.desktopPanelSize},scale:this.winampScale};
-    if (event.close) this.settingsOpen = false;
   }
   cancelDesktopSettings(): void {
     if (this.settingsValue) this.previewDesktopSettings(this.settingsValue);
@@ -377,7 +382,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   readonly recycleOutputs = {
     count: (count: number) => { this.recycleCount = count; },
     note: (note: DeletedNote) => this.restoreNote(note),
-    restored: () => { if (this.desktopExplorerOpen) this.loadExplorerItems(); }
+    restored: () => { this.explorerRevision++; }
   };
 
   /** Docking, the keyboard switcher and the layout kept between visits. */
@@ -497,29 +502,29 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private windowMenuPreviousFocus: HTMLElement | null = null;
   ctxMenuX = 0;
   ctxMenuY = 0;
+  /** The icon that was pressed, when the menu belongs to one. */
+  ctxMenuIcon: DesktopIconId | null = null;
+  ctxMenuTaskbar = false;
 
-  // ── Explorer context menu & clipboard ─────────────────────────────────────
-  explorerCtxOpen = false;
-  explorerCtxX = 0;
-  explorerCtxY = 0;
-  explorerCtxTarget: MusicMetadataDto | null = null;
-  explorerClipboard: { items: MusicMetadataDto[]; pathId: number; mode: 'copy' | 'cut' } | null = null;
-
-  explorerPaths: NasPath[] = [];
+  // ── NAS Explorer ──────────────────────────────────────────────────────────
+  readonly loadExplorer = () => import('./xp-explorer.component').then(file => file.XpExplorerComponent);
+  explorerTitle = 'NAS Explorer';
+  /** The folder being shown; downloads are saved there. */
   explorerPathId: number | null = null;
   explorerSubPath = '';
-  explorerItems: MusicMetadataDto[] = [];
-  explorerSelectedPath: string | null = null;
-  explorerSelectedPaths = new Set<string>();
-  explorerMetadataEditorOpen = false;
-  explorerMetadataSaving = false;
-  explorerMetadataProgress = '';
-  explorerMetadataResult = '';
-  explorerMetadataFields = { title: false, artist: false, album: false, year: false };
-  explorerMetadataValues = { title: '', artist: '', album: '', year: '' };
-  private explorerSelectionAnchorPath: string | null = null;
-  explorerLoading = false;
-  explorerError = '';
+  /** Folder asked for from outside the window. */
+  explorerStart: Place | null = null;
+  explorerRevision = 0;
+  readonly explorerOutputs = {
+    moved: (place: ExplorerTitle) => { this.explorerPathId = place.pathId; this.explorerSubPath = place.sub; this.explorerTitle = place.title;},
+    trashed: () => this.refreshRecycleCount(),
+    bin: () => this.openRecycle(),
+    closed: () => this.closeExplorerWindow()
+  };
+  get explorerPlaying(): string {
+    const track = this.state?.currentTrack;
+    return track ? `${track.nasPathId ?? this.state?.pathId}:${track.path}` : '';
+  }
   wallpaperUploadError = '';
   youtubeUrl = '';
   youtubeResolution = '720';
@@ -625,7 +630,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.subs.push(this.musicService.repeat$.subscribe(v => { this.repeat = v; }));
     this.subs.push(this.musicService.queue$.subscribe(q => { this.winampQueue = q; this.waQueueSelection.clear(); }));
     this.musicService.getFavorites().subscribe({ next: favs => { this.likedItems = favs; } });
-    this.loadExplorerPaths();
     this.loadWallpaperPreference();
     this.loadDesktopSizing();
     this.loadDesktopSoundPreference();
@@ -1017,6 +1021,56 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     };
   }
 
+  /** One click only marks the icon; the second opens it. Enter reaches here without a pointer and opens it too. */
+  clickDesktopIcon(id: DesktopIconId, event: MouseEvent): void {
+    if (event.detail === 0) { this.runDesktopIcon(id, event); return; }
+    event.stopPropagation();
+    this.desktopStartOpen = false;
+    this.closeCtxMenu();
+    if (this.suppressNextDesktopIconClick) { this.suppressNextDesktopIconClick = false; return; }
+    if (!event.ctrlKey && !event.metaKey) this.desktopSelectedIcons = new Set([id]);
+  }
+
+  openIconMenu(id: DesktopIconId, event: MouseEvent): void {
+    event.stopPropagation();
+    if (!this.desktopSelectedIcons.has(id)) this.desktopSelectedIcons = new Set([id]);
+    this.openCtxMenu(event, id);
+  }
+
+  /** It comes back from the control panel. */
+  hideDesktopIcon(id: DesktopIconId): void {
+    this.desktopSelectedIcons.clear();
+    if (this.desktopSettings.hiddenIcons.includes(id)) return;
+    this.desktopSettings = { ...this.desktopSettings, hiddenIcons: [...this.desktopSettings.hiddenIcons, id] };
+    this.writeDesktopSettings(this.captureDesktopSettings());
+  }
+
+  /** In columns, from the top left, by the name that is read. */
+  arrangeDesktopIcons(): void {
+    const name = (id: string) => this.host.nativeElement.querySelector(`.np-desktop-icon[data-icon="${id}"] span:last-child`)?.textContent?.trim() || id;
+    const shown = (Object.keys(this.desktopIconPositions) as DesktopIconId[]).filter(id => id !== 'recycle' && !this.desktopSettings.hiddenIcons.includes(id));
+    const rows = Math.max(1, Math.floor((window.innerHeight - this.desktopTaskbarHeight - 74 - 24) / 78) + 1);
+    const next = { ...this.desktopIconPositions };
+    // The bin keeps its corner, as in Windows; hidden icons look for a place when they come back.
+    const free = Array.from({ length: shown.length + 1 }, (_, cell) => ({ x: 18 + Math.floor(cell / rows) * 100, y: 24 + (cell % rows) * 78 }))
+      .filter(cell => cell.x !== next.recycle?.x || cell.y !== next.recycle?.y);
+    shown.sort((a, b) => name(a).localeCompare(name(b))).forEach((id, index) => { next[id] = free[index]; });
+    this.desktopIconPositions = this.fitDesktopIconPositions(next);
+    this.saveDesktopIconPositions();
+  }
+
+  refreshDesktop(): void {
+    this.desktopIconPositions = this.fitDesktopIconPositions(this.desktopIconPositions);
+    this.refreshRecycleCount();
+    this.explorerRevision++;
+  }
+
+  showPlayer(): void {
+    this.desktopStartOpen = false;
+    this.playerMinimized = false;
+    this.focusWindow('player');
+  }
+
   runDesktopIcon(id: DesktopIconId, event: MouseEvent): void {
     event.stopPropagation();
     if (this.suppressNextDesktopIconClick) {
@@ -1028,16 +1082,12 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'explorer': this.openExplorerWindow(); break;
       case 'music': this.openCurrentTrackFolder(); break;
       case 'manager': this.openMusicManager(); break;
-      case 'player':
-        this.desktopStartOpen = false;
-        this.playerMinimized = false;
-        this.focusWindow('player');
-        break;
+      case 'player': this.showPlayer(); break;
       case 'calculator': this.openCalculator(); break;
       case 'notepad': this.openNotepad(); break;
       case 'equalizer': this.openEqualizer(); break;
       case 'snake': this.openSnake(); break;
-      case 'xp': void this.toggleFullscreen(); break;
+      case 'xp': this.openMyComputer(); break;
       case 'messenger': this.openMessengerWindow(); break;
       case 'youtube': this.openYoutubeDownloader(); break;
       case 'browser': this.openBrowser(); break;
@@ -1056,6 +1106,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (this.windows?.switcher) { this.windows.cancelSwitch(); return; }
     if (this.settingsOpen) { this.cancelDesktopSettings(); return; }
     if (this.windowMenu) { this.windowMenu = null; return; }
+    if (this.ctxMenuOpen || this.desktopStartOpen) { this.closeCtxMenu(); this.desktopStartOpen = false; return; }
+    if (this.isOpen && this.isDesktopWmp && !this.isFullscreen) return; // Escape never turned Windows off.
     if (document.fullscreenElement?.classList.contains('visual-window')) return;
     if (document.querySelector('app-xp-rooms :is(app-room-party, .su-veil, .rm-veil)')) return; // It closes that first.
     if (this.snakePlaying) return; // Snake pauses instead of closing the desktop.
@@ -2385,6 +2437,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   onDesktopWindowActivate(event: Event): void {
     if (this.windowMenu && event.target instanceof Element && !event.target.closest('.np-window-system-menu')) this.windowMenu = null;
     this.closeWaPresetMenuOutside(event);
+    this.closeDesktopMenusOutside(event);
     if (!this.isOpen || !this.isDesktopWmp || this.isFullscreen || !(event.target instanceof Element)) return;
     const window = event.target.closest<HTMLElement>('[data-desktop-window]');
     const target = window?.dataset['desktopWindow'];
@@ -2394,6 +2447,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       || target === this.activeDesktopWindow) return;
     this.focusWindow(target as DesktopWindowTarget);
     this.cdr.detectChanges();
+  }
+
+  /** Pressing anywhere else puts the menus away, also over a window. */
+  private closeDesktopMenusOutside(event: Event): void {
+    if (event.type !== 'pointerdown' || !(event.target instanceof Element)) return;
+    if (this.desktopStartOpen && !event.target.closest('.np-start-menu, .np-start-btn')) this.desktopStartOpen = false;
+    if (this.ctxMenuOpen && !event.target.closest('.np-ctx-menu')) this.closeCtxMenu();
   }
 
   private focusNextVisibleWindow(hidden: DesktopWindowTarget): void {
@@ -2591,11 +2651,17 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.explorerMinimized = false;
     this.focusWindow('explorer');
     this.desktopStartOpen = false;
-    this.ensureExplorerContext();
+  }
+
+  openMyComputer(): void {
+    this.openExplorerWindow();
+    this.explorerStart = { pathId: null, sub: '' };
   }
 
   closeExplorerWindow(): void {
     this.desktopExplorerOpen = false;
+    this.explorerStart = null;
+    this.explorerTitle = 'NAS Explorer';
     this.explorerMinimized = false;
     this.explorerMaximized = false;
     this.desktopStartOpen = false;
@@ -3424,175 +3490,10 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   openCurrentTrackFolder(): void {
     this.desktopStartOpen = false;
     this.desktopExplorerOpen = true;
+    this.explorerMinimized = false;
     this.focusWindow('explorer');
-    this.ensureExplorerContext(true);
-  }
-
-  selectExplorerPath(pathId: number): void {
-    if (this.explorerPathId === pathId && !this.explorerSubPath && this.explorerItems.length) return;
-    this.explorerPathId = pathId;
-    this.explorerSubPath = '';
-    this.clearExplorerSelection();
-    this.loadExplorerItems();
-  }
-
-  openExplorerFolder(item: MusicMetadataDto): void {
-    if (!item.directory) return;
-    this.explorerSubPath = item.path;
-    this.clearExplorerSelection();
-    this.loadExplorerItems();
-  }
-
-  goExplorerUp(): void {
-    if (!this.explorerSubPath) return;
-    const parts = this.explorerSubPath.split(/[/\\]/).filter(Boolean);
-    parts.pop();
-    this.explorerSubPath = parts.join('/');
-    this.clearExplorerSelection();
-    this.loadExplorerItems();
-  }
-
-  playExplorerTrack(track: MusicMetadataDto): void {
-    if (!this.explorerPathId || track.directory) return;
-    const tracks = this.explorerItems.filter(item => !item.directory);
-    const index = tracks.findIndex(item => item.path === track.path);
-    this.musicService.setQueue(this.explorerPathId, tracks, Math.max(0, index));
-  }
-
-  selectExplorerItem(item: MusicMetadataDto, event?: MouseEvent): void {
-    if (event?.shiftKey && this.explorerSelectionAnchorPath) {
-      this.selectExplorerRange(this.explorerSelectionAnchorPath, item.path);
-      this.explorerSelectedPath = item.path;
-      return;
-    }
-
-    if (event?.ctrlKey || event?.metaKey) {
-      const next = new Set(this.explorerSelectedPaths);
-      if (next.has(item.path)) {
-        next.delete(item.path);
-      } else {
-        next.add(item.path);
-      }
-      this.explorerSelectedPaths = next;
-      const selectedPaths = Array.from(next);
-      this.explorerSelectedPath = next.has(item.path) ? item.path : (selectedPaths[selectedPaths.length - 1] || null);
-      this.explorerSelectionAnchorPath = item.path;
-      return;
-    }
-
-    this.explorerSelectedPaths = new Set([item.path]);
-    this.explorerSelectedPath = item.path;
-    this.explorerSelectionAnchorPath = item.path;
-  }
-
-  isExplorerItemSelected(item: MusicMetadataDto): boolean {
-    return this.explorerSelectedPaths.has(item.path);
-  }
-
-  get explorerSelectedItem(): MusicMetadataDto | null {
-    const selected = this.explorerSelectedItems;
-    return selected.length === 1 ? selected[0] : null;
-  }
-
-  get explorerSelectedItems(): MusicMetadataDto[] {
-    if (!this.explorerSelectedPaths.size) return [];
-    return this.explorerVisibleItems.filter(item => this.explorerSelectedPaths.has(item.path));
-  }
-
-  get explorerSelectionCount(): number {
-    return this.explorerSelectedItems.length;
-  }
-
-  get explorerCanRename(): boolean {
-    return this.explorerSelectionCount === 1;
-  }
-
-  get explorerCanBulkOperate(): boolean {
-    return this.explorerSelectionCount > 0;
-  }
-
-  get explorerSelectedTracks(): MusicMetadataDto[] {
-    return this.explorerSelectedItems.filter(item => !item.directory);
-  }
-
-  get explorerCanEditMetadata(): boolean {
-    const selected = this.explorerSelectedItems;
-    return this.canManageNas && selected.length > 0 && selected.length <= 100 && selected.every(item => !item.directory);
-  }
-
-  openExplorerMetadataEditor(): void {
-    if (!this.explorerCanEditMetadata) return;
-    this.explorerMetadataFields = { title: false, artist: false, album: false, year: false };
-    this.explorerMetadataValues = { title: '', artist: '', album: '', year: '' };
-    this.explorerMetadataProgress = '';
-    this.explorerMetadataResult = '';
-    this.explorerMetadataEditorOpen = true;
-  }
-
-  saveExplorerMetadata(): void {
-    const fields = this.explorerMetadataFields;
-    const selectedFields = (Object.keys(fields) as Array<keyof typeof fields>).filter(field => fields[field]);
-    const tracks = this.explorerSelectedTracks;
-    if (!this.explorerCanEditMetadata || !this.explorerPathId || !tracks.length || !selectedFields.length) return;
-    if (selectedFields.some(field => !this.explorerMetadataValues[field].trim())) return;
-
-    let saved = 0;
-    let failed = 0;
-    this.explorerMetadataSaving = true;
-    from(tracks).pipe(
-      concatMap(track => this.nasService.updateMetadata(
-        track.nasPathId ?? this.explorerPathId!,
-        track.path,
-        fields.title ? this.explorerMetadataValues.title.trim() : (track.title || track.name),
-        fields.artist ? this.explorerMetadataValues.artist.trim() : (track.artist || ''),
-        fields.album ? this.explorerMetadataValues.album.trim() : (track.album || ''),
-        fields.year ? this.explorerMetadataValues.year.trim() : (track as any).year || ''
-      ).pipe(
-        tap(() => saved++),
-        catchError(() => { failed++; return of(null); }),
-        tap(() => this.explorerMetadataProgress = `${saved + failed}/${tracks.length}`)
-      )),
-      finalize(() => {
-        this.explorerMetadataSaving = false;
-        this.explorerMetadataEditorOpen = false;
-        this.explorerMetadataResult = this.translate.instant(
-          failed ? 'WINDOWS.METADATA_PARTIAL' : 'WINDOWS.METADATA_RESULT',
-          failed ? { saved, failed } : { count: saved }
-        );
-        this.explorerMetadataProgress = '';
-        this.loadExplorerItems();
-        const result = this.explorerMetadataResult;
-        window.setTimeout(() => { if (this.explorerMetadataResult === result) this.explorerMetadataResult = ''; }, 6000);
-      })
-    ).subscribe();
-  }
-
-  get explorerClipboardLabel(): string {
-    if (!this.explorerClipboard) return '';
-    if (this.explorerClipboard.items.length === 1) return this.explorerClipboard.items[0].name;
-    return `${this.explorerClipboard.items.length} elementos`;
-  }
-
-  private get explorerVisibleItems(): MusicMetadataDto[] {
-    return [...this.explorerFolders, ...this.explorerTracks];
-  }
-
-  private clearExplorerSelection(): void {
-    this.explorerSelectedPath = null;
-    this.explorerSelectedPaths = new Set();
-    this.explorerSelectionAnchorPath = null;
-  }
-
-  private selectExplorerRange(fromPath: string, toPath: string): void {
-    const items = this.explorerVisibleItems;
-    const fromIndex = items.findIndex(item => item.path === fromPath);
-    const toIndex = items.findIndex(item => item.path === toPath);
-    if (fromIndex < 0 || toIndex < 0) {
-      this.explorerSelectedPaths = new Set([toPath]);
-      return;
-    }
-    const [start, end] = fromIndex < toIndex ? [fromIndex, toIndex] : [toIndex, fromIndex];
-    this.explorerSelectedPaths = new Set(items.slice(start, end + 1).map(item => item.path));
+    const track = this.state?.currentTrack, pathId = track?.nasPathId ?? this.state?.pathId ?? null;
+    if (track && pathId !== null && pathId > 0) this.explorerStart = { pathId, sub: parentOf(track.path) };
   }
 
   get currentVolumePercent(): number {
@@ -3617,170 +3518,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   nudgeDesktopVolume(delta: number): void {
     this.setDesktopVolume(this.currentVolumePercent + delta);
-  }
-
-  createExplorerFolder(): void {
-    if (!this.canManageNas) return;
-    if (this.explorerPathId == null) return;
-    const folderName = window.prompt('Nombre de la nueva carpeta');
-    if (!folderName?.trim()) return;
-    this.explorerLoading = true;
-    this.nasService.mkdir(this.explorerPathId, folderName.trim(), this.explorerSubPath || undefined).subscribe({
-      next: () => this.loadExplorerItems(),
-      error: (err) => {
-        this.explorerLoading = false;
-        this.explorerError = err.error?.error || 'No se pudo crear la carpeta.';
-      }
-    });
-  }
-
-  renameExplorerItem(): void {
-    if (!this.canManageNas) return;
-    const item = this.explorerSelectedItem;
-    if (!item || this.explorerPathId == null) return;
-    const nextName = window.prompt('Nuevo nombre', item.name);
-    if (!nextName?.trim() || nextName.trim() === item.name) return;
-    this.explorerLoading = true;
-    this.nasService.rename(this.explorerPathId, item.path, nextName.trim()).subscribe({
-      next: () => this.loadExplorerItems(),
-      error: (err) => {
-        this.explorerLoading = false;
-        this.explorerError = err.error?.error || 'No se pudo renombrar.';
-      }
-    });
-  }
-
-  moveExplorerItem(): void {
-    if (!this.canManageNas) return;
-    const items = this.explorerSelectedItems;
-    if (!items.length || this.explorerPathId == null) return;
-    const destination = window.prompt('Mover a carpeta', this.explorerSubPath || '');
-    if (destination === null) return;
-    this.explorerLoading = true;
-    forkJoin(items.map(item => this.nasService.move(this.explorerPathId!, item.path, destination.trim()))).subscribe({
-      next: () => this.loadExplorerItems(),
-      error: (err) => {
-        this.explorerLoading = false;
-        this.explorerError = err.error?.error || 'No se pudo mover.';
-      }
-    });
-  }
-
-  deleteExplorerItem(): void {
-    if (!this.canManageNas) return;
-    const items = this.explorerSelectedItems;
-    if (!items.length || this.explorerPathId == null) return;
-    const ok = window.confirm(this.buildExplorerDeleteMessage(items));
-    if (!ok) return;
-    this.explorerLoading = true;
-    forkJoin(items.map(item => this.nasService.trashFile(this.explorerPathId!, item.path))).subscribe({
-      next: () => {
-        this.clearExplorerSelection();
-        this.loadExplorerItems();
-        this.refreshRecycleCount();
-      },
-      error: (err) => {
-        this.explorerLoading = false;
-        this.explorerError = err.error?.error || 'No se pudo eliminar.';
-      }
-    });
-  }
-
-  onExplorerFilesSelected(event: Event): void {
-    if (!this.canManageNas) return;
-    const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files || []);
-    input.value = '';
-    if (!files.length || this.explorerPathId == null) return;
-    this.uploadExplorerFiles(files);
-  }
-
-  onExplorerFolderSelected(event: Event): void {
-    if (!this.canManageNas) return;
-    const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files || []);
-    input.value = '';
-    if (!files.length || this.explorerPathId == null) return;
-    const relativePaths = files.map(file => (file as any).webkitRelativePath || file.name);
-    this.uploadExplorerFiles(files, relativePaths);
-  }
-
-  get explorerFolders(): MusicMetadataDto[] {
-    return this.explorerItems.filter(item => item.directory);
-  }
-
-  get explorerTracks(): MusicMetadataDto[] {
-    return this.explorerItems.filter(item => !item.directory);
-  }
-
-  get explorerPathName(): string {
-    return this.explorerPaths.find(path => path.id === this.explorerPathId)?.name || 'NAS';
-  }
-
-  get explorerCrumbs(): string[] {
-    return this.explorerSubPath.split(/[/\\]/).filter(Boolean);
-  }
-
-  private loadExplorerPaths(): void {
-    this.nasService.getPaths().subscribe({
-      next: (paths) => {
-        this.explorerPaths = paths;
-        this.ensureExplorerContext();
-      },
-      error: () => {
-        this.explorerError = 'No se pudo cargar el NAS Explorer.';
-      }
-    });
-  }
-
-  private ensureExplorerContext(forceCurrentTrackFolder = false): void {
-    if (!this.explorerPaths.length) return;
-
-    const playerPathId = this.state?.pathId ?? null;
-    if ((forceCurrentTrackFolder || this.explorerPathId == null) && playerPathId != null) {
-      this.explorerPathId = playerPathId;
-      if (forceCurrentTrackFolder && this.state?.currentTrack?.path) {
-        const parts = this.state.currentTrack.path.split(/[/\\]/).filter(Boolean);
-        parts.pop();
-        this.explorerSubPath = parts.join('/');
-      }
-      this.loadExplorerItems();
-      return;
-    }
-
-    if (this.explorerPathId == null) {
-      this.explorerPathId = this.explorerPaths[0].id;
-      this.loadExplorerItems();
-    }
-  }
-
-  loadExplorerItems(): void {
-    if (this.explorerPathId == null) return;
-    this.explorerLoading = true;
-    this.explorerError = '';
-    // The kept listing would hide what was just deleted, renamed or moved.
-    this.musicService.invalidateBrowseCache(this.explorerPathId, this.explorerSubPath);
-    this.musicService.browse(this.explorerPathId, this.explorerSubPath, 0, 250).subscribe({
-      next: (result) => {
-        this.explorerItems = result.items;
-        if (this.explorerSelectedPaths.size) {
-          const visiblePaths = new Set(this.explorerItems.map(item => item.path));
-          this.explorerSelectedPaths = new Set(Array.from(this.explorerSelectedPaths).filter(path => visiblePaths.has(path)));
-          if (this.explorerSelectedPath && !this.explorerSelectedPaths.has(this.explorerSelectedPath)) {
-            this.explorerSelectedPath = Array.from(this.explorerSelectedPaths)[0] || null;
-          }
-          if (this.explorerSelectionAnchorPath && !this.explorerSelectedPaths.has(this.explorerSelectionAnchorPath)) {
-            this.explorerSelectionAnchorPath = this.explorerSelectedPath;
-          }
-        }
-        this.explorerLoading = false;
-      },
-      error: () => {
-        this.explorerItems = [];
-        this.explorerLoading = false;
-        this.explorerError = 'No se pudo abrir esta carpeta del NAS.';
-      }
-    });
   }
 
   private updateTaskbarClock(): void {
@@ -4022,10 +3759,10 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   private getDefaultExplorerWindowSize(): { width: number; height: number } {
-    if (typeof window === 'undefined') return { width: 560, height: 420 };
+    if (typeof window === 'undefined') return { width: 720, height: 480 };
     return {
-      width: Math.min(560, window.innerWidth - 200),
-      height: Math.min(420, window.innerHeight - 180)
+      width: Math.min(720, window.innerWidth - 200),
+      height: Math.min(480, window.innerHeight - 180)
     };
   }
 
@@ -4100,24 +3837,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const clampedPosition = this.clampWindowPosition(nextLeft, nextTop, { width: nextWidth, height: nextHeight });
     this.setWindowSize(state.target, { width: nextWidth, height: nextHeight });
     this.setWindowPosition(state.target, clampedPosition);
-  }
-
-  private uploadExplorerFiles(files: File[], relativePaths?: string[]): void {
-    if (!this.canManageNas) return;
-    if (this.explorerPathId == null) return;
-    this.explorerLoading = true;
-    this.explorerError = '';
-    this.nasService.uploadFiles(this.explorerPathId, this.explorerSubPath || undefined, files, relativePaths).subscribe({
-      next: (event: any) => {
-        if (event.type === HttpEventType.Response) {
-          this.loadExplorerItems();
-        }
-      },
-      error: (err) => {
-        this.explorerLoading = false;
-        this.explorerError = err.error?.error || 'No se pudo subir el contenido.';
-      }
-    });
   }
 
   // ── Calculator ─────────────────────────────────────────────────────────────
@@ -4611,7 +4330,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const conversation = this.messengerConversations.find(item => item.target === target);
     if (conversation) return { icon: 'messenger', name: this.conversationName(conversation.group) };
     const names: Record<string, string> = {
-      player: this.currentSkinName, explorer: 'NAS Explorer', manager: 'WINDOWS.MANAGER_TITLE', messenger: 'Messenger', youtube: 'YouTube XP', browser: 'WINDOWS.BROWSER',
+      player: this.currentSkinName, explorer: this.explorerTitle, manager: 'WINDOWS.MANAGER_TITLE', messenger: 'Messenger', youtube: 'YouTube XP', browser: 'WINDOWS.BROWSER',
       minesweeper: 'WINDOWS.MINESWEEPER', calculator: 'WINDOWS.CALCULATOR', notepad: 'WINDOWS.NOTEPAD', equalizer: 'WINDOWS.EQUALIZER', snake: 'Snake', paint: 'Paint', recycle: 'WINDOWS.BIN', rooms: 'ROOMS.TITLE', bpm: 'BPM Studio'
     };
     return { icon: target === 'explorer' ? 'folder' : target, name: names[target] };
@@ -4768,12 +4487,27 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   }
 
   // ── Context menu ──────────────────────────────────────────────────────────
-  openCtxMenu(e: MouseEvent): void {
+  openCtxMenu(e: MouseEvent, icon: DesktopIconId | null = null, taskbar = false): void {
     e.preventDefault();
+    this.windowMenu = null;
+    this.ctxMenuIcon = icon; this.ctxMenuTaskbar = taskbar;
     this.ctxMenuOpen = true;
     this.ctxMenuX = e.clientX;
     this.ctxMenuY = e.clientY;
     this.desktopStartOpen = false;
+    // It opens upwards or leftwards when it does not fit.
+    setTimeout(() => {
+      const box = this.host.nativeElement.querySelector<HTMLElement>('.np-ctx-menu')?.getBoundingClientRect();
+      if (!box) return;
+      this.ctxMenuX = Math.max(2, Math.min(this.ctxMenuX, window.innerWidth - box.width - 2));
+      if (this.ctxMenuY + box.height > window.innerHeight - 2) this.ctxMenuY = Math.max(2, this.ctxMenuY - box.height);
+    });
+  }
+
+  /** The empty part of the taskbar; each button has the menu of its window. */
+  openTaskbarMenu(event: MouseEvent): void {
+    if ((event.target as Element).closest('.np-task-chip, .np-taskbar-tray, .np-start-btn')) { event.preventDefault(); return; }
+    this.openCtxMenu(event, null, true);
   }
 
   closeCtxMenu(): void { this.ctxMenuOpen = false; }
@@ -4905,133 +4639,6 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     event.preventDefault();
     event.stopPropagation();
     buttons[next]?.focus();
-  }
-
-  // ── Explorer context menu ─────────────────────────────────────────────────
-  openExplorerCtxMenu(e: MouseEvent, item: MusicMetadataDto | null): void {
-    e.preventDefault();
-    e.stopPropagation();
-    if (item && !this.explorerSelectedPaths.has(item.path)) {
-      this.explorerSelectedPaths = new Set([item.path]);
-      this.explorerSelectedPath = item.path;
-      this.explorerSelectionAnchorPath = item.path;
-    }
-    this.explorerCtxTarget = item;
-    this.explorerCtxOpen = true;
-    this.explorerCtxX = e.clientX;
-    this.explorerCtxY = e.clientY;
-  }
-
-  closeExplorerCtxMenu(): void { this.explorerCtxOpen = false; }
-
-  explorerCtxCopy(): void {
-    const items = this.getExplorerContextItems();
-    if (!items.length || !this.explorerPathId) return;
-    this.explorerClipboard = { items: items.map(item => ({ ...item })), pathId: this.explorerPathId, mode: 'copy' };
-    this.closeExplorerCtxMenu();
-  }
-
-  explorerCtxCut(): void {
-    const items = this.getExplorerContextItems();
-    if (!items.length || !this.explorerPathId) return;
-    this.explorerClipboard = { items: items.map(item => ({ ...item })), pathId: this.explorerPathId, mode: 'cut' };
-    this.closeExplorerCtxMenu();
-  }
-
-  explorerCtxPaste(): void {
-    if (!this.explorerClipboard || !this.explorerPathId) return;
-    const { items, pathId, mode } = this.explorerClipboard;
-    if (!items.length) return;
-    const destFolder = this.explorerSubPath || '';
-    this.explorerLoading = true;
-    if (mode === 'copy') {
-      forkJoin(items.map(item => this.nasService.copyFile(pathId, item.path, this.explorerPathId!, destFolder))).subscribe({
-        next: () => { this.explorerClipboard = null; this.loadExplorerItems(); },
-        error: (err) => {
-          this.explorerLoading = false;
-          alert('Error al copiar: ' + (err.error?.error || err.message));
-        }
-      });
-    } else {
-      if (pathId !== this.explorerPathId) { this.explorerLoading = false; alert('El cortar entre rutas NAS distintas no esta soportado. Usa Copiar.'); return; }
-      forkJoin(items.map(item => this.nasService.move(this.explorerPathId!, item.path, destFolder))).subscribe({
-        next: () => { this.explorerClipboard = null; this.clearExplorerSelection(); this.loadExplorerItems(); },
-        error: (err) => {
-          this.explorerLoading = false;
-          alert('Error al mover: ' + (err.error?.error || err.message));
-        }
-      });
-    }
-    this.closeExplorerCtxMenu();
-  }
-
-  explorerCtxDelete(): void {
-    const items = this.getExplorerContextItems();
-    if (!items.length || !this.explorerPathId) return;
-    const ok = window.confirm(this.buildExplorerDeleteMessage(items));
-    this.closeExplorerCtxMenu();
-    if (!ok) return;
-    this.explorerLoading = true;
-    forkJoin(items.map(item => this.nasService.trashFile(this.explorerPathId!, item.path))).subscribe({
-      next: () => { this.clearExplorerSelection(); this.loadExplorerItems(); this.refreshRecycleCount(); },
-      error: (err) => {
-        this.explorerLoading = false;
-        alert('Error al eliminar: ' + (err.error?.error || err.message));
-      }
-    });
-  }
-
-  explorerCtxRename(): void {
-    if (!this.explorerSelectedItem || !this.explorerPathId) return;
-    const item = this.explorerSelectedItem;
-    this.closeExplorerCtxMenu();
-    const nextName = window.prompt('Nuevo nombre', item.name);
-    if (!nextName || nextName.trim() === item.name) return;
-    this.nasService.rename(this.explorerPathId, item.path, nextName.trim()).subscribe({
-      next: () => this.loadExplorerItems(),
-      error: (err) => alert('Error al renombrar: ' + (err.error?.error || err.message))
-    });
-  }
-
-  explorerCtxPlay(): void {
-    const item = this.explorerCtxTarget;
-    this.closeExplorerCtxMenu();
-    if (item && !item.directory) this.playExplorerTrack(item);
-  }
-
-  explorerCtxDownload(): void {
-    const item = this.explorerCtxTarget;
-    this.closeExplorerCtxMenu();
-    if (!item || !this.explorerPathId) return;
-    if (item.directory) {
-      this.nasService.downloadFolderZip(this.explorerPathId, item.path).subscribe(blob => {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-        a.download = item.name + '.zip'; a.click();
-      });
-    } else {
-      this.nasService.downloadFile(this.explorerPathId, item.path).subscribe(blob => {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-        a.download = item.name; a.click();
-      });
-    }
-  }
-
-  explorerCtxNewFolder(): void {
-    this.closeExplorerCtxMenu();
-    this.createExplorerFolder();
-  }
-
-  private getExplorerContextItems(): MusicMetadataDto[] {
-    if (this.explorerCtxTarget && this.explorerSelectedPaths.has(this.explorerCtxTarget.path)) {
-      return this.explorerSelectedItems;
-    }
-    return this.explorerCtxTarget ? [this.explorerCtxTarget] : [];
-  }
-
-  private buildExplorerDeleteMessage(items: MusicMetadataDto[]): string {
-    return items.length === 1
-      ? this.translate.instant('WINDOWS.BIN_SEND_ONE', { name: items[0].name })
-      : this.translate.instant('WINDOWS.BIN_SEND_MANY', { count: items.length });
   }
 
   private playSound(url: string, volume = 1): void {

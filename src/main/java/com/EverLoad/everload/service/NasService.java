@@ -205,6 +205,8 @@ public class NasService {
         int cutLen = oldPath.length();
         favoriteTrackRepository.renamePathPrefix(nasPathId, oldPath, likePrefix, cutLen, newPath);
         playbackHistoryRepository.renamePathPrefix(nasPathId, oldPath, likePrefix, cutLen, newPath);
+        // Nothing exists at the new place: what the cache still remembers there is of files that are gone, and would collide.
+        trackMetadataCacheRepository.deleteByPathPrefix(nasPathId, newPath, escapeLikePrefix(newPath));
         trackMetadataCacheRepository.renamePathPrefix(nasPathId, oldPath, likePrefix, cutLen, newPath);
         playlistTrackRepository.renamePathPrefix(nasPathId, oldPath, likePrefix, cutLen, newPath);
     }
@@ -447,7 +449,12 @@ public class NasService {
         if (Files.isDirectory(source) && target.normalize().startsWith(source.normalize())) {
             throw new IllegalArgumentException("No se puede copiar una carpeta dentro de si misma");
         }
-        copyRecursively(source, target);
+        try {
+            copyRecursively(source, target);
+        } finally {
+            // Also after a copy cut short: what did arrive must appear in the listings.
+            eventPublisher.publishEvent(new NasFilesChangedEvent(destPathId));
+        }
     }
 
     // ── Shared path helpers (used by MusicService and others) ────────────────

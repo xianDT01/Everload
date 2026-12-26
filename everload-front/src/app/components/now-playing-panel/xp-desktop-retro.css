@@ -33,6 +33,11 @@
 .np-window-system-menu, .np-desktop-shell :is(.np-ctx-menu, .np-exp-ctx-menu) { padding: 2px; border: 1px solid #777; border-radius: 0; background: #fff; box-shadow: inset 1px 1px #fff, 2px 2px 3px #0005; color: #161616; }
 .np-window-system-menu > button, .np-desktop-shell :is(.np-ctx-item, .np-exp-ctx-item) { min-height: 24px; padding: 4px 10px; font: 11px Tahoma, sans-serif; }
 .np-desktop-shell :is(.np-ctx-item, .np-exp-ctx-item):hover { background: #316ac5; color: #fff; }
+.np-desktop-shell .np-ctx-item.bold { font-weight: bold; }
+/* Only the window in use keeps the strong blue. */
+.np-desktop-shell .np-win-idle { border-color: #7a96df; }
+.np-desktop-shell .np-win-idle > :is(.np-explorer-titlebar, .np-music-manager-titlebar, .np-youtube-titlebar, .np-browser-titlebar, .np-mines-titlebar, .np-calc-titlebar, .np-notepad-titlebar, .np-eq-titlebar, .np-snake-titlebar) { background: linear-gradient(#9db9eb, #7a96df 14%, #7b97e0 70%, #82a0e6 92%, #6c88d3); color: #d8e4f8; }
+.np-desktop-shell .np-win-idle .np-window-titleactions { opacity: .75; }
 .np-desktop-shell .np-ctx-sep { margin: 3px 2px; background: #d6d3ce; }
 .np-desktop-shell .np-start-header { min-height: 62px; padding: 7px 10px; }
 .np-desktop-shell .np-start-avatar { width: 44px; height: 44px; border: 2px solid #fff; border-radius: 4px; box-shadow: 1px 1px 3px #17468b; }
@@ -49,3 +54,7 @@
   .np-desktop-shell .np-start-btn { width: 90px; min-width: 90px; font-size: 16px; }
   .np-desktop-shell .np-taskbar-tray { min-width: 124px; }
 }
+/* Program icons in the title bars, and a readable "All programs" over the blue. */
+.np-desktop-shell :is(.np-explorer-titlebar, .np-music-manager-titlebar, .np-youtube-titlebar, .np-browser-titlebar, .np-mines-titlebar, .np-calc-titlebar, .np-notepad-titlebar, .np-eq-titlebar, .np-snake-titlebar) :is(.np-start-item-icon, .np-task-icon) { position: relative; display: inline-block; flex: none; width: 18px; height: 18px; }
+.np-desktop-shell .np-xp-allprograms { border-top: 0; border-radius: 2px; color: #fff; text-shadow: 1px 1px #124789; }
+.np-desktop-shell .np-xp-allprograms:hover { background: #ffffff26; }

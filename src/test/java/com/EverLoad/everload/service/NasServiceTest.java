@@ -234,6 +234,7 @@ class NasServiceTest {
                 "song.mp3".length(), "archive/song.mp3");
         verify(historyRepo).renamePathPrefix(1L, "song.mp3", "song.mp3/%",
                 "song.mp3".length(), "archive/song.mp3");
+        verify(cacheRepo).deleteByPathPrefix(eq(1L), anyString(), anyString());
         verify(cacheRepo).renamePathPrefix(1L, "song.mp3", "song.mp3/%",
                 "song.mp3".length(), "archive/song.mp3");
         verify(playlistTrackRepo).renamePathPrefix(1L, "song.mp3", "song.mp3/%",
@@ -351,6 +352,7 @@ class NasServiceTest {
 
         assertEquals("single", Files.readString(destination.resolve("single.mp3")));
         assertEquals("audio", Files.readString(destination.resolve("album/sub/tema.mp3")));
+        verify(eventPublisher, times(2)).publishEvent(any(com.everload.everload.event.NasFilesChangedEvent.class));
     }
 
     @Test
