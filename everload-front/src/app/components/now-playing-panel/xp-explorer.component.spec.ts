@@ -192,7 +192,6 @@ describe('NAS Explorer like the one in XP', () => {
     begin();
     nas.browse.and.returnValue(of([{ name: 'rock', path: 'rock', directory: true, size: 0, lastModified: '' }]));
     pick(a); explorer.pick('move'); draw();
-    box.querySelectorAll<HTMLElement>('.picktree .sign')[1].click(); draw();
     Array.from(box.querySelectorAll<HTMLElement>('.picktree .name')).find(item => item.textContent!.includes('rock'))!.click(); draw();
     button('WINDOWS.NAV_MOVE').click(); draw();
     expect(nas.move).toHaveBeenCalledOnceWith(1, 'a.mp3', 'rock');
