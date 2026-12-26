@@ -17,8 +17,8 @@ import { DeletedNote, readDeletedNotes, writeDeletedNotes } from './xp-recycle-n
 import type { WinampSkin } from './winamp-skin';
 import { normalizeXpSettings, readXpValue, writeXpValues, XpDesktopSettings } from './xp-desktop-settings';
 
-type DesktopWindowTarget = 'player' | 'explorer' | 'manager' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'recycle' | 'rooms' | `conversation-${number}`;
-type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'recycle' | 'rooms' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper' | 'settings';
+type DesktopWindowTarget = 'player' | 'explorer' | 'manager' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'recycle' | 'rooms' | 'bpm' | `conversation-${number}`;
+type DesktopIconId = 'explorer' | 'music' | 'manager' | 'player' | 'calculator' | 'notepad' | 'equalizer' | 'snake' | 'paint' | 'recycle' | 'rooms' | 'bpm' | 'xp' | 'messenger' | 'youtube' | 'browser' | 'minesweeper' | 'wallpaper' | 'settings';
 
 interface WindowsYoutubeDownload {
   id: string;
@@ -131,6 +131,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     wallpaper: { x: 118, y: 444 },
     settings: { x: 218, y: 24 },
     rooms: { x: 118, y: 612 },
+    bpm: { x: 218, y: 108 },
     paint: { x: 118, y: 528 },
     // Bottom right: the position is fitted to the screen.
     recycle: { x: 99999, y: 99999 },
@@ -231,7 +232,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private desktopWindowZOrder: Record<DesktopWindowTarget, number> = {
     player: 9502, explorer: 9501, manager: 9499, messenger: 9498, youtube: 9497,
     browser: 9496, minesweeper: 9495, calculator: 9494, notepad: 9493,
-    equalizer: 9492, snake: 9491, paint: 9490, recycle: 9489, rooms: 9488
+    equalizer: 9492, snake: 9491, paint: 9490, recycle: 9489, rooms: 9488, bpm: 9487
   };
   private readonly activateDesktopWindow = (event: Event) => this.onDesktopWindowActivate(event);
   desktopPanelPosition = { x: 0, y: 0 };
@@ -352,6 +353,16 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   roomsWindowSize = { width: 960, height: 600 };
   roomsRestoreWindow = { position: { x: 160, y: 60 }, size: { width: 960, height: 600 } };
   readonly loadRooms = () => import('./xp-rooms.component').then(file => file.XpRoomsComponent);
+
+  bpmOpen = false;
+  bpmMinimized = false;
+  bpmMaximized = false;
+  bpmWindowPosition = { x: 60, y: 20 };
+  bpmWindowSize = { width: 1080, height: 820 };
+  bpmRestoreWindow = { position: { x: 60, y: 20 }, size: { width: 1080, height: 820 } };
+  bpmPlaying = false;
+  readonly loadBpm = () => import('./xp-bpm.component').then(file => file.XpBpmComponent);
+  readonly bpmOutputs = { playingChange: (value: boolean) => { this.bpmPlaying = value; } };
 
   recycleOpen = false;
   recycleMinimized = false;
@@ -1036,6 +1047,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'paint': this.openPaint(); break;
       case 'recycle': this.openRecycle(); break;
       case 'rooms': this.openRooms(); break;
+      case 'bpm': this.openBpm(); break;
     }
   }
 
@@ -1047,6 +1059,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (document.fullscreenElement?.classList.contains('visual-window')) return;
     if (document.querySelector('app-xp-rooms :is(app-room-party, .su-veil, .rm-veil)')) return; // It closes that first.
     if (this.snakePlaying) return; // Snake pauses instead of closing the desktop.
+    if (this.bpmPlaying) return; // Closing the desktop would cut the mix.
     if (this.isOpen) this.close();
   }
 
@@ -2406,7 +2419,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       snake: this.snakeOpen && !this.snakeMinimized,
       paint: this.paintOpen && !this.paintMinimized,
       recycle: this.recycleOpen && !this.recycleMinimized,
-      rooms: this.roomsOpen && !this.roomsMinimized
+      rooms: this.roomsOpen && !this.roomsMinimized,
+      bpm: this.bpmOpen && !this.bpmMinimized
     };
     for (const conversation of this.messengerConversations || []) visible[conversation.target] = !conversation.minimized;
     return (Object.keys(visible) as DesktopWindowTarget[]).filter(target => visible[target]);
@@ -2446,6 +2460,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       if (target === 'paint') this.paintMaximized = false;
       if (target === 'recycle') this.recycleMaximized = false;
       if (target === 'rooms') this.roomsMaximized = false;
+      if (target === 'bpm') this.bpmMaximized = false;
       // Preserve usable minimum sizes; small viewports fall back to a cascade.
       const size = useTiles ? tileSizes[index] : this.clampWindowSize(target, target === 'messenger' ? 340 : 570, Math.min(470, height - 48));
       const x = useTiles ? (index % columns) * width / columns + 6 : 20 + (index % 8) * 28;
@@ -2474,6 +2489,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'paint':      return this.paintWindowPosition;
       case 'recycle':      return this.recycleWindowPosition;
       case 'rooms':      return this.roomsWindowPosition;
+      case 'bpm':        return this.bpmWindowPosition;
       default:           return this.youtubeWindowPosition;
     }
   }
@@ -2495,6 +2511,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'paint':      return this.paintWindowSize;
       case 'recycle':      return this.recycleWindowSize;
       case 'rooms':      return this.roomsWindowSize;
+      case 'bpm':        return this.bpmWindowSize;
       default:           return this.youtubeWindowSize;
     }
   }
@@ -2516,6 +2533,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'paint':      this.paintWindowPosition = pos; break;
       case 'recycle':      this.recycleWindowPosition = pos; break;
       case 'rooms':      this.roomsWindowPosition = pos; break;
+      case 'bpm':        this.bpmWindowPosition = pos; break;
       default:           this.youtubeWindowPosition = pos;
     }
   }
@@ -2537,6 +2555,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'paint':      this.paintWindowSize = size; break;
       case 'recycle':      this.recycleWindowSize = size; break;
       case 'rooms':      this.roomsWindowSize = size; break;
+      case 'bpm':        this.bpmWindowSize = size; break;
       default:           this.youtubeWindowSize = size;
     }
   }
@@ -2882,6 +2901,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (target === 'paint')      this.paintMinimized = true;
     if (target === 'recycle')      this.recycleMinimized = true;
     if (target === 'rooms')      this.roomsMinimized = true;
+    if (target === 'bpm')        this.bpmMinimized = true;
     this.focusNextVisibleWindow(target);
   }
 
@@ -2978,6 +2998,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.paintMinimized = this.activeDesktopWindow === target && !this.paintMinimized;
       if (!this.paintMinimized) this.focusWindow('paint');
       else this.focusNextVisibleWindow('paint');
+      return;
+    }
+    if (target === 'bpm') {
+      if (!this.bpmOpen) { this.openBpm(); return; }
+      this.bpmMinimized = this.activeDesktopWindow === target && !this.bpmMinimized;
+      if (!this.bpmMinimized) this.focusWindow('bpm');
+      else this.focusNextVisibleWindow('bpm');
       return;
     }
     if (target === 'rooms') {
@@ -4585,7 +4612,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (conversation) return { icon: 'messenger', name: this.conversationName(conversation.group) };
     const names: Record<string, string> = {
       player: this.currentSkinName, explorer: 'NAS Explorer', manager: 'WINDOWS.MANAGER_TITLE', messenger: 'Messenger', youtube: 'YouTube XP', browser: 'WINDOWS.BROWSER',
-      minesweeper: 'WINDOWS.MINESWEEPER', calculator: 'WINDOWS.CALCULATOR', notepad: 'WINDOWS.NOTEPAD', equalizer: 'WINDOWS.EQUALIZER', snake: 'Snake', paint: 'Paint', recycle: 'WINDOWS.BIN', rooms: 'ROOMS.TITLE'
+      minesweeper: 'WINDOWS.MINESWEEPER', calculator: 'WINDOWS.CALCULATOR', notepad: 'WINDOWS.NOTEPAD', equalizer: 'WINDOWS.EQUALIZER', snake: 'Snake', paint: 'Paint', recycle: 'WINDOWS.BIN', rooms: 'ROOMS.TITLE', bpm: 'BPM Studio'
     };
     return { icon: target === 'explorer' ? 'folder' : target, name: names[target] };
   }
@@ -4604,6 +4631,28 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       this.paintWindowSize = { width: window.innerWidth, height: window.innerHeight - this.desktopTaskbarHeight };
     }
     this.paintMaximized = !this.paintMaximized;
+  }
+
+  // ── BPM Studio ────────────────────────────────────────────────────────────
+  openBpm(): void {
+    if (!this.bpmOpen) {
+      this.bpmWindowSize = this.clampWindowSize('bpm', this.bpmWindowSize.width, this.bpmWindowSize.height);
+      this.bpmWindowPosition = this.clampWindowPosition(this.bpmWindowPosition.x, this.bpmWindowPosition.y, this.bpmWindowSize);
+    }
+    this.bpmOpen = true; this.bpmMinimized = false; this.focusWindow('bpm'); this.desktopStartOpen = false;
+  }
+  closeBpm(): void { this.bpmOpen = this.bpmMinimized = this.bpmMaximized = this.bpmPlaying = false; this.focusNextVisibleWindow('bpm'); }
+  toggleBpmMaximize(): void {
+    this.focusWindow('bpm');
+    if (this.bpmMaximized) {
+      this.bpmWindowSize = this.clampWindowSize('bpm', this.bpmRestoreWindow.size.width, this.bpmRestoreWindow.size.height);
+      this.bpmWindowPosition = this.clampWindowPosition(this.bpmRestoreWindow.position.x, this.bpmRestoreWindow.position.y, this.bpmWindowSize);
+    } else {
+      this.bpmRestoreWindow = { position: { ...this.bpmWindowPosition }, size: { ...this.bpmWindowSize } };
+      this.bpmWindowPosition = { x: 0, y: 0 };
+      this.bpmWindowSize = { width: window.innerWidth, height: window.innerHeight - this.desktopTaskbarHeight };
+    }
+    this.bpmMaximized = !this.bpmMaximized;
   }
 
   // ── Rooms ─────────────────────────────────────────────────────────────────
@@ -4763,12 +4812,13 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'paint': return this.paintMaximized;
       case 'recycle': return this.recycleMaximized;
       case 'rooms': return this.roomsMaximized;
+      case 'bpm': return this.bpmMaximized;
       default: return false;
     }
   }
 
   canMaximizeWindow(target: DesktopWindowTarget): boolean {
-    return ['explorer', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer', 'paint', 'recycle', 'rooms'].includes(target)
+    return ['explorer', 'messenger', 'youtube', 'browser', 'calculator', 'notepad', 'equalizer', 'paint', 'recycle', 'rooms', 'bpm'].includes(target)
       || this.messengerConversations.some(item => item.target === target);
   }
 
@@ -4794,6 +4844,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         case 'paint': this.closePaint(); break;
         case 'recycle': this.closeRecycle(); break;
         case 'rooms': this.closeRooms(); break;
+        case 'bpm': this.closeBpm(); break;
       }
       return;
     }
@@ -4816,6 +4867,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       case 'paint': this.togglePaintMaximize(); break;
       case 'recycle': this.toggleRecycleMaximize(); break;
       case 'rooms': this.toggleRoomsMaximize(); break;
+      case 'bpm': this.toggleBpmMaximize(); break;
     }
   }
 

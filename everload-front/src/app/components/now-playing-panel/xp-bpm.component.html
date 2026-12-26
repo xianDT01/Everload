@@ -1,0 +1,133 @@
+<div class="bs" (dragend)="dragEnd()">
+  <ng-template #player let-side>
+    <section class="bs-deck" *ngIf="decks[side === 'A' ? 'A' : 'B'] as deck" [attr.data-deck]="deck.side" [attr.aria-label]="'BPM.PLAYER' | translate:{side: deck.side}"
+             [class.on]="deck.state.playing" [class.drop]="dropSide === deck.side" (dragover)="dragOver($event, deck.side)" (dragleave)="dropSide = null" (drop)="dropOnDeck($event, deck.side)">
+      <div class="bs-plate">PLAYER {{ deck.side }}</div>
+      <div class="bs-lcd">
+        <div class="bs-digits">
+          <span><small>TRACK</small><b>{{ place(deck.side) }}</b></span>
+          <button type="button" (click)="deck.remain = !deck.remain" [title]="'BPM.TIME_MODE' | translate"><small>{{ (deck.remain ? 'BPM.REMAIN' : 'BPM.ELAPSED') | translate }}</small><b class="bs-time">00:00.0</b></button>
+          <span class="bs-bpm" [class.clash]="clash()"><small>{{ deck.analysing && !deck.bpm ? ('BPM.COUNTING' | translate) : 'BPM' }}</small><b>{{ deck.bpm ? tempo(deck).toFixed(1) : '---.-' }}</b></span>
+        </div>
+        <canvas (click)="seekWave(deck.side, $event)" [title]="'BPM.SEEK' | translate"></canvas>
+        <div class="bs-song" [title]="title(deck.song?.track)"><b>{{ title(deck.song?.track) || ('BPM.DROP_HERE' | translate) }}</b><span>{{ deck.state.error ? ('BPM.ERROR' | translate) : deck.state.loading ? ('BPM.LOADING' | translate) : deck.song?.track?.artist }}</span></div>
+      </div>
+      <div class="bs-side">
+        <div class="bs-group"><small>PITCH</small><button type="button" (click)="toggleRange()" [title]="'BPM.RANGE' | translate">±{{ range * 100 }}</button><button type="button" class="sync" (click)="sync(deck.side)" [disabled]="!canSync(deck.side)" [title]="'BPM.SYNC' | translate">SYNC</button></div>
+        <div class="bs-group"><small>PITCH BEND</small><button type="button" class="hold" (pointerdown)="setBend(deck.side, -.04)" [attr.aria-label]="'BPM.SLOWER' | translate" [title]="'BPM.SLOWER' | translate">−</button><button type="button" class="hold" (pointerdown)="setBend(deck.side, .04)" [attr.aria-label]="'BPM.FASTER' | translate" [title]="'BPM.FASTER' | translate">+</button></div>
+      </div>
+      <div class="bs-tempo"><small>TEMPO</small>
+        <input type="range" class="up" [min]="-range" [max]="range" step="0.001" [ngModel]="deck.pitch" (ngModelChange)="setPitch(deck.side, +$event)" (dblclick)="setPitch(deck.side, 0)" [attr.aria-label]="'BPM.PITCH' | translate" [title]="'BPM.PITCH' | translate">
+        <b>{{ deck.pitch > 0 ? '+' : '' }}{{ (deck.pitch * 100).toFixed(1) }}%</b></div>
+      <div class="bs-keys">
+        <div class="bs-find">
+          <div class="bs-group"><small>TRACK</small><button type="button" (click)="skip(deck.side, -1)" [attr.aria-label]="'BPM.PREVIOUS' | translate" [title]="'BPM.PREVIOUS' | translate"><i class="i-prev"></i></button><button type="button" (click)="skip(deck.side, 1)" [attr.aria-label]="'BPM.NEXT' | translate" [title]="'BPM.NEXT' | translate"><i class="i-next"></i></button></div>
+          <div class="bs-group"><small>SEARCH</small><button type="button" class="hold" (pointerdown)="search(deck.side, -1)" [attr.aria-label]="'BPM.BACK' | translate" [title]="'BPM.BACK' | translate"><i class="i-back"></i></button><button type="button" class="hold" (pointerdown)="search(deck.side, 1)" [attr.aria-label]="'BPM.FORWARD' | translate" [title]="'BPM.FORWARD' | translate"><i class="i-fwd"></i></button></div>
+        </div>
+        <div class="bs-loops">
+          <div class="bs-row"><small>LOOP</small><button type="button" *ngFor="let beats of loops" [class.lit]="deck.loop === beats" [disabled]="!deck.bpm" (click)="toggleLoop(deck.side, beats)" [title]="'BPM.LOOP' | translate:{beats: beats}">{{ beats }}</button></div>
+          <div class="bs-row"><button type="button" (click)="tap(deck.side)" [disabled]="!deck.song" [title]="'BPM.TAP' | translate">TAP</button><button type="button" (click)="scaleBpm(deck.side, .5)" [disabled]="!deck.bpm" [title]="'BPM.HALF' | translate">÷2</button><button type="button" (click)="scaleBpm(deck.side, 2)" [disabled]="!deck.bpm" [title]="'BPM.DOUBLE' | translate">×2</button><button type="button" (click)="stop(deck.side)" [attr.aria-label]="'BPM.STOP' | translate" [title]="'BPM.STOP' | translate"><i class="i-stop"></i></button></div>
+          <div class="bs-jog" (pointerdown)="jogStart(deck.side, $event)" (pointermove)="jogMove($event)" [title]="'BPM.JOG' | translate"><i></i></div>
+        </div>
+        <button type="button" class="cup" (click)="cup(deck.side)" [disabled]="!deck.song" [title]="'BPM.CUP' | translate">CUP</button>
+        <button type="button" class="cue" (click)="cue(deck.side)" [class.lamp]="!!deck.song && !deck.state.playing" [title]="'BPM.CUE' | translate">CUE</button>
+        <button type="button" class="play" [class.lamp]="deck.state.playing" (click)="toggle(deck.side)" [attr.aria-label]="(deck.state.playing ? 'BPM.PAUSE' : 'BPM.PLAY') | translate" [title]="(deck.state.playing ? 'BPM.PAUSE' : 'BPM.PLAY') | translate"><i class="i-play"></i></button>
+      </div>
+    </section>
+  </ng-template>
+
+  <ng-template #songs let-side>
+    <section class="bs-list" *ngIf="lists[side === 'A' ? 'A' : 'B'] as list" [class.drop]="dropSide === side" [attr.aria-label]="'BPM.LIST' | translate:{side: side}"
+             (dragover)="dragOver($event, side)" (dragleave)="dropSide = null" (drop)="drop($event, side)">
+      <div class="bs-item bs-head"><em>#</em><span>{{ 'BPM.ARTIST' | translate }}</span><span class="wide">{{ 'BPM.TITLE' | translate }}</span><i>BPM</i><i>{{ 'BPM.ELAPSED' | translate }}</i><u></u></div>
+      <div class="bs-rows">
+        <div class="bs-item" *ngFor="let song of list.songs; let i = index; trackBy: byIndex" draggable="true" tabindex="0" [class.now]="i === list.index"
+             (dragstart)="dragStart($event, song, side, i)" (dragover)="dragOver($event, side)" (drop)="drop($event, side, i)" (dblclick)="loadFrom(side, side, i)" (keydown.enter)="loadFrom(side, side, i)" (keydown.delete)="remove(side, i)">
+          <em>{{ i + 1 }}.</em><span>{{ song.track.artist }}</span><span class="wide" [title]="title(song.track)">{{ title(song.track) }}</span><i>{{ bpmOf(song) || '' }}</i><i>{{ time(song.track.duration) }}</i>
+          <u><button type="button" (click)="remove(side, i)" [attr.aria-label]="'BPM.REMOVE' | translate" [title]="'BPM.REMOVE' | translate">×</button></u>
+        </div>
+        <p *ngIf="!list.songs.length">{{ 'BPM.LIST_EMPTY' | translate }}</p>
+      </div>
+      <footer><b>{{ 'BPM.LIST' | translate:{side: side} }}</b><button type="button" (click)="clear(side)" [disabled]="!list.songs.length">{{ 'BPM.CLEAR' | translate }}</button><button type="button" (click)="shuffle(side)" [disabled]="list.songs.length < 2">{{ 'BPM.SHUFFLE' | translate }}</button>
+        <span class="bs-total">TOTAL <b>{{ list.songs.length }}</b> <b>{{ length(side) }}</b></span></footer>
+    </section>
+  </ng-template>
+
+  <header class="bs-brand">BPM STUDIO</header>
+  <div class="bs-top">
+    <ng-container *ngTemplateOutlet="player; context: {$implicit: 'A'}"></ng-container>
+    <section class="bs-sampler" [attr.aria-label]="'BPM.SAMPLER' | translate">
+      <div class="bs-plate">SAMPLE PLAYER</div>
+      <div class="bs-pads"><button type="button" *ngFor="let effect of effects; let i = index" [class.lit]="lastEffect === effect" (click)="playEffect(effect)" [title]="'BPM.EFFECT_' + effect | translate" [attr.aria-label]="'BPM.EFFECT_' + effect | translate"><b>{{ i + 1 }}</b><small>{{ 'BPM.EFFECT_' + effect | translate }}</small></button></div>
+      <button type="button" class="hush" (click)="sampler.stop()" [title]="'BPM.HUSH' | translate"><i class="i-stop"></i></button>
+      <label><small>VOLUME</small><input type="range" min="0" max="1" step="0.01" [ngModel]="channels[2].volume" (ngModelChange)="setVolume('S', +$event)"></label>
+      <label><small>PITCH</small><input type="range" min="-0.5" max="0.5" step="0.01" [(ngModel)]="sampler.pitch" (dblclick)="sampler.pitch = 0"></label>
+    </section>
+    <ng-container *ngTemplateOutlet="player; context: {$implicit: 'B'}"></ng-container>
+  </div>
+
+  <div class="bs-middle">
+    <ng-container *ngTemplateOutlet="songs; context: {$implicit: 'A'}"></ng-container>
+    <section class="bs-cross" [attr.aria-label]="'BPM.MIXER' | translate">
+      <div class="bs-plate">CROSSFADE</div>
+      <div class="bs-graph"><b>{{ fade.toFixed(1) }}</b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3C45 4 80 14 100 33M100 3C55 4 20 14 0 33"/><path class="at" [attr.d]="'M' + (cross + 1) * 50 + ' 0V34'"/></svg></div>
+      <label><small>FADE TIME</small><input type="range" min="1" max="20" step="1" [ngModel]="fade" (ngModelChange)="setFade(+$event)" [attr.aria-label]="'BPM.FADE' | translate" [title]="'BPM.FADE' | translate"></label>
+      <label class="manual"><small>MANUAL FADE</small><input type="range" min="-1" max="1" step="0.01" [ngModel]="cross" (ngModelChange)="setCross(+$event)" (dblclick)="setCross(0)" [attr.aria-label]="'BPM.CROSS' | translate" [title]="'BPM.CROSS' | translate"></label>
+      <div class="bs-row">
+        <button type="button" (click)="fadeTo('A')" [class.lit]="fadingTo === 'A'" [disabled]="!decks.A.song" [title]="'BPM.FADE_TO' | translate:{side: 'A'}">◀ A</button>
+        <button type="button" class="mix" (click)="toggleAuto()" [class.lit]="auto" [attr.aria-pressed]="auto" [title]="'BPM.AUTO_HINT' | translate">AUTO</button>
+        <button type="button" (click)="fadeTo('B')" [class.lit]="fadingTo === 'B'" [disabled]="!decks.B.song" [title]="'BPM.FADE_TO' | translate:{side: 'B'}">B ▶</button>
+      </div>
+    </section>
+    <ng-container *ngTemplateOutlet="songs; context: {$implicit: 'B'}"></ng-container>
+  </div>
+
+  <section class="bs-archive" [attr.aria-label]="'BPM.ARCHIVE' | translate">
+    <nav class="bs-tree">
+      <div class="bs-item bs-head"><span>{{ 'BPM.ARCHIVE' | translate }}</span></div>
+      <div class="bs-rows">
+        <ng-container *ngFor="let path of paths">
+          <button type="button" class="bs-folder" [class.now]="path.id === pathId && !folder" (click)="openPath(path.id)">{{ path.name }}</button>
+          <ng-container *ngIf="path.id === pathId">
+            <button type="button" class="bs-folder in up-one" *ngIf="folder" (click)="up()" [title]="'BPM.UP' | translate">◂ {{ folder.split('/').pop() }}</button>
+            <button type="button" class="bs-folder in" *ngFor="let item of folders; trackBy: byPath" (click)="openItem(item)" [title]="item.name">{{ item.name }}</button>
+          </ng-container>
+        </ng-container>
+      </div>
+    </nav>
+    <div class="bs-files">
+      <div class="bs-item bs-head"><em>#</em><span>{{ 'BPM.ARTIST' | translate }}</span><span class="wide">{{ 'BPM.TITLE' | translate }}</span><span>{{ 'BPM.ALBUM' | translate }}</span><i>BPM</i><i>{{ 'BPM.ELAPSED' | translate }}</i><u class="two"></u></div>
+      <div class="bs-rows">
+        <div class="bs-item" *ngFor="let item of items; let i = index; trackBy: byPath" draggable="true" tabindex="0" (dragstart)="dragStart($event, toSong(item))" (dblclick)="openItem(item)" (keydown.enter)="openItem(item)">
+          <em>{{ i + 1 }}.</em><span>{{ item.artist }}</span><span class="wide" [title]="title(item)">{{ title(item) }}</span><span>{{ item.album }}</span><i>{{ bpmOf(toSong(item)) || '' }}</i><i>{{ time(item.duration) }}</i>
+          <u class="two"><button type="button" *ngFor="let side of sides" (click)="add(side, toSong(item))" (dblclick)="$event.stopPropagation()" [title]="'BPM.ADD' | translate:{side: side}" [attr.aria-label]="'BPM.ADD' | translate:{side: side}">{{ side }}</button></u>
+        </div>
+        <p *ngIf="loading">{{ 'BPM.LOADING' | translate }}</p>
+        <p *ngIf="failed" role="alert">{{ 'BPM.LOAD_ERROR' | translate }} <button type="button" (click)="refresh()">{{ 'CHAT.RETRY' | translate }}</button></p>
+        <p *ngIf="!loading && !failed && !items.length">{{ (folders.length && !query.trim() ? 'BPM.PICK_FOLDER' : 'BPM.NOTHING') | translate }}</p>
+        <button type="button" class="bs-more" *ngIf="hasMore && !loading" (click)="refresh(true)">{{ 'BPM.MORE' | translate:{count: total - items.length} }}</button>
+      </div>
+    </div>
+    <footer>
+      <input type="search" [(ngModel)]="query" (ngModelChange)="onQuery()" [placeholder]="'BPM.SEARCH' | translate" [attr.aria-label]="'BPM.SEARCH' | translate">
+      <button type="button" *ngFor="let side of sides" (click)="addFolder(side)" [disabled]="!items.length" [title]="'BPM.ADD_ALL' | translate:{side: side}">{{ 'BPM.ALL' | translate }} ▸ {{ side }}</button>
+      <button type="button" class="gold" (click)="toggleMixer()" [class.lit]="mixerOpen" [attr.aria-pressed]="mixerOpen" [title]="'BPM.MIXER' | translate">MIXER</button>
+      <span class="bs-total">TOTAL <b>{{ total || items.length }}</b></span>
+    </footer>
+  </section>
+
+  <div class="bs-bottom" *ngIf="mixerOpen">
+    <section class="bs-channel" *ngFor="let channel of channels" [attr.aria-label]="'BPM.VOLUME' | translate:{side: 'BPM.CHANNEL_' + channel.id | translate}">
+      <div class="bs-plate">{{ 'BPM.CHANNEL_' + channel.id | translate }}</div>
+      <div class="bs-strip"><div class="bs-meter" [attr.data-meter]="channel.id" aria-hidden="true"><i></i><i></i></div>
+        <input type="range" class="up" min="0" max="1" step="0.01" [ngModel]="channel.volume" (ngModelChange)="setVolume(channel.id, +$event)" [attr.aria-label]="'BPM.VOLUME' | translate:{side: 'BPM.CHANNEL_' + channel.id | translate}"></div>
+      <button type="button" (click)="toggleMute(channel.id)" [class.lit]="channel.muted" [attr.aria-pressed]="channel.muted" [title]="'BPM.MUTE' | translate">MUTE</button>
+    </section>
+    <section class="bs-equalizer" [attr.aria-label]="'BPM.EQUALIZER' | translate">
+      <div class="bs-plate">EQUALIZER</div>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="zero" d="M0 20H100"/><path [attr.d]="curve()"/></svg>
+      <div class="bs-bands"><label *ngFor="let band of eqBands; let i = index"><input type="range" class="up" min="-18" max="18" step="0.5" [ngModel]="decks[eqSide].eq[i]" (ngModelChange)="setEq(eqSide, i, +$event)" (dblclick)="setEq(eqSide, i, 0)" [title]="decks[eqSide].eq[i] + ' dB'"><small>{{ band[1] }}</small></label></div>
+      <div class="bs-row"><small>PLAYER</small><button type="button" *ngFor="let side of sides" (click)="eqSide = side" [class.lit]="eqSide === side" [attr.aria-pressed]="eqSide === side">{{ side }}</button><button type="button" class="gold" (click)="flatEq(eqSide)" [title]="'BPM.FLAT' | translate">FLAT</button></div>
+    </section>
+  </div>
+</div>

@@ -20,7 +20,7 @@ describe('Windows desktop', () => {
   });
   afterEach(() => { h.desktop.ngOnDestroy(); jasmine.clock().uninstall(); clearDesktopStorage(); });
 
-  const icons = ['explorer', 'music', 'manager', 'player', 'calculator', 'notepad', 'equalizer', 'snake', 'messenger', 'youtube', 'browser', 'minesweeper', 'paint', 'recycle', 'rooms'] as const;
+  const icons = ['explorer', 'music', 'manager', 'player', 'calculator', 'notepad', 'equalizer', 'snake', 'messenger', 'youtube', 'browser', 'minesweeper', 'paint', 'recycle', 'rooms', 'bpm'] as const;
 
   it('opens every program from its icon and brings it to the front', () => {
     for (const icon of icons) {
@@ -34,7 +34,7 @@ describe('Windows desktop', () => {
     expect(h.desktop.wallpaperSettingsOpen).toBeFalse();
   });
 
-  const programs = ['explorer', 'manager', 'messenger', 'youtube', 'browser', 'minesweeper', 'calculator', 'notepad', 'equalizer', 'snake', 'paint', 'recycle', 'rooms'] as const;
+  const programs = ['explorer', 'manager', 'messenger', 'youtube', 'browser', 'minesweeper', 'calculator', 'notepad', 'equalizer', 'snake', 'paint', 'recycle', 'rooms', 'bpm'] as const;
 
   for (const target of programs) {
     it(`handles the ${target} window from the taskbar and its menu`, () => {
@@ -70,6 +70,17 @@ describe('Windows desktop', () => {
       expect(h.desktop.windowFace(target).name).toBeTruthy();
     });
   }
+
+  it('keeps the mixer open on Escape while it plays', () => {
+    h.desktop.openBpm();
+    const close = spyOn(h.desktop, 'close');
+    h.desktop.bpmOutputs.playingChange(true);
+    h.desktop.onEscape();
+    expect(close).not.toHaveBeenCalled();
+    h.desktop.bpmOutputs.playingChange(false);
+    h.desktop.onEscape();
+    expect(close).toHaveBeenCalled();
+  });
 
   it('shows the desktop, brings the windows back and arranges them', () => {
     for (const target of ['calculator', 'notepad', 'paint', 'browser'] as const) h.desktop.toggleTaskWindow(target);

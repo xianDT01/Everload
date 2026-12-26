@@ -63,6 +63,7 @@
         <button class="np-desktop-icon" data-icon="paint" [ngStyle]="desktopIconStyle('paint')" [class.selected]="isDesktopIconSelected('paint')" (click)="runDesktopIcon('paint', $event)"><span class="np-desktop-icon-glyph paint"></span><span>Paint</span></button>
         <button class="np-desktop-icon" data-icon="recycle" [ngStyle]="desktopIconStyle('recycle')" [class.selected]="isDesktopIconSelected('recycle')" (click)="runDesktopIcon('recycle', $event)"><span class="np-desktop-icon-glyph recycle" [class.full]="recycleCount > 0"></span><span>{{ 'WINDOWS.BIN' | translate }}</span></button>
         <button class="np-desktop-icon" data-icon="rooms" [ngStyle]="desktopIconStyle('rooms')" [class.selected]="isDesktopIconSelected('rooms')" (click)="runDesktopIcon('rooms', $event)"><span class="np-desktop-icon-glyph rooms"></span><span>{{ 'ROOMS.TITLE' | translate }}</span></button>
+        <button class="np-desktop-icon" data-icon="bpm" [ngStyle]="desktopIconStyle('bpm')" [class.selected]="isDesktopIconSelected('bpm')" (click)="runDesktopIcon('bpm', $event)"><span class="np-desktop-icon-glyph bpm"></span><span>BPM Studio</span></button>
         <button class="np-desktop-icon" data-icon="settings" [ngStyle]="desktopIconStyle('settings')" [class.selected]="isDesktopIconSelected('settings')" (click)="runDesktopIcon('settings', $event)"><mat-icon class="np-desktop-icon-glyph">settings</mat-icon><span>{{ 'XP_SETTINGS.TITLE' | translate }}</span></button>
       </div>
       <div class="np-desktop-selection" *ngIf="desktopSelection" [ngStyle]="desktopSelectionStyle()"></div>
@@ -125,6 +126,10 @@
         <button class="np-xp-item" (click)="openNotepad()">
           <span class="np-start-item-icon notepad"></span>
           <div><strong>{{ 'WINDOWS.NOTEPAD' | translate }}</strong></div>
+        </button>
+        <button class="np-xp-item" (click)="openBpm()">
+          <span class="np-start-item-icon bpm"></span>
+          <div><strong>BPM Studio</strong></div>
         </button>
         <button class="np-xp-item" (click)="openRooms()">
           <span class="np-start-item-icon rooms"></span>
@@ -1339,6 +1344,24 @@
       <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, 'rooms', 'right', 'bottom')"></span>
     </ng-container>
   </div>
+  <div class="np-notepad-window" *ngIf="bpmOpen" [hidden]="bpmMinimized || isFullscreen" data-desktop-window="bpm" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'bpm'" [class.np-win-maximized]="bpmMaximized"
+       [ngStyle]="{left: bpmWindowPosition.x + 'px', top: bpmWindowPosition.y + 'px', width: bpmWindowSize.width + 'px', height: bpmWindowSize.height + 'px', zIndex: getWindowZIndex('bpm')}">
+    <div class="np-notepad-titlebar" (mousedown)="beginWindowDrag($event, 'bpm')" (dblclick)="toggleBpmMaximize()">
+      <div class="np-notepad-title-copy"><span class="np-task-icon bpm"></span><strong>BPM Studio</strong></div>
+      <div class="np-window-titleactions" (mousedown)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
+        <button type="button" (click)="minimizeWindow('bpm')" [title]="'PLAYER.MINIMIZE' | translate" [attr.aria-label]="'PLAYER.MINIMIZE' | translate">_</button>
+        <button type="button" (click)="toggleBpmMaximize()" [title]="(bpmMaximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate" [attr.aria-label]="(bpmMaximized ? 'PLAYER.RESTORE' : 'PLAYER.MAXIMIZE') | translate">{{ bpmMaximized ? '❐' : '□' }}</button>
+        <button type="button" class="np-explorer-close" (click)="closeBpm()" [title]="'COMMON.CLOSE' | translate" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button>
+      </div>
+    </div>
+    <app-lazy-mount [load]="loadBpm" [inputs]="{owner: settingsUser, visible: !bpmMinimized && !isFullscreen}" [outputs]="bpmOutputs"></app-lazy-mount>
+    <ng-container *ngIf="!bpmMaximized">
+      <span class="np-resize-handle top-left" (mousedown)="beginWindowResize($event, 'bpm', 'left', 'top')"></span>
+      <span class="np-resize-handle top-right" (mousedown)="beginWindowResize($event, 'bpm', 'right', 'top')"></span>
+      <span class="np-resize-handle bottom-left" (mousedown)="beginWindowResize($event, 'bpm', 'left', 'bottom')"></span>
+      <span class="np-resize-handle bottom-right" (mousedown)="beginWindowResize($event, 'bpm', 'right', 'bottom')"></span>
+    </ng-container>
+  </div>
 
   <!-- ═══ RECYCLE BIN ═══ -->
   <div class="np-notepad-window" *ngIf="recycleOpen && !isFullscreen" [hidden]="recycleMinimized" data-desktop-window="recycle" (click)="$event.stopPropagation()" [class.np-win-focused]="activeDesktopWindow === 'recycle'" [class.np-win-maximized]="recycleMaximized"
@@ -1369,6 +1392,7 @@
     <button class="np-ctx-item" (click)="openWallpaperSettings(); closeCtxMenu()">{{ 'WINDOWS.CHANGE_WALLPAPER' | translate }}</button>
     <button class="np-ctx-item" (click)="openCalculator(); closeCtxMenu()">{{ 'WINDOWS.CALCULATOR' | translate }}</button>
     <button class="np-ctx-item" (click)="openNotepad(); closeCtxMenu()">{{ 'WINDOWS.NOTEPAD' | translate }}</button>
+    <button class="np-ctx-item" (click)="openBpm(); closeCtxMenu()">BPM Studio</button>
     <button class="np-ctx-item" (click)="openRooms(); closeCtxMenu()">{{ 'ROOMS.TITLE' | translate }}</button>
     <button class="np-ctx-item" (click)="openPaint(); closeCtxMenu()">Paint</button>
     <button class="np-ctx-item" (click)="openEqualizer(); closeCtxMenu()">{{ 'WINDOWS.EQUALIZER' | translate }}</button>
@@ -1470,6 +1494,9 @@
       </button>
       <button class="np-task-chip" *ngIf="paintOpen" [class.active]="activeDesktopWindow === 'paint' && !paintMinimized" [class.minimized]="paintMinimized" (click)="toggleTaskWindow('paint')" title="Paint">
         <span class="np-task-icon paint"></span><span>Paint</span>
+      </button>
+      <button class="np-task-chip" *ngIf="bpmOpen" [class.active]="activeDesktopWindow === 'bpm' && !bpmMinimized" [class.minimized]="bpmMinimized" (click)="toggleTaskWindow('bpm')" title="BPM Studio">
+        <span class="np-task-icon bpm"></span><span>BPM Studio</span>
       </button>
       <button class="np-task-chip" *ngIf="roomsOpen" [class.active]="activeDesktopWindow === 'rooms' && !roomsMinimized" [class.minimized]="roomsMinimized" (click)="toggleTaskWindow('rooms')" [title]="'ROOMS.TITLE' | translate">
         <span class="np-task-icon rooms"></span><span>{{ 'ROOMS.TITLE' | translate }}</span>

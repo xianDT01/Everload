@@ -55,7 +55,7 @@ El proyecto comenzó como un descargador de vídeo y ha crecido hasta convertirs
 | **Radio online** | Emisoras nacionales e internacionales, búsqueda global, filtros, URL directa, soporte HLS y alternativas ante enlaces caídos. |
 | **Cabina DJ** | Dos decks, mezclador, pitch, crossfader, EQ, filtros, hot cues, VU meters y carga desde NAS o YouTube. |
 | **Herramientas de audio** | Conversión, compresión, recorte e inspección de MP3, M4A, WAV, OGG, AAC, FLAC, OPUS y WMA. |
-| **Modo Windows** | Escritorio inspirado en Windows XP con explorador NAS, Winamp, Music Manager, ventanas redimensionables, papelera, Paint, utilidades, juegos y Messenger. |
+| **Modo Windows** | Escritorio inspirado en Windows XP con explorador NAS, Winamp, Music Manager, ventanas redimensionables, papelera, Paint, BPM Studio (mezclas a dos platos), utilidades, juegos y Messenger. |
 | **Chat y presencia** | Conversaciones privadas, grupos, canales de anuncios, presencia de usuarios, avisos de mensajes, contenido de YouTube compartido, zumbidos y packs de stickers propios, también con sonido. |
 | **Usuarios y administración** | JWT, roles, aprobación y reactivación de cuentas, perfiles, avatares, métricas de recursos, historial de descargas por usuario, auditoría, backups y mantenimiento. |
 | **Experiencia instalada** | PWA, distribución de la APK Android, traducciones ES/EN/GL, avisos offline, notificaciones y controles multimedia del sistema. |

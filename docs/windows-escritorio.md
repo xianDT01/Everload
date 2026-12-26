@@ -9,6 +9,7 @@ El estado de cada ventana sigue en `now-playing-panel.component.ts`; lo nuevo vi
 | Paint | `xp-paint.component.*`, `xp-paint-tools.ts` | al abrirlo |
 | Snake | `xp-snake.component.*`, `snake-game.ts` (reglas) | al abrirlo |
 | Papelera | `xp-recycle-bin.component.*`, `xp-recycle-notes.ts`, `NasTrashService.java` | al abrirla |
+| BPM Studio | `xp-bpm.component.*`, `bpm-analysis.ts` (onda y tempo), `bpm-mix.ts` (reglas), `bpm-sampler.ts` (efectos) | al abrirlo |
 | Salas | `xp-rooms.component.ts` (la página de Modern con los colores del escritorio) | al abrirla |
 | Skins de Winamp | `winamp-skin*.ts`, `winamp-skins.component.ts` | al usarlas |
 
@@ -38,6 +39,19 @@ Panel de control → Escritorio.
 
 Los dibujos se envían como sticker desde un paquete propio llamado «Paint»: el chat no admite imágenes sueltas y así no
 hace falta tocar el servidor. El dibujo sin terminar se conserva en el navegador.
+
+## BPM Studio
+
+Mesa de mezclas con dos reproductores, sobre los mismos platos A y B del modo DJ (`MusicService`), así que comparten sonido
+y solo se usa uno a la vez. Al empezar, pausa la música normal; en una sala, solo en ese equipo.
+
+- El tempo se cuenta en el navegador al cargar cada canción y se guarda para no repetirlo. En las muy rápidas puede salir la
+  mitad: se corrige con ×2 y ÷2, o marcándolo con TAP.
+- SYNC iguala la velocidad, no el golpe: el golpe se ajusta con la tira o con − y +. Si suenan a distinto tempo, los BPM salen en rojo.
+- AUTO MIX funde el final de cada canción con la siguiente de la otra lista.
+- Los nueve efectos se calculan en el navegador: no hay archivos de sonido.
+- No hay escucha previa por auriculares: el navegador usa una sola salida.
+- Las listas y los ajustes se conservan por cuenta. Al cerrar la ventana, los platos vuelven a su estado normal.
 
 ## Skins de Winamp
 

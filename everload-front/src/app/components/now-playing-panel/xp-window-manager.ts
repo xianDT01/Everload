@@ -21,7 +21,8 @@ export const WINDOW_FIELDS: Record<string, WindowFields> = {
   snake: {open: 'snakeOpen', minimized: 'snakeMinimized', fixedSize: true},
   paint: {open: 'paintOpen', minimized: 'paintMinimized', maximized: 'paintMaximized', restore: 'paintRestoreWindow'},
   recycle: {open: 'recycleOpen', minimized: 'recycleMinimized', maximized: 'recycleMaximized', restore: 'recycleRestoreWindow'},
-  rooms: {open: 'roomsOpen', minimized: 'roomsMinimized', maximized: 'roomsMaximized', restore: 'roomsRestoreWindow'}
+  rooms: {open: 'roomsOpen', minimized: 'roomsMinimized', maximized: 'roomsMaximized', restore: 'roomsRestoreWindow'},
+  bpm: {open: 'bpmOpen', minimized: 'bpmMinimized', maximized: 'bpmMaximized', restore: 'bpmRestoreWindow'}
 };
 
 export interface SavedWindow {
