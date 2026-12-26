@@ -27,7 +27,7 @@
         <div class="bs-loops">
           <div class="bs-row"><small>LOOP</small><button type="button" *ngFor="let beats of loops" [class.lit]="deck.loop === beats" [disabled]="!deck.bpm" (click)="toggleLoop(deck.side, beats)" [title]="'BPM.LOOP' | translate:{beats: beats}">{{ beats }}</button></div>
           <div class="bs-row"><button type="button" (click)="tap(deck.side)" [disabled]="!deck.song" [title]="'BPM.TAP' | translate">TAP</button><button type="button" (click)="scaleBpm(deck.side, .5)" [disabled]="!deck.bpm" [title]="'BPM.HALF' | translate">÷2</button><button type="button" (click)="scaleBpm(deck.side, 2)" [disabled]="!deck.bpm" [title]="'BPM.DOUBLE' | translate">×2</button><button type="button" (click)="stop(deck.side)" [attr.aria-label]="'BPM.STOP' | translate" [title]="'BPM.STOP' | translate"><i class="i-stop"></i></button></div>
-          <div class="bs-jog" (pointerdown)="jogStart(deck.side, $event)" (pointermove)="jogMove($event)" [title]="'BPM.JOG' | translate"><i></i></div>
+          <div class="bs-jog" [style.--push]="deck.push + 'px'" (pointerdown)="jogStart(deck.side, $event)" (pointermove)="jogMove($event)" [title]="'BPM.JOG' | translate"><i></i></div>
         </div>
         <button type="button" class="cup" (click)="cup(deck.side)" [disabled]="!deck.song" [title]="'BPM.CUP' | translate">CUP</button>
         <button type="button" class="cue" (click)="cue(deck.side)" [class.lamp]="!!deck.song && !deck.state.playing" [title]="'BPM.CUE' | translate">CUE</button>

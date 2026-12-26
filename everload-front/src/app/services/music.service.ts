@@ -1061,6 +1061,13 @@ export class DeckPlayer {
     this.patch({ loopActive: false });
   }
 
+  /** Exact jump back, without waiting for the browser to announce the position. For whoever needs it on the beat. */
+  followLoop(): void {
+    if (!this.loopActive || this.audio.paused || this.audio.seeking) return;
+    const late = this.audio.currentTime - this.loopEnd;
+    if (late >= 0) this.seek(this.loopStart + (late < this.loopEnd - this.loopStart ? late : 0));
+  }
+
   private checkLoop() {
     if (!this.loopActive) return;
     const t = this.state.currentTime;

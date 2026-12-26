@@ -47,29 +47,32 @@ export class BpmSampler {
   private readonly running = new Set<AudioBufferSourceNode>();
   private volume = 1;
 
-  /** Each key can sound again over itself, as on a real keypad. */
-  play(effect: Effect, ended: () => void = () => {}): void {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    context.resume().catch(() => {}); // Closed before it could start.
-    if (!this.gain) {
-      this.gain = context.createGain();
-      this.gain.gain.value = this.volume;
-      this.analyser = context.createAnalyser();
-      this.gain.connect(this.analyser).connect(context.destination);
-    }
-    let buffer = this.buffers.get(effect);
-    if (!buffer) {
+  /** Turns the sound on beforehand: doing it on the first key makes that key late. */
+  prepare(): void {
+    if (this.context) return;
+    const context = this.context = new AudioContext();
+    this.gain = context.createGain();
+    this.gain.gain.value = this.volume;
+    this.analyser = context.createAnalyser();
+    this.gain.connect(this.analyser).connect(context.destination);
+    for (const effect of EFFECTS) {
       const samples = renderEffect(effect, context.sampleRate);
-      buffer = context.createBuffer(1, samples.length, context.sampleRate);
+      const buffer = context.createBuffer(1, samples.length, context.sampleRate);
       buffer.getChannelData(0).set(samples);
       this.buffers.set(effect, buffer);
     }
+  }
+
+  /** Each key can sound again over itself, as on a real keypad. */
+  play(effect: Effect, ended: () => void = () => {}): void {
+    this.prepare();
+    const context = this.context!;
+    context.resume().catch(() => {}); // Closed before it could start.
     const source = context.createBufferSource();
-    source.buffer = buffer;
+    source.buffer = this.buffers.get(effect)!;
     source.playbackRate.value = 1 + this.pitch;
     source.onended = () => { this.running.delete(source); ended(); };
-    source.connect(this.gain);
+    source.connect(this.gain!);
     this.running.add(source);
     source.start();
   }

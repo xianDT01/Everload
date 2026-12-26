@@ -24,6 +24,7 @@ class FakePlayer {
   setPlaybackRate(playbackRate: number) { this.set({ playbackRate }); }
   setEqBand(band: number, value: number) { this.eq[band] = value; }
   setLoop(loopStart: number, loopEnd: number, loopActive: boolean) { this.set({ loopStart, loopEnd, loopActive }); }
+  followLoop = jasmine.createSpy('followLoop');
   disableLoop() { this.set({ loopActive: false }); }
   getTimeDomainData() { return new Uint8Array(16).fill(192); }
 }
@@ -137,7 +138,10 @@ describe('XpBpmComponent', () => {
     bpm.jogMove({ clientX: 145 } as any); expect(a.state.currentTime).toBeCloseTo(50.45);
     bpm.toggle('A'); bpm.jogMove({ clientX: 245 } as any);
     expect(bpm.decks.A.bend).toBe(0.12); tick(150); expect(bpm.decks.A.bend).toBe(0);
-    bpm.release(); bpm.cup('A'); expect([a.state.playing, a.state.currentTime]).toEqual([true, 30]);
+    expect(bpm.decks.A.push).toBe(36); bpm.release(); expect(bpm.decks.A.push).toBe(0);
+    a.followLoop.calls.reset(); bpm.toggleLoop('A', 1); tick(20); expect(a.followLoop).toHaveBeenCalled();
+    bpm.toggleLoop('A', 1); a.followLoop.calls.reset(); tick(50); expect(a.followLoop).not.toHaveBeenCalled();
+    bpm.cup('A'); expect([a.state.playing, a.state.currentTime]).toEqual([true, 30]);
     bpm.search('A', 1); tick(300); bpm.release(); tick(1000); expect(a.state.currentTime).toBe(36);
     bpm.search('A', -1); bpm.release(); expect(a.state.currentTime).toBe(34);
     bpm.stop('A'); expect([a.state.playing, a.state.currentTime]).toEqual([false, 0]);
@@ -259,8 +263,12 @@ describe('XpBpmComponent', () => {
     expect(root().querySelector('[data-deck=A] .bs-time')!.textContent).toBe('01:05.4');
     const meter = (id: string) => Number(root().querySelector<HTMLElement>(`[data-meter=${id}]`)!.style.getPropertyValue('--level'));
     expect(meter('A')).toBeGreaterThan(0.7); expect(meter('B')).toBe(0);
-    expect(meter('M')).toBeGreaterThan(0); expect(meter('M')).toBeLessThan(meter('A'));
+    expect(meter('M')).toBe(meter('A'));
     expect(bpm.place('A')).toBe('--');
+    // Without an analysed wave it is drawn with what is heard.
+    bpm.decks.A.peaks = []; (bpm as any).paint(1000);
+    expect(bpm.decks.A.heard[Math.floor(65.4 / 200 * 400)]).toBeGreaterThan(0.5);
+    expect(root().querySelector<HTMLElement>('[data-deck=A]')!.style.getPropertyValue('--turn')).toContain('px');
     bpm.decks.A.remain = true; (bpm as any).paint(1000);
     expect(root().querySelector('[data-deck=A] .bs-time')!.textContent).toBe('02:14.6');
   });

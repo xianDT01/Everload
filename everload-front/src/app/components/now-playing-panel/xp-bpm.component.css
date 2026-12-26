@@ -9,6 +9,7 @@
 .bs button { min-width: 0; min-height: 20px; padding: 1px 6px; border: 1px solid; border-color: #9a9db0 #2b2c38 #2b2c38 #9a9db0; border-radius: 2px; background: linear-gradient(#34353f, #101015); color: var(--ink); cursor: pointer; }
 .bs button:hover:not(:disabled) { background: linear-gradient(#4a4c5b, #1d1d26); }
 .bs button:active:not(:disabled) { border-color: #2b2c38 #9a9db0 #9a9db0 #2b2c38; }
+.bs :is(.hold, .bs-find button, .cup):active:not(:disabled) { background: linear-gradient(#ffe07a, #d99515); color: #221500; }
 .bs button:disabled { color: #696b7b; cursor: default; }
 .bs button.lit, .bs button.lit:hover:not(:disabled) { background: linear-gradient(#ffe07a, #d99515); color: #221500; }
 .bs button.gold { border-color: #d9c26a #5b4d1d #5b4d1d #d9c26a; }
@@ -54,8 +55,9 @@
 .bs-find { display: grid; gap: 2px; }
 .bs-loops { display: grid; gap: 4px; align-content: space-between; }
 .bs-row { display: flex; gap: 3px; align-items: center; } .bs-row button { flex: 1; padding: 1px 2px; }
-.bs-jog { position: relative; height: 16px; border: 1px solid; border-color: #000 var(--edge) var(--edge) #000; background: repeating-linear-gradient(90deg, #7a7d95 0 1px, #1d1e28 1px 7px); cursor: ew-resize; touch-action: none; }
-.bs-jog i { position: absolute; top: -1px; bottom: -1px; left: calc(50% - 13px); width: 26px; border: 1px solid #000; border-radius: 2px; background: linear-gradient(90deg, #6d7088, #fff 45%, #33343f 48% 52%, #fff 55%, #6d7088); pointer-events: none; }
+.bs-jog { position: relative; height: 16px; border: 1px solid; border-color: #000 var(--edge) var(--edge) #000; background: repeating-linear-gradient(90deg, #a9adc9 0 2px, #1d1e28 2px 14px) var(--turn, 0) 0 / 14px 100%; cursor: ew-resize; touch-action: none; }
+.bs-jog i { position: absolute; top: -1px; bottom: -1px; left: calc(50% - 13px); width: 26px; border: 1px solid #000; border-radius: 2px; background: linear-gradient(90deg, #6d7088, #fff 45%, #33343f 48% 52%, #fff 55%, #6d7088); transform: translateX(var(--push, 0)); transition: transform .18s ease-out; pointer-events: none; }
+.bs-jog:active i { transition: none; box-shadow: 0 0 6px #ffe07a; }
 .bs .cup { align-self: center; min-height: 44px; padding: 0; background: linear-gradient(#26262f, #050507); font-weight: bold; font-size: 14px; }
 .bs :is(.cue, .play) { border: 3px outset #d6d8e2; border-radius: 3px; font-weight: bold; font-size: 14px; }
 .bs .cue, .bs .cue:hover:not(:disabled) { border-color: #ff8a80 #7d0b06 #7d0b06 #ff8a80; background: #a3130c; color: #1f0000; }

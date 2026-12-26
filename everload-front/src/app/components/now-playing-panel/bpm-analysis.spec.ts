@@ -127,6 +127,7 @@ describe('BPM sampler and equaliser', () => {
   it('is silent until a key is pressed and can close', () => {
     const sampler = new BpmSampler();
     sampler.setVolume(0); expect(sampler.data()).toBeNull();
+    sampler.prepare(); sampler.prepare(); expect(sampler.data()).toBeNull();
     sampler.pitch = 0.2; sampler.play('CLAP'); sampler.play('CLAP');
     expect(sampler.data()!.length).toBeGreaterThan(0);
     sampler.stop(); sampler.close(); sampler.close();

@@ -13,6 +13,8 @@ import { BpmSampler, EFFECTS, Effect } from './bpm-sampler';
 /** Songs over this size are not downloaded a second time just to count beats. */
 const MAX_ANALYSED = 70 * 1024 * 1024;
 const FOLDER_PAGE = 200;
+/** Slices of the waveform that is drawn while listening. */
+const HEARD = 400;
 
 type Channel = Side | 'S' | 'M';
 
@@ -21,7 +23,11 @@ interface Deck {
   bpm: number; peaks: number[]; analysing: boolean; taps: number[]; cue: number;
   pitch: number; bend: number; eq: number[]; loop: number; remain: boolean;
   /** When the last position arrived, to draw the time in between. */
-  stamp: number; analysis?: AbortController;
+  stamp: number;
+  /** How far the hand has taken the strip, in pixels. */
+  push: number;
+  /** Loudness heard so far, for songs too long to analyse. */
+  heard: number[]; analysis?: AbortController;
 }
 
 /** Two players, a keypad of effects, a mixer and an archive, in the manner of the DJ programs of the Windows XP days. */
@@ -73,7 +79,8 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
   private beats: Record<string, number> = {};
   private dragged: { from: Side | null; index: number; song: BpmSong } | null = null;
   private jogTimer?: ReturnType<typeof setTimeout>;
-  private jog: { side: Side; x: number } | null = null;
+  private jog: { side: Side; x: number; from: number; reach: number } | null = null;
+  private loopTimer?: ReturnType<typeof setInterval>;
   private seekTimer?: ReturnType<typeof setInterval>;
   private readonly peaks: Partial<Record<Channel, number>> = {};
 
@@ -124,11 +131,12 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.sampler.prepare();
     this.zone.runOutsideAngular(() => {
       let last = 0;
       const loop = (now: number) => {
+        this.frame = requestAnimationFrame(loop); // First: a failed drawing must not freeze the rest.
         if (this.visible && !document.hidden && now - last >= (this.playing ? 33 : 250)) { last = now; this.paint(now); }
-        this.frame = requestAnimationFrame(loop);
       };
       this.frame = requestAnimationFrame(loop);
     });
@@ -139,6 +147,7 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
     this.stopFade();
     clearTimeout(this.jogTimer);
     clearInterval(this.seekTimer);
+    clearInterval(this.loopTimer);
     this.sampler.close();
     this.subs.unsubscribe();
     for (const side of this.sides) {
@@ -155,7 +164,7 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private newDeck(side: Side, player: DeckPlayer): Deck {
     return { side, player, state: player.state, song: null, bpm: 0, peaks: [], analysing: false, taps: [], cue: 0,
-      pitch: 0, bend: 0, eq: this.eqBands.map(() => 0), loop: 0, remain: false, stamp: 0 };
+      pitch: 0, bend: 0, eq: this.eqBands.map(() => 0), loop: 0, remain: false, stamp: 0, push: 0, heard: [] };
   }
 
   // ── Players ───────────────────────────────────────────────────────────────
@@ -167,12 +176,21 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
     // Loading a song puts the speed back to normal.
     if (state.duration > 0 && !before.duration) this.applyPitch(deck, true);
     if (!state.loopActive) deck.loop = 0;
+    this.watchLoops();
     const playing = this.decks ? this.sides.some(side => this.decks[side].state.playing) : false;
     if (playing !== this.playing) { this.playing = playing; this.playingChange.emit(playing); }
     if (this.auto && state.playing && !this.fadingTo && state.duration > 0) {
       const left = (state.duration - state.currentTime) / this.rate(deck);
       if (left <= this.fade && state.duration > this.fade * 2) void this.mixNext(deck.side);
     }
+  }
+
+  /** The browser announces the position four times a second, too few to repeat on the beat. */
+  private watchLoops(): void {
+    const needed = this.sides.some(side => this.decks?.[side].state.loopActive && this.decks[side].state.playing);
+    if (needed === !!this.loopTimer) return;
+    clearInterval(this.loopTimer);
+    this.loopTimer = needed ? this.zone.runOutsideAngular(() => setInterval(() => this.sides.forEach(side => this.decks[side].player.followLoop()), 5)) : undefined;
   }
 
   private onEnded(side: Side): void {
@@ -199,7 +217,7 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
   private async put(side: Side, song: BpmSong): Promise<void> {
     const deck = this.decks[side];
     deck.analysis?.abort();
-    Object.assign(deck, { song, bpm: song.track.bpm || 0, peaks: [], taps: [], cue: 0, analysing: false });
+    Object.assign(deck, { song, bpm: song.track.bpm || 0, peaks: [], heard: [], taps: [], cue: 0, analysing: false });
     deck.player.disableLoop();
     this.analyse(deck, song);
     await deck.player.load(song.track, song.pathId);
@@ -298,7 +316,11 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @HostListener('window:pointerup')
   @HostListener('window:blur')
-  release(): void { this.jog = null; clearInterval(this.seekTimer); for (const side of this.sides) this.setBend(side, 0); }
+  release(): void {
+    this.jog = null;
+    clearInterval(this.seekTimer);
+    for (const side of this.sides) { this.decks[side].push = 0; this.setBend(side, 0); }
+  }
 
   private applyPitch(deck: Deck, always = false): void {
     if (always || deck.state.playbackRate !== this.rate(deck)) deck.player.setPlaybackRate(this.rate(deck));
@@ -348,7 +370,8 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
   jogStart(side: Side, event: PointerEvent): void {
     if (!this.decks[side].song) return;
     event.preventDefault();
-    this.jog = { side, x: event.clientX };
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.jog = { side, x: event.clientX, from: event.clientX, reach: Math.max(0, box.width / 2 - 14) };
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
   /** Playing it bends the speed; stopped it looks for the exact point. */
@@ -357,6 +380,7 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
     const deck = this.decks[this.jog.side];
     const moved = event.clientX - this.jog.x;
     this.jog.x = event.clientX;
+    deck.push = Math.max(-this.jog.reach, Math.min(this.jog.reach, event.clientX - this.jog.from));
     if (deck.state.playing) {
       this.setBend(this.jog.side, Math.max(-0.12, Math.min(0.12, moved / 60)));
       clearTimeout(this.jogTimer); // A still hand no longer pushes.
@@ -530,14 +554,18 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
       const text = clock(deck.remain && state.duration ? (state.duration - elapsed) / this.rate(deck) : elapsed);
       const display = root.querySelector('.bs-time')!;
       if (display.textContent !== text) display.textContent = text;
+      root.style.setProperty('--turn', `${(elapsed * 100 % 14).toFixed(1)}px`);
+      if (state.playing && !deck.peaks.length && state.duration > 0) {
+        const at = Math.floor(elapsed / state.duration * HEARD);
+        deck.heard[at] = Math.max(deck.heard[at] ?? 0, this.level(deck.player.getTimeDomainData()) ** 2);
+      }
       this.paintWave(root.querySelector('canvas')!, deck, elapsed);
       root.querySelector('.bs-lcd')!.classList.toggle('ending', state.playing && state.duration > 0 && state.duration - elapsed < 20);
     }
     const levels: Record<Channel, number> = { A: 0, B: 0, S: this.level(this.sampler.data()), M: 0 };
     for (const side of this.sides) levels[side] = this.decks[side].state.playing ? this.level(this.decks[side].player.getTimeDomainData()) : 0;
-    // The music is measured before its fader; the master shows what really comes out.
-    const out = (level: number, gain: number) => level && gain ? Math.max(0, level + 20 * Math.log10(gain) / 36) : 0;
-    levels.M = Math.max(levels.S, ...this.sides.map(side => out(levels[side], this.gain(side) * this.gain('M') * crossGain(side, this.cross))));
+    // The faders have already acted on what is measured.
+    levels.M = Math.max(levels.A, levels.B, levels.S);
     for (const id of ['A', 'B', 'S', 'M'] as const) {
       const meter = this.host.nativeElement.querySelector<HTMLElement>(`[data-meter="${id}"]`);
       if (!meter) continue;
@@ -568,7 +596,7 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
     pen.clearRect(0, 0, width, height);
     if (loopActive) { pen.fillStyle = '#ffb02e55'; pen.fillRect(at(loopStart), 0, Math.max(2, at(loopEnd) - at(loopStart)), height); }
     for (let x = 0; x < width; x += 3) {
-      const peak = deck.peaks.length ? deck.peaks[Math.floor(x / width * deck.peaks.length)] : 0;
+      const peak = deck.peaks.length ? deck.peaks[Math.floor(x / width * deck.peaks.length)] : deck.heard[Math.floor(x / width * HEARD)] ?? 0;
       const tall = Math.max(1, peak * (height - 2));
       pen.fillStyle = x < at(elapsed) ? '#4a5aa8' : '#c9d6ff';
       pen.fillRect(x, (height - tall) / 2, 2, tall);

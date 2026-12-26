@@ -1,3 +1,5 @@
+/* The windows are flex boxes: without this a minimised one would stay on screen. */
+[data-desktop-window][hidden] { display: none !important; }
 /* Auxiliary desktop windows only; player skins keep their own chrome. */
 .np-desktop-shell :is(.np-explorer-window, .np-music-manager-window, .np-messenger-window, .np-youtube-window, .np-browser-window, .np-mines-window, .np-calc-window, .np-notepad-window, .np-eq-window, .np-snake-window) {
   border-radius: 6px 6px 0 0;
