@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +50,6 @@ class AdminDashboardServiceTest {
         assertEquals(2, summary.downloadsToday());
         assertEquals(7, summary.downloadsByDay().size());
         assertEquals(4096, summary.databaseSizeBytes());
-        assertNotNull(summary.jvmHeapMaxBytes());
+        assertTrue(summary.jvmHeapMaxBytes() > 0);
     }
 }

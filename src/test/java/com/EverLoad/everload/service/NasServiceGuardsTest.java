@@ -118,7 +118,7 @@ class NasServiceGuardsTest {
         nas.downloadFileToResponse(1L, name, response);
         assertEquals(type, response.getContentType());
         assertEquals("data", response.getContentAsString());
-        assertThrows(IllegalArgumentException.class, () -> nas.downloadFileToResponse(1L, "a", new MockHttpServletResponse()));
+        assertThrows(IllegalArgumentException.class, () -> nas.downloadFileToResponse(1L, "a", response));
     }
 
     @Test void setupOnlyShowsFoldersInsideTheStorage() {

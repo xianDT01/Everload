@@ -17,6 +17,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class NasYtDlpServiceTest {
 
@@ -54,7 +55,7 @@ class NasYtDlpServiceTest {
         job.status = NasYtDlpService.YtDlpJob.Status.DONE;
         job.resultPath = "/nas/Music/song.mp3";
         var nas = (NasService) ReflectionTestUtils.getField(service, "nasService");
-        org.mockito.Mockito.when(nas.isTrackAvailable(3L, job.resultPath)).thenReturn(true, false);
+        when(nas.isTrackAvailable(3L, job.resultPath)).thenReturn(true, false);
         assertEquals(first, service.queue("same-video", "Song", 3L, "Music", "mp3"));
         org.junit.jupiter.api.Assertions.assertNotEquals(first, service.queue("same-video", "Song", 3L, "Music", "mp3"));
         verify(executor, times(2)).submit(any(Runnable.class));
@@ -62,10 +63,10 @@ class NasYtDlpServiceTest {
 
     @Test void differentUsersAndDestinationsDoNotShareJobs() {
         var history = (DownloadHistoryService) ReflectionTestUtils.getField(service, "downloadHistoryService");
-        org.mockito.Mockito.when(history.currentUsername()).thenReturn("one");
+        when(history.currentUsername()).thenReturn("one");
         String first = service.queue("video", "Song", 3L, "Music", "mp3");
         org.junit.jupiter.api.Assertions.assertNotEquals(first, service.queue("video", "Song", 3L, "Other", "mp3"));
-        org.mockito.Mockito.when(history.currentUsername()).thenReturn("two");
+        when(history.currentUsername()).thenReturn("two");
         org.junit.jupiter.api.Assertions.assertNotEquals(first, service.queue("video", "Song", 3L, "Music", "mp3"));
     }
 

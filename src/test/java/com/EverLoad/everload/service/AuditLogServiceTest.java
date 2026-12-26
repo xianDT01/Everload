@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,7 +34,7 @@ class AuditLogServiceTest {
         audit.log("CLEANUP", "Log", "1", null);
 
         ArgumentCaptor<AuditLog> saved = ArgumentCaptor.forClass(AuditLog.class);
-        verify(repository, org.mockito.Mockito.times(2)).save(saved.capture());
+        verify(repository, times(2)).save(saved.capture());
         assertEquals("jefa", saved.getAllValues().get(0).getAdminUsername());
         assertEquals("ana", saved.getAllValues().get(0).getTargetId());
         assertEquals("system", saved.getAllValues().get(1).getAdminUsername());

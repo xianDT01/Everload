@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
@@ -54,7 +55,7 @@ class AcoustIdIdentifyTest {
         assertTrue(service.identify(1L, "a.mp3").error().contains("no configurada"));
         when(config.getAcoustidApiKey()).thenThrow(new IllegalStateException("roto"));
         assertTrue(service.identify(1L, "a.mp3").error().contains("API key"));
-        org.mockito.Mockito.doReturn("clave").when(config).getAcoustidApiKey();
+        doReturn("clave").when(config).getAcoustidApiKey();
         when(nas.resolveValidatedPath(1L, "../x")).thenThrow(new SecurityException("fuera"));
         assertTrue(service.identify(1L, "../x").error().contains("no accesible"));
     }

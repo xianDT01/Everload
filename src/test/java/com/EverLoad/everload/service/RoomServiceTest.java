@@ -182,7 +182,8 @@ class RoomServiceTest {
                 () -> service.connect("bea", id), () -> service.summary("bea", id));
         for (var action : actions) assertEquals(403, assertThrows(ResponseStatusException.class, action).getStatusCode().value());
         assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.join(ana, "nowhere")).getStatusCode().value());
-        assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.create(ana, new Settings(null, null, null, null))).getStatusCode().value());
+        Settings nameless = new Settings(null, null, null, null);
+        assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.create(ana, nameless)).getStatusCode().value());
     }
 
     @Test void theQueueIsVotedPausedAndEmptied() {

@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -108,6 +109,6 @@ class UserServiceTest {
         when(repository.countByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE)).thenReturn(1L);
         assertThrows(IllegalArgumentException.class, () -> service.deleteUser(5L));
         org.mockito.Mockito.verifyNoInteractions(deletion);
-        verify(repository, org.mockito.Mockito.never()).hardDeleteById(5L);
+        verify(repository, never()).hardDeleteById(5L);
     }
 }

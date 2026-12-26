@@ -25,6 +25,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -99,7 +100,7 @@ class ChatGroupsTest {
         when(groups.findAllByType(GroupType.ANNOUNCEMENT)).thenReturn(List.of(news));
         when(groups.findGroupsByUserId(2L)).thenReturn(List.of(news, band));
         when(messages.findTop100ByGroupOrderBySentAtDesc(band)).thenReturn(List.of(ChatMessage.builder().group(band).sender(ana)
-                .messageType(MessageType.TEXT).content("hola").sentAt(LocalDateTime.of(2026, 1, 1, 0, 0)).build()));
+                .messageType(MessageType.TEXT).content("hola").sentAt(LocalDateTime.of(2026, Month.JANUARY, 1, 0, 0)).build()));
 
         List<ChatGroupDto> list = chat.getGroupsForUser(beto);
 
