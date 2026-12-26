@@ -69,6 +69,7 @@ export class XpMediaPlayerComponent extends DesktopPlayer {
   enter(branch: Branch): void { if (branch.kind) this.go(branch.kind, branch.id); else this.fold(branch); }
   reveal = (index: number): void => { const view = this.list; if (!view) return; const { start, end } = { start: view.measureScrollOffset() / 18, end: (view.measureScrollOffset() + view.getViewportSize()) / 18 }; if (index < start + 1) view.scrollToIndex(index); else if (index > end - 2) view.scrollToOffset((index + 2) * 18 - view.getViewportSize()); };
 
+  get skinName(): string { return this.panel.skinOptions.find(option => option.id === this.skin)?.name ?? ''; }
   apply(): void { if (this.skin !== 'wmp') this.panel.setSkin(this.skin); else this.go('now'); }
 
   bar(name: string, event: MouseEvent): void { this.openMenu(event, this.entries(name), name); }

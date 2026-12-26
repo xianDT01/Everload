@@ -75,6 +75,8 @@ pone su diseño y lo que tiene de particular. Al panel solo le piden lo que decl
 - Un disco es su nombre más su carpeta, con el orden de los ficheros. Lleva el artista que tenga al menos la mitad de los temas.
 - Media Player: Reproducción en curso, Guía, Biblioteca y Selector de aspectos. Mac: claro u oscuro, cola y letra al lado.
   foobar2000: lista de álbumes, pestañas y agrupado por disco mientras no se ordene por una columna.
+- Las fotos del selector (`assets/images/players`) son capturas de estos mismos reproductores con canciones inventadas: si
+  cambia el diseño, hay que repetirlas.
 - Los iconos y formas están dibujados para Everload; no hay gráficos de los programas originales.
 
 Los menús de los demás programas salen de `appMenus` y `openAppMenu`, con el mismo componente.

@@ -132,8 +132,9 @@ describe('Players of the desktop', () => {
     page.querySelectorAll<HTMLElement>('.features button')[3].click(); media.detectChanges();
     expect(page.querySelector<HTMLButtonElement>('.sample .use')!.disabled).toBeTrue();
     page.querySelectorAll<HTMLElement>('.skins li button')[1].click(); media.detectChanges();
-    page.querySelector<HTMLElement>('.sample .use')!.click();
-    expect(w.panel.setSkin).toHaveBeenCalledOnceWith('macos');
+    expect(page.querySelector('.photo img:not([hidden])')!.getAttribute('src')).toContain('macos.webp');
+    page.querySelector<HTMLElement>('.sample .use')!.click(); page.querySelector<HTMLElement>('.photo')!.click();
+    expect(w.panel.setSkin.calls.allArgs()).toEqual([['macos'], ['macos']]);
     const mac = w.player(MacMusicComponent); mac.nativeElement.querySelectorAll('.extras button')[2].click(); mac.detectChanges();
     expect(mac.nativeElement.querySelector('app-player-menu')).not.toBeNull();
   });
