@@ -27,7 +27,12 @@ describe('ModernRecapComponent', () => {
     expect(recap.weekday).toMatch(/fri|vier|venr/i);
     expect(recap.months[2]).toEqual(jasmine.objectContaining({ height: 100, best: true }));
     expect(recap.months[3].height).toBe(25);
-    expect(fixture.nativeElement.querySelectorAll('.rc-chart li').length).toBe(36);
+    expect(fixture.nativeElement.querySelectorAll('.rc-chart li').length).toBe(19);
+    expect(fixture.nativeElement.querySelectorAll('.rc-clock li:not(.rc-hour)').length).toBe(24);
+    expect(recap.hour?.name).toBe('23:00');
+    fixture.nativeElement.querySelector('.rc-clock li').dispatchEvent(new Event('mouseenter')); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.rc-hour b').textContent).toBe('0:00');
+    expect(fixture.nativeElement.querySelectorAll('.rc-podium li').length).toBe(2);
     recap.save(); recap.save();
     expect(music.savePlaylist).toHaveBeenCalledTimes(1);
     expect(music.savePlaylist.calls.mostRecent().args[1].map((track: any) => [track.source, track.nasPathId])).toEqual([['nas', 3], ['ytmusic', -20]]);

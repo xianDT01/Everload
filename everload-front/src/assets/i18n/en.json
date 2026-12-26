@@ -2184,6 +2184,7 @@
   "RECAP.TOP_ARTISTS": "Your artists",
   "RECAP.BY_MONTH": "Plays by month",
   "RECAP.BY_HOUR": "Plays by hour",
+  "RECAP.BY_DAY": "Plays by day of the week",
   "RECAP.BUSIEST": "The day with most music: {{day}}, with {{count}} plays.",
   "RECAP.MORNING": "You listen mostly in the morning, and most of all on {{day}}.",
   "RECAP.AFTERNOON": "You listen mostly in the afternoon, and most of all on {{day}}.",

@@ -1,21 +1,37 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, Directive, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { filter, Subscription } from 'rxjs';
 import { MusicService, RecapDto, RecapSong } from '../../../../services/music.service';
 import { NotificationService } from '../../../../services/notification.service';
-import { recapTrack } from './recap-story';
-import { RecapStoryComponent } from './recap-story.component';
+import { persona, recapTrack } from './recap-story';
+import { CountUpDirective, RecapStoryComponent } from './recap-story.component';
 
 const SEEN = 'everload.recap.seen';
 
 interface Bar { label: string; name: string; value: number; height: number; best: boolean; }
 
+/** Marks the element the first time it is on screen, so its animations begin when they can be seen. */
+@Directive({ selector: '[appReveal]', standalone: true })
+export class RevealDirective implements OnInit, OnDestroy {
+  private watcher?: IntersectionObserver;
+  constructor(private readonly host: ElementRef<HTMLElement>) {}
+  ngOnInit(): void {
+    const element = this.host.nativeElement;
+    this.watcher = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      element.classList.add('in'); this.watcher?.disconnect();
+    }, { threshold: .15 });
+    this.watcher.observe(element);
+  }
+  ngOnDestroy(): void { this.watcher?.disconnect(); }
+}
+
 /** The listening year of this person, told in one page. */
 @Component({
-  selector: 'app-modern-recap', standalone: true, imports: [CommonModule, MatIconModule, RouterModule, TranslateModule, RecapStoryComponent],
+  selector: 'app-modern-recap', standalone: true, imports: [CommonModule, MatIconModule, RouterModule, TranslateModule, RecapStoryComponent, CountUpDirective, RevealDirective],
   templateUrl: './modern-recap.component.html', styleUrls: ['./modern-recap.component.css']
 })
 export class ModernRecapComponent implements OnInit, OnDestroy {
@@ -24,6 +40,12 @@ export class ModernRecapComponent implements OnInit, OnDestroy {
   failed = false;
   months: Bar[] = [];
   hours: Bar[] = [];
+  days: Bar[] = [];
+  /** The hour shown in the middle of the clock. */
+  hour: Bar | null = null;
+  persona = '';
+  /** Covers for the moving wall of the header, repeated until they fill it. */
+  wall: RecapSong[] = [];
   /** Translation key of the part of the day with more music. */
   moment = '';
   weekday = '';
@@ -56,6 +78,8 @@ export class ModernRecapComponent implements OnInit, OnDestroy {
     });
   }
 
+  get peak(): Bar | null { return this.hours.find(bar => bar.best) ?? null; }
+
   cover(song: RecapSong): string { return this.music.getPlaybackCoverUrl(recapTrack(this.music, song), song.nasPathId); }
 
   play(index: number): void { this.music.setQueue(this.recap!.topSongs[index].nasPathId ?? 0, this.recap!.topSongs.map(song => recapTrack(this.music, song)), index); }
@@ -75,7 +99,7 @@ export class ModernRecapComponent implements OnInit, OnDestroy {
 
   date(day: string): string { return new Date(day + 'T12:00').toLocaleDateString(this.locale, { weekday: 'long', day: 'numeric', month: 'long' }); }
 
-  private get locale(): string | undefined { return this.translate.currentLang || undefined; }
+  get locale(): string | undefined { return this.translate.currentLang || undefined; }
 
   openStory(): void {
     this.story = true;
@@ -89,6 +113,11 @@ export class ModernRecapComponent implements OnInit, OnDestroy {
     const month = (index: number) => new Date(2024, index, 15);
     this.months = this.bars(recap.months, index => name({ month: 'narrow' })(month(index)), index => name({ month: 'long' })(month(index)));
     this.hours = this.bars(recap.hours, index => index % 6 ? '' : `${index}`, index => `${index}:00`);
+    this.hour = this.peak;
+    this.days = this.bars(recap.weekdays, index => name({ weekday: 'short' })(new Date(2024, 0, 1 + index)), index => name({ weekday: 'long' })(new Date(2024, 0, 1 + index)));
+    this.persona = 'RECAP.P_' + persona(recap);
+    const covers = recap.topSongs.slice(0, 18);
+    this.wall = covers.length ? Array.from({ length: 18 }, (_, index) => covers[index % covers.length]) : [];
     const sum = (...hours: number[]) => hours.reduce((total, hour) => total + recap.hours[hour], 0);
     const parts: [string, number][] = [['MORNING', sum(6, 7, 8, 9, 10, 11)], ['AFTERNOON', sum(12, 13, 14, 15, 16, 17, 18, 19)],
       ['EVENING', sum(20, 21, 22, 23)], ['NIGHT', sum(0, 1, 2, 3, 4, 5)]];

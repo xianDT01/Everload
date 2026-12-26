@@ -2227,6 +2227,7 @@
   "RECAP.TOP_ARTISTS": "Os teus artistas",
   "RECAP.BY_MONTH": "Reproducións por mes",
   "RECAP.BY_HOUR": "Reproducións por hora",
+  "RECAP.BY_DAY": "Reproducións por día da semana",
   "RECAP.BUSIEST": "O día con máis música: {{day}}, con {{count}} reproducións.",
   "RECAP.MORNING": "Escoitas sobre todo pola mañá, e máis ca nunca o {{day}}.",
   "RECAP.AFTERNOON": "Escoitas sobre todo pola tarde, e máis ca nunca o {{day}}.",
