@@ -29,6 +29,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -81,7 +82,7 @@ public class HlsStreamService {
 
         if (isHlsReady(job)) {
             job.status = STATUS_READY;
-            job.progress = 100;
+            job.progress(100);
             job.error = null;
             return hlsJobResponse(job);
         }
@@ -101,7 +102,7 @@ public class HlsStreamService {
         HlsCacheJob job = buildHlsJob(pathId, relativePath, file);
         if (isHlsReady(job)) {
             job.status = STATUS_READY;
-            job.progress = 100;
+            job.progress(100);
             job.error = null;
         }
         return hlsJobResponse(job);
@@ -174,7 +175,7 @@ public class HlsStreamService {
             job.fileSizeBytes = file.length();
             job.eligible = eligible;
             job.status = initialHlsStatus(eligible, dir);
-            job.progress = STATUS_READY.equals(job.status) ? 100 : 0;
+            job.progress(STATUS_READY.equals(job.status) ? 100 : 0);
             return job;
         });
     }
@@ -190,7 +191,7 @@ public class HlsStreamService {
         body.put("eligible", job.eligible);
         body.put("status", job.status);
         body.put("ready", STATUS_READY.equals(job.status));
-        body.put("progress", job.progress);
+        body.put("progress", job.progress.get());
         body.put("durationSeconds", job.durationSeconds);
         body.put("fileSizeBytes", job.fileSizeBytes);
         if (job.error != null && !job.error.isBlank()) body.put("error", job.error);
@@ -203,7 +204,7 @@ public class HlsStreamService {
 
     private void startHlsJob(HlsCacheJob job, File file) {
         job.status = "RUNNING";
-        job.progress = Math.max(job.progress, 5);
+        job.advance(5);
         job.error = null;
 
         hlsExecutor.submit(() -> {
@@ -241,11 +242,11 @@ public class HlsStreamService {
                 Files.createDirectories(job.dir.getParent());
                 Files.move(tmpDir, job.dir, StandardCopyOption.REPLACE_EXISTING);
                 job.status = STATUS_READY;
-                job.progress = 100;
+                job.progress(100);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 job.status = "FAILED";
-                job.progress = 0;
+                job.progress(0);
                 job.error = "Preparacion HLS interrumpida";
                 try { deleteDirectory(tmpDir); } catch (IOException cleanupError) {
                     log.debug("Could not clean interrupted HLS temp dir {}", tmpDir, cleanupError);
@@ -253,7 +254,7 @@ public class HlsStreamService {
                 log.warn("HLS cache interrupted for {}", file.getName());
             } catch (Exception e) {
                 job.status = "FAILED";
-                job.progress = 0;
+                job.progress(0);
                 job.error = e.getMessage();
                 try { deleteDirectory(tmpDir); } catch (IOException cleanupError) {
                     log.debug("Could not clean failed HLS temp dir {}", tmpDir, cleanupError);
@@ -299,7 +300,7 @@ public class HlsStreamService {
         int seconds = parseFfmpegTimeSeconds(time);
         if (seconds <= 0) return;
         int pct = Math.max(5, Math.min(95, (int) ((seconds * 100.0) / job.durationSeconds)));
-        job.progress = Math.max(job.progress, pct);
+        job.advance(pct);
     }
 
     private int parseFfmpegTimeSeconds(String value) {
@@ -381,7 +382,13 @@ public class HlsStreamService {
         String key;
         Path dir;
         volatile String status;
-        volatile int progress;
+        private final AtomicInteger progress = new AtomicInteger();
+
+        void progress(int value) { progress.set(value); }
+
+        /** Never goes back, even when two threads report at once. */
+        void advance(int value) { progress.accumulateAndGet(value, Math::max); }
+
         int durationSeconds;
         long fileSizeBytes;
         boolean eligible;

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -29,19 +30,25 @@ public class ListeningRecapService {
 
     public Recap recap(User user, Integer wanted) {
         List<Integer> years = history.findYearsByUser(user);
-        int year = wanted != null ? wanted : years.isEmpty() ? LocalDate.now().getYear() : years.get(0);
-        LocalDateTime from = LocalDateTime.of(year, 1, 1, 0, 0);
-        long[] months = new long[12], hours = new long[24], weekdays = new long[7];
-        Map<List<Object>, Count> songs = new LinkedHashMap<>(), artists = new HashMap<>(), albums = new HashMap<>();
+        int latest = years.isEmpty() ? LocalDate.now().getYear() : years.get(0);
+        int year = wanted != null ? wanted : latest;
+        LocalDateTime from = LocalDateTime.of(year, Month.JANUARY, 1, 0, 0);
+        long[] months = new long[12];
+        long[] hours = new long[24];
+        long[] weekdays = new long[7];
+        Map<List<Object>, Count> songs = new LinkedHashMap<>();
+        Map<List<Object>, Count> artists = new HashMap<>();
+        Map<List<Object>, Count> albums = new HashMap<>();
         TreeMap<LocalDate, Long> days = new TreeMap<>();
-        long plays = 0, seconds = 0;
+        long plays = 0;
+        long seconds = 0;
         Song first = null;
         for (Object[] row : history.findPlaysBetween(user, from, from.plusYears(1))) {
             Song song = new Song((String) row[0], text(row[1]), text(row[2]), text(row[3]), (Long) row[4], 1);
             LocalDateTime at = (LocalDateTime) row[6];
             if (first == null) first = song;
             plays++;
-            seconds += row[5] == null ? 0 : Math.min(((Number) row[5]).longValue(), 12 * 3600);
+            seconds += row[5] == null ? 0 : Math.min(((Number) row[5]).longValue(), 12 * 3600L);
             months[at.getMonthValue() - 1]++;
             hours[at.getHour()]++;
             weekdays[at.getDayOfWeek().getValue() - 1]++;
@@ -51,7 +58,7 @@ public class ListeningRecapService {
             if (!song.album().isEmpty()) count(albums, List.of(fold(song.artist()), fold(song.album())), song);
         }
         Set<String> known = history.findArtistsBefore(user, from).stream().map(ListeningRecapService::fold).collect(Collectors.toSet());
-        int fresh = (int) artists.keySet().stream().filter(key -> !known.contains((String) key.get(0))).count();
+        int fresh = (int) artists.keySet().stream().filter(key -> !known.contains(key.get(0))).count();
         return new Recap(year, years, plays, seconds / 60, songs.size(), artists.size(), fresh,
                 top(songs, TOP_SONGS).stream().map(count -> with(count.song, count.plays)).toList(),
                 top(artists, TOP).stream().map(count -> new Named(count.song.artist(), null, count.plays, count.song)).toList(),
@@ -62,7 +69,8 @@ public class ListeningRecapService {
     }
 
     private static int streak(Collection<LocalDate> days) {
-        int best = 0, run = 0;
+        int best = 0;
+        int run = 0;
         LocalDate before = null;
         for (LocalDate day : days) {
             run = before != null && before.plusDays(1).equals(day) ? run + 1 : 1;

@@ -50,14 +50,14 @@ public class SetupIntegrationService {
         if ("acoustid".equals(service)) return "unverified";
         HttpRequest.Builder request;
         if ("spotify".equals(service)) {
-            if (!configured().get("spotify")) return "missing";
+            if (!Boolean.TRUE.equals(configured().get("spotify"))) return "missing";
             String credentials = config.getClientId() + ":" + config.getClientSecret();
             request = HttpRequest.newBuilder(URI.create("https://accounts.spotify.com/api/token"))
                     .header("Authorization", "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8)))
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString("grant_type=client_credentials"));
         } else if ("youtube".equals(service)) {
-            if (!configured().get("youtube")) return "missing";
+            if (!Boolean.TRUE.equals(configured().get("youtube"))) return "missing";
             request = HttpRequest.newBuilder(URI.create("https://www.googleapis.com/youtube/v3/videos?part=id&id=jNQXAC9IVRw"))
                     .header("X-Goog-Api-Key", config.getApiKey()).GET();
         } else throw new IllegalArgumentException("SETUP_SERVICE");

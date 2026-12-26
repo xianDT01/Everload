@@ -2,6 +2,7 @@ package com.everload.everload.service;
 
 import com.everload.everload.dto.RoomDto.Track;
 import com.everload.everload.model.FavoriteTrack;
+import com.everload.everload.model.NasPath;
 import com.everload.everload.model.TrackMetadataCache;
 import com.everload.everload.model.User;
 import com.everload.everload.repository.*;
@@ -16,7 +17,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class RoomRadio {
-    private static final int FAVORITES = 300;
+    private static final int MAX_FAVORITES = 300;
     private static final int MOST_PLAYED = 100;
 
     private final UserRepository users;
@@ -50,7 +51,7 @@ public class RoomRadio {
 
     private Map<String, Track> likedBy(User user) {
         Map<String, Track> liked = new HashMap<>();
-        for (FavoriteTrack f : favorites.findByUser(user, Sort.by(Sort.Direction.DESC, "createdAt")).stream().limit(FAVORITES).toList()) {
+        for (FavoriteTrack f : favorites.findByUser(user, Sort.by(Sort.Direction.DESC, "createdAt")).stream().limit(MAX_FAVORITES).toList()) {
             add(liked, f.getTrackPath(), f.getTitle(), f.getArtist(), f.getAlbum(), f.getNasPathId());
         }
         for (Object[] row : history.findTopPlayedByUser(user, PageRequest.of(0, MOST_PLAYED))) {
@@ -74,7 +75,7 @@ public class RoomRadio {
     }
 
     private Optional<Track> anySong(Set<String> recent) {
-        List<Long> paths = new ArrayList<>(nasPaths.findAll().stream().map(path -> path.getId()).toList());
+        List<Long> paths = new ArrayList<>(nasPaths.findAll().stream().map(NasPath::getId).toList());
         Collections.shuffle(paths, random);
         for (Long path : paths) {
             List<TrackMetadataCache> songs = new ArrayList<>(library.findByNasPathId(path));

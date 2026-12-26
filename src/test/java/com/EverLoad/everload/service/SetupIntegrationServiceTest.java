@@ -7,7 +7,6 @@ import java.util.Map;
 import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.mockito.ArgumentMatchers.*;
 
 class SetupIntegrationServiceTest {
     AdminConfigService config;

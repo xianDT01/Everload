@@ -87,7 +87,10 @@ public class LibraryCareService {
         List<List<TrackMetadataCache>> groups = new ArrayList<>();
         for (TrackMetadataCache song : sorted) {
             List<TrackMetadataCache> last = groups.isEmpty() ? null : groups.get(groups.size() - 1);
-            if (last == null || song.getDuration() - last.get(0).getDuration() > SAME_LENGTH) groups.add(last = new ArrayList<>());
+            if (last == null || song.getDuration() - last.get(0).getDuration() > SAME_LENGTH) {
+                last = new ArrayList<>();
+                groups.add(last);
+            }
             last.add(song);
         }
         return groups;

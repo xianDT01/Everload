@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Slf4j
 public class SetupService {
+    private static final SecureRandom RANDOM = new SecureRandom();
     private final InstallationStateRepository states;
     private final UserRepository users;
     private final PasswordEncoder encoder;
@@ -57,7 +58,7 @@ public class SetupService {
                 if (Files.isRegularFile(codeFile, LinkOption.NOFOLLOW_LINKS)
                         && hash(Files.readString(codeFile).trim()).equals(state.getCodeHash())) return;
                 byte[] random = new byte[32];
-                new SecureRandom().nextBytes(random);
+                RANDOM.nextBytes(random);
                 String code = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
                 Files.createDirectories(codeFile.getParent());
                 Path temporary = Files.createTempFile(codeFile.getParent(), ".setup-", ".tmp");

@@ -129,7 +129,7 @@ class SystemInfoServiceTest {
     }
 
     @Test
-    void dirtyBuildCannotBePresentedAsUpToDate() throws Exception {
+    void dirtyBuildCannotBePresentedAsUpToDate() {
         try (MockedConstruction<ClassPathResource> ignored = mockConstruction(ClassPathResource.class,
                 (resource, context) -> {
                     when(resource.exists()).thenReturn(true);

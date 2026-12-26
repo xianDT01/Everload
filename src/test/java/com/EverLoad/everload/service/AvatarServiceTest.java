@@ -68,7 +68,7 @@ class AvatarServiceTest {
     }
 
     @Test
-    void rejectsEmptyUnsupportedOversizedAndUnknownUserUploads() throws Exception {
+    void rejectsEmptyUnsupportedOversizedAndUnknownUserUploads() {
         assertThrows(IllegalArgumentException.class, () -> service.uploadGroupAvatar(2L, null,
                 upload("empty.png", "image/png", new byte[0])));
         assertThrows(IllegalArgumentException.class, () -> service.uploadGroupAvatar(2L, null,

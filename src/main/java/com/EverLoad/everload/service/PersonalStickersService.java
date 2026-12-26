@@ -62,7 +62,8 @@ public class PersonalStickersService {
                     if (frames < 1 || frames > 120) throw invalid("STICKER_DIMENSIONS");
                     long pixels = 0;
                     for (int i = 0; i < frames; i++) {
-                        int w = reader.getWidth(i), h = reader.getHeight(i);
+                        int w = reader.getWidth(i);
+                    int h = reader.getHeight(i);
                         pixels += (long) w * h;
                         if (w < 1 || h < 1 || w > 512 || h > 512 || pixels > 16777216) throw invalid("STICKER_DIMENSIONS");
                     }

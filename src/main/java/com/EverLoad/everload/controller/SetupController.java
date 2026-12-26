@@ -1,10 +1,8 @@
 package com.everload.everload.controller;
 
 import com.everload.everload.dto.SetupAdminRequest;
-import com.everload.everload.dto.AuthResponse;
 import com.everload.everload.service.AuthService;
 import com.everload.everload.service.SetupService;
-import jakarta.validation.Valid;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;

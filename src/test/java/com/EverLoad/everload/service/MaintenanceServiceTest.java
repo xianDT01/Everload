@@ -55,7 +55,7 @@ class MaintenanceServiceTest {
     }
 
     @Test
-    void deactivateRemovesFlagAndKeepsLastMessage() throws Exception {
+    void deactivateRemovesFlagAndKeepsLastMessage() {
         service.activate("Temporary");
 
         service.deactivate();

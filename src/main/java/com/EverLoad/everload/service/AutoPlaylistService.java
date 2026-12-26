@@ -35,7 +35,10 @@ public class AutoPlaylistService {
 
     private static final class Listening {
         final AutoTrack track;
-        int plays, recent, mornings, nights;
+        int plays;
+        int recent;
+        int mornings;
+        int nights;
         LocalDateTime last = LocalDateTime.MIN;
         Listening(AutoTrack track) { this.track = track; }
     }
@@ -78,7 +81,8 @@ public class AutoPlaylistService {
     }
 
     private void fromLibrary(List<AutoPlaylist> lists, List<Listening> songs, Set<String> heard, Predicate<AutoTrack> playable, Random today) {
-        List<AutoTrack> fresh = new ArrayList<>(), unheard = new ArrayList<>();
+        List<AutoTrack> fresh = new ArrayList<>();
+        List<AutoTrack> unheard = new ArrayList<>();
         Map<String, List<AutoTrack>> byArtist = new HashMap<>();
         for (NasPath path : nasPaths.findAll()) {
             library.findByNasPathIdOrderByLastModifiedDesc(path.getId(), PageRequest.of(0, SIZE)).forEach(song -> fresh.add(track(song)));

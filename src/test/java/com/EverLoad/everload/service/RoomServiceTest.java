@@ -62,7 +62,7 @@ class RoomServiceTest {
                 service.list(ana).get(0).name(), service.list(ana).get(0).members().size()));
     }
 
-    @Test void permanentRoomsSurviveARestartAndRememberTheAccountOfTheirCreator() throws Exception {
+    @Test void permanentRoomsSurviveARestartAndRememberTheAccountOfTheirCreator() {
         String id = service.create(ana, new Settings("Siempre", "🎸", true, true)).id();
         service.join(ana, id);
         service.add("ana", id, nas("a.mp3")); service.add("ana", id, nas("b.mp3"));

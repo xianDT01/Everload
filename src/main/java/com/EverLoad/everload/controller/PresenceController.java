@@ -3,6 +3,7 @@ package com.everload.everload.controller;
 import com.everload.everload.service.PresenceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +22,7 @@ public class PresenceController {
     public ResponseEntity<HeartbeatResponse> heartbeat(@AuthenticationPrincipal UserDetails userDetails) {
         presenceService.heartbeat(userDetails.getUsername());
         String role = userDetails.getAuthorities().stream()
-                .map(authority -> authority.getAuthority())
+                .map(GrantedAuthority::getAuthority)
                 .filter(authority -> authority.startsWith("ROLE_"))
                 .map(authority -> authority.substring("ROLE_".length()))
                 .findFirst().orElse("");

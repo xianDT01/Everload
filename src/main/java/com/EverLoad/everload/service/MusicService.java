@@ -901,6 +901,10 @@ public class MusicService {
                 streamFileToResponse(file, rangeHeader, response);
                 startBackgroundTranscode(file, cached, bitrateKbps);
             }
+        } catch (InterruptedException e) {
+            log.warn("Transcoding of {} was interrupted, falling back to original", file.getName());
+            streamFileToResponse(file, rangeHeader, response);
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
             log.warn("Stream with quality failed for {}, falling back to original: {}", file.getName(), e.getMessage());
             streamFileToResponse(file, rangeHeader, response);

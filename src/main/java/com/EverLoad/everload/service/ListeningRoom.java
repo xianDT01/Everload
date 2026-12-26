@@ -24,11 +24,11 @@ final class ListeningRoom {
     /** Songs that one phone may have waiting at the same time. */
     static final int GUEST_SONGS = 3;
     private static final int MAX_OFFERED = 100;
-    static final long NOTICE_MS = 10 * 60_000;
+    static final long NOTICE_MS = 10 * 60_000L;
     private static final long APPOINTMENT_MS = 3_600_000;
     /** People coming back after this long start a new evening. */
-    private static final long NEW_SESSION_MS = 30 * 60_000;
-    private static final long GUEST_ABSENT_MS = 6 * 3_600_000;
+    private static final long NEW_SESSION_MS = 30 * 60_000L;
+    private static final long GUEST_ABSENT_MS = 6 * 3_600_000L;
     private static final int MAX_PLAYED = 300;
     private static final int ECHOES_PER_SONG = 40;
     private static final int SONGS_WITH_ECHOES = 150;
@@ -331,8 +331,8 @@ final class ListeningRoom {
         if (isOwner(user) && !request.failed()) {
             next(true);
         } else {
-            if (request.failed()) skipVotes.add(user);
-            else if (!skipVotes.remove(user)) skipVotes.add(user);
+            // A failed song always counts; otherwise asking twice takes the vote back.
+            if (request.failed() || !skipVotes.remove(user)) skipVotes.add(user);
             if (skipVotes.size() >= skipNeeded()) next(true);
         }
         changed();
@@ -527,10 +527,10 @@ final class ListeningRoom {
         guests.values().removeIf(guest -> now - guest.lastSeen > GUEST_ABSENT_MS);
         if (guests.size() >= MAX_GUESTS) throw refuse(HttpStatus.CONFLICT, "The party is full");
         // The mark keeps a guest from passing as somebody with an account.
-        String name = "📱 " + clean;
-        for (int number = 2; nameTaken(name); number++) name = "📱 " + clean + " " + number;
-        guests.put(token, new Guest(name, now));
-        return new GuestPass(token, name);
+        String shown = "📱 " + clean;
+        for (int number = 2; nameTaken(shown); number++) shown = "📱 " + clean + " " + number;
+        guests.put(token, new Guest(shown, now));
+        return new GuestPass(token, shown);
     }
 
     private boolean nameTaken(String name) { return guests.values().stream().anyMatch(guest -> guest.name.equalsIgnoreCase(name)); }

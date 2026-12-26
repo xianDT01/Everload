@@ -18,7 +18,9 @@ final class StickerMedia {
         if (!isWebp(data)) throw new IllegalArgumentException("STICKER_FORMAT");
         ByteBuffer in = body(data);
         ByteArrayOutputStream out = new ByteArrayOutputStream(data.length);
-        int width = 0, height = 0, frames = 0;
+        int width = 0;
+        int height = 0;
+        int frames = 0;
         boolean animation = false;
         while (in.remaining() >= 8) {
             String type = type(in);
@@ -53,7 +55,7 @@ final class StickerMedia {
                     if (!image || view.hasRemaining()) throw new IllegalArgumentException("STICKER_FORMAT");
                     write(out, type, chunk);
                 }
-                default -> { }
+                default -> { /* Any other chunk is metadata and is dropped. */ }
             }
         }
         if (frames == 0) throw new IllegalArgumentException("STICKER_FORMAT");

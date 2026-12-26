@@ -67,7 +67,7 @@ class SetupServiceTest {
         setup.createAdmin(request("owner")); users.deleteAll(); setup.initialize();
         assertFalse(setup.required()); assertFalse(Files.exists(code));
     }
-    @Test void existingAdminWithAnyNameClosesSetupWithoutChangingTheirPassword() throws Exception {
+    @Test void existingAdminWithAnyNameClosesSetupWithoutChangingTheirPassword() {
         users.save(User.builder().username("existing-owner").email("owner@example.invalid")
                 .password("original-hash").role(Role.ADMIN).status(UserStatus.ACTIVE).build());
         setup.initialize(); assertFalse(setup.required()); assertFalse(Files.exists(code));
@@ -97,7 +97,7 @@ class SetupServiceTest {
             assertTrue(outcomes.contains(200)); assertTrue(outcomes.contains(409)); assertEquals(1, users.count());
         } finally { executor.shutdownNow(); }
     }
-    @Test void duplicateEmailDoesNotConsumeCodeOrCreateAdmin() throws Exception {
+    @Test void duplicateEmailDoesNotConsumeCodeOrCreateAdmin() {
         users.save(User.builder().username("existing").email("OWNER@example.com")
                 .password("hash").role(Role.BASIC_USER).status(UserStatus.ACTIVE).build());
         var error = assertThrows(ResponseStatusException.class, () -> setup.createAdmin(request("owner")));

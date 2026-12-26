@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -27,11 +28,13 @@ public class CommunityChartService {
         LocalDateTime since = switch (period) {
             case "week" -> now.minusDays(7);
             case "month" -> now.minusDays(30);
-            case "all" -> LocalDateTime.of(1970, 1, 1, 0, 0);
+            case "all" -> LocalDateTime.of(1970, Month.JANUARY, 1, 0, 0);
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid chart period");
         };
         if (!canReadNas) return new CommunityChartDto(period, Instant.now(), List.of(), List.of(), List.of());
-        Map<List<Object>, Group> tracks = new HashMap<>(), artists = new HashMap<>(), albums = new HashMap<>();
+        Map<List<Object>, Group> tracks = new HashMap<>();
+        Map<List<Object>, Group> artists = new HashMap<>();
+        Map<List<Object>, Group> albums = new HashMap<>();
         Map<Long, Predicate<String>> available = new HashMap<>();
         Map<List<Object>, Boolean> files = new HashMap<>();
         for (Object[] row : history.findDiscoveryListening(since)) {
