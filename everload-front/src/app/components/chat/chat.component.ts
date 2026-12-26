@@ -425,14 +425,18 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     const replyId = this.replyTo?.id;
     this.replyTo = null;
 
-    this.chatService.sendMessage(this.selectedGroup.id, content, replyId).subscribe({
+    const groupId = this.selectedGroup.id;
+    this.chatService.sendMessage(groupId, content, replyId).subscribe({
       next: msg => {
         this.messageSent.emit();
-        this.messages = [...this.messages, msg];
-        this.shouldScrollToBottom = true;
+        // Another conversation may be open by now.
+        if (this.selectedGroup?.id === groupId) {
+          this.messages = [...this.messages, msg];
+          this.shouldScrollToBottom = true;
+        }
 
         // Update last message in group list and re-sort
-        const g = this.groups.find(gr => gr.id === this.selectedGroup!.id);
+        const g = this.groups.find(gr => gr.id === groupId);
         if (g) {
           g.lastMessage = this.currentUsername + ': ' + content.substring(0, 50);
           g.lastMessageTime = msg.sentAt;
@@ -1031,8 +1035,10 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
       thumbnailUrl: msg.thumbnailUrl || `https://img.youtube.com/vi/${msg.videoId}/hqdefault.jpg`,
       channelTitle: msg.channelTitle || ''
     };
-    this.chatService.sendYoutubeShare(this.selectedGroup.id, payload).subscribe({
+    const groupId = this.selectedGroup.id;
+    this.chatService.sendYoutubeShare(groupId, payload).subscribe({
       next: newMsg => {
+        if (this.selectedGroup?.id !== groupId) return;
         this.messages = [...this.messages, newMsg];
         this.shouldScrollToBottom = true;
       },
