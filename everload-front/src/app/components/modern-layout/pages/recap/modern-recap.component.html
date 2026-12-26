@@ -5,6 +5,7 @@
     <small>{{ 'RECAP.TITLE' | translate }}</small>
     <h1>{{ year.year }}</h1>
     <p *ngIf="year.plays">{{ 'RECAP.INTRO' | translate: { minutes: (year.minutes | number), plays: (year.plays | number) } }}</p>
+    <button type="button" class="rc-play" *ngIf="year.plays" (click)="openStory()"><mat-icon>play_arrow</mat-icon>{{ 'RECAP.S_PLAY' | translate }}</button>
     <p *ngIf="!year.plays">{{ 'RECAP.EMPTY' | translate }}</p>
   </section>
 
@@ -61,6 +62,7 @@
       </div>
     </div>
   </ng-container>
+  <app-recap-story *ngIf="story" [year]="year" [moment]="moment" [weekday]="weekday" [saved]="saved" (keep)="save()" (closed)="story = false"></app-recap-story>
 </div>
 
 <ng-template #waiting><p class="rc-wait" role="status">{{ (failed ? 'RECAP.FAILED' : 'COMMON.LOADING') | translate }}</p></ng-template>

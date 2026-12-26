@@ -1,0 +1,114 @@
+<dialog #dialog class="st" tabindex="-1" autofocus [class.paused]="paused" [attr.aria-label]="('RECAP.TITLE' | translate) + ' ' + year.year"
+  (close)="closed.emit()" (keydown)="key($event)" (pointerdown)="press($event)" (pointerup)="release($event)" (pointercancel)="release($event)" (pointerleave)="release($event)">
+  <section *ngFor="let layer of layers; trackBy: visitOf; let last = last" class="scene" [ngClass]="'s-' + layer.scene.id" [class.under]="!last" [attr.aria-hidden]="last ? null : true">
+    <i class="blob one"></i><i class="blob two"></i>
+    <ng-container [ngSwitch]="layer.scene.id">
+
+      <div *ngSwitchCase="'intro'" class="mid">
+        <div class="orbit" aria-hidden="true"><span *ngFor="let song of wall | slice:0:10; let i = index" [style.--i]="i"><ng-container *ngTemplateOutlet="art; context: { $implicit: song }"></ng-container></span></div>
+        <p class="kick up">{{ 'RECAP.TITLE' | translate }}</p>
+        <h2 class="year" [attr.aria-label]="year.year"><span *ngFor="let digit of ('' + year.year).split(''); let i = index" [style.--i]="i" aria-hidden="true">{{ digit }}</span></h2>
+        <p class="line up late">{{ 'RECAP.S_READY' | translate }}</p>
+      </div>
+
+      <div *ngSwitchCase="'minutes'" class="mid">
+        <div class="rings" aria-hidden="true"><i *ngFor="let ring of [0, 1, 2, 3, 4, 5]" [style.--i]="ring"></i></div>
+        <p class="kick up">{{ 'RECAP.S_LISTENED' | translate }}</p>
+        <h2 class="huge pop"><span [appCountUp]="year.minutes" [countLocale]="locale"></span></h2>
+        <p class="big up">{{ 'RECAP.S_MINUTES' | translate }}</p>
+        <p class="line up later">{{ (days >= 1 ? 'RECAP.S_DAYS' : 'RECAP.S_HOURS') | translate: { days: (days | number: '1.0-1') } }}</p>
+      </div>
+
+      <div *ngSwitchCase="'discover'" class="mid">
+        <div class="wall" aria-hidden="true"><div *ngFor="let row of [0, 1, 2, 3]" [style.--i]="row"><ng-container *ngFor="let turn of [0, 1]"><ng-container *ngFor="let song of wall | slice:row * 6:row * 6 + 6"><ng-container *ngTemplateOutlet="art; context: { $implicit: song }"></ng-container></ng-container></ng-container></div></div>
+        <p class="kick up">{{ 'RECAP.S_WALL' | translate }}</p>
+        <h2 class="pair"><span class="pop"><b [appCountUp]="year.songs" [countLocale]="locale"></b>{{ 'RECAP.SONGS' | translate }}</span><span class="pop late"><b [appCountUp]="year.artists" [countLocale]="locale"></b>{{ 'RECAP.ARTISTS' | translate }}</span></h2>
+        <p class="chip up later" *ngIf="year.newArtists"><b>{{ year.newArtists | number }}</b> {{ 'RECAP.S_NEW' | translate }}</p>
+      </div>
+
+      <div *ngSwitchCase="'quiz'" class="mid">
+        <h2 class="title up">{{ 'RECAP.S_QUIZ' | translate }}</h2>
+        <div class="options" [class.done]="guess">
+          <button type="button" *ngFor="let song of options; let i = index" [style.--i]="i" (click)="answer(song)" [disabled]="!!guess" [class.right]="guess && song === year.topSongs[0]" [class.wrong]="guess === song && song !== year.topSongs[0]">
+            <ng-container *ngTemplateOutlet="art; context: { $implicit: song }"></ng-container><span><strong>{{ song.title }}</strong><small>{{ song.artist }}</small></span></button>
+        </div>
+        <p class="big answer" role="status">{{ guess ? ((guess === year.topSongs[0] ? 'RECAP.S_RIGHT' : 'RECAP.S_WRONG') | translate) : '' }}</p>
+        <ng-container *ngIf="guess === year.topSongs[0]"><ng-container *ngTemplateOutlet="party"></ng-container></ng-container>
+      </div>
+
+      <div *ngSwitchCase="'song'" class="mid wide">
+        <img class="haze" [src]="cover(year.topSongs[0])" alt="" (error)="$any($event.target).hidden = true" />
+        <div class="record" aria-hidden="true"><i></i><ng-container *ngTemplateOutlet="art; context: { $implicit: year.topSongs[0] }"></ng-container></div>
+        <div class="text"><p class="kick up">{{ 'RECAP.S_SONG' | translate }}</p><h2 class="title up late">{{ year.topSongs[0].title }}</h2><p class="line up late">{{ year.topSongs[0].artist }}</p>
+          <p class="chip up later"><b [appCountUp]="year.topSongs[0].plays" [countLocale]="locale"></b> {{ 'RECAP.S_TIMES' | translate }}</p></div>
+      </div>
+
+      <div *ngSwitchCase="'songs'" class="mid">
+        <h2 class="title up">{{ 'RECAP.S_TOP5' | translate }}</h2>
+        <ol class="five"><li *ngFor="let song of year.topSongs | slice:0:5; let i = index" [style.--i]="i"><b>{{ i + 1 }}</b><ng-container *ngTemplateOutlet="art; context: { $implicit: song }"></ng-container><span><strong>{{ song.title }}</strong><small>{{ song.artist }}</small></span><em>{{ song.plays | number }}</em></li></ol>
+      </div>
+
+      <div *ngSwitchCase="'artist'" class="mid">
+        <div class="shout" aria-hidden="true"><p *ngFor="let row of [0, 1, 2, 3, 4, 5, 6]" [style.--i]="row"><span *ngFor="let turn of [0, 1]">{{ (year.topArtists[0].name + ' · ').repeat(8) }}</span></p></div>
+        <p class="kick up">{{ 'RECAP.S_ARTIST' | translate }}</p>
+        <div class="face"><ng-container *ngTemplateOutlet="art; context: { $implicit: year.topArtists[0].song }"></ng-container></div>
+        <h2 class="title pop late">{{ year.topArtists[0].name }}</h2>
+        <p class="chip up later"><b [appCountUp]="year.topArtists[0].plays" [countLocale]="locale"></b> {{ 'RECAP.S_TIMES' | translate }}</p>
+      </div>
+
+      <div *ngSwitchCase="'artists'" class="mid">
+        <h2 class="title up">{{ 'RECAP.S_PODIUM' | translate }}</h2>
+        <ol class="race"><li *ngFor="let artist of year.topArtists; let i = index" [style.--i]="i" [style.--w]="artist.plays / year.topArtists[0].plays"><i></i><ng-container *ngTemplateOutlet="art; context: { $implicit: artist.song }"></ng-container><strong>{{ artist.name }}</strong><em>{{ artist.plays | number }}</em></li></ol>
+      </div>
+
+      <div *ngSwitchCase="'album'" class="mid wide">
+        <img class="haze" [src]="cover(year.topAlbums[0].song)" alt="" (error)="$any($event.target).hidden = true" />
+        <div class="sleeve" aria-hidden="true"><ng-container *ngTemplateOutlet="art; context: { $implicit: year.topAlbums[0].song }"></ng-container></div>
+        <div class="text"><p class="kick up">{{ 'RECAP.S_ALBUM' | translate }}</p><h2 class="title up late">{{ year.topAlbums[0].name }}</h2><p class="line up late">{{ year.topAlbums[0].by }}</p>
+          <p class="chip up later"><b [appCountUp]="year.topAlbums[0].plays" [countLocale]="locale"></b> {{ 'RECAP.S_TIMES' | translate }}</p></div>
+      </div>
+
+      <div *ngSwitchCase="'clock'" class="mid">
+        <h2 class="title up">{{ 'RECAP.S_CLOCK' | translate }}</h2>
+        <div class="clock" aria-hidden="true"><i *ngFor="let hour of hours; let i = index" [style.--i]="i" [style.--turn]="hour.angle + 'deg'" [style.--size]="hour.size" [class.best]="hour.best"></i><small>0</small><small>6</small><small>12</small><small>18</small><u></u></div>
+        <p class="line up later">{{ moment | translate: { day: weekday } }}</p>
+      </div>
+
+      <div *ngSwitchCase="'months'" class="mid">
+        <h2 class="title up first">{{ 'RECAP.S_MONTHS' | translate: { month: bestMonth } }}</h2>
+        <ul class="skyline" aria-hidden="true"><li *ngFor="let month of months; let i = index" [style.--i]="i" [style.--size]="month.size" [class.best]="month.best"><i></i><small>{{ month.label }}</small></li></ul>
+        <p class="chip up later" *ngIf="year.streak > 1"><b [appCountUp]="year.streak" [countLocale]="locale"></b> {{ 'RECAP.S_STREAK' | translate }}</p>
+      </div>
+
+      <div *ngSwitchCase="'persona'" class="mid">
+        <p class="kick up">{{ 'RECAP.S_YOU' | translate }}</p>
+        <div class="card"><div class="back" aria-hidden="true"><mat-icon>graphic_eq</mat-icon></div><div class="front"><span class="bars" aria-hidden="true"><i *ngFor="let bar of [0, 1, 2, 3, 4, 5, 6]" [style.--i]="bar"></i></span><h2>{{ persona | translate }}</h2><p>{{ persona + '_TEXT' | translate }}</p></div></div>
+      </div>
+
+      <div *ngSwitchCase="'end'" class="mid">
+        <div class="sum pop">
+          <header><ng-container *ngIf="year.topSongs[0] as song"><ng-container *ngTemplateOutlet="art; context: { $implicit: song }"></ng-container></ng-container><div><h2>{{ 'RECAP.S_END' | translate: { year: year.year } }}</h2><p><b>{{ year.minutes | number }}</b> {{ 'RECAP.S_MINUTES' | translate }}</p><p>{{ persona | translate }}</p></div></header>
+          <div class="lists"><div><h3>{{ 'RECAP.TOP_SONGS' | translate }}</h3><p *ngFor="let song of year.topSongs | slice:0:5; let i = index"><b>{{ i + 1 }}</b>{{ song.title }}</p></div>
+            <div *ngIf="year.topArtists.length"><h3>{{ 'RECAP.TOP_ARTISTS' | translate }}</h3><p *ngFor="let artist of year.topArtists; let i = index"><b>{{ i + 1 }}</b>{{ artist.name }}</p></div></div>
+        </div>
+        <div class="acts up late">
+          <button type="button" class="main" (click)="share()" [disabled]="sharing"><mat-icon>ios_share</mat-icon>{{ 'RECAP.S_SHARE' | translate }}</button>
+          <button type="button" (click)="store()" [disabled]="saved"><mat-icon>{{ saved ? 'check' : 'playlist_add' }}</mat-icon>{{ (saved ? 'ROOMS.SUM_SAVED' : 'ROOMS.SUM_SAVE') | translate }}</button>
+          <button type="button" (click)="go(0)"><mat-icon>replay</mat-icon>{{ 'RECAP.S_AGAIN' | translate }}</button>
+        </div>
+        <ng-container *ngTemplateOutlet="party"></ng-container>
+      </div>
+    </ng-container>
+  </section>
+
+  <header class="bar">
+    <div class="steps" aria-hidden="true"><i *ngFor="let step of scenes; let i = index"><b [class.done]="i < index" [class.now]="i === index && step.seconds" [style.animation-duration.s]="step.seconds" (animationend)="go(index + 1)"></b></i></div>
+    <span></span>
+    <button type="button" (click)="setPaused(!paused)" [attr.aria-label]="(paused ? 'RECAP.S_RESUME' : 'RECAP.S_PAUSE') | translate"><mat-icon>{{ paused ? 'play_arrow' : 'pause' }}</mat-icon></button>
+    <button type="button" (click)="toggleSound()" [attr.aria-label]="(muted ? 'RECAP.S_MUTED' : 'RECAP.S_SOUND') | translate"><mat-icon>{{ muted ? 'volume_off' : 'volume_up' }}</mat-icon></button>
+    <button type="button" (click)="dialog.close()" [attr.aria-label]="'RECAP.S_CLOSE' | translate"><mat-icon>close</mat-icon></button>
+  </header>
+</dialog>
+
+<ng-template #art let-song><span class="art">♪<img [src]="cover(song)" alt="" draggable="false" (error)="$any($event.target).hidden = true" /></span></ng-template>
+<ng-template #party><div class="confetti" aria-hidden="true"><i *ngFor="let bit of confetti" [style.left.%]="bit.x" [style.animation-delay.s]="bit.delay" [style.--turn]="bit.turn + 'deg'" [style.background]="'hsl(' + bit.hue + ' 95% 62%)'"></i></div></ng-template>

@@ -4,6 +4,8 @@
 
 `/modern/recap`, desde **Actividad**. Lo calcula `ListeningRecapService` con el historial del servidor (`GET /api/library/recap?year=`): minutos, canciones, artistas nuevos, racha, meses y horas. Las 50 canciones más escuchadas se pueden guardar como playlist.
 
+**Ver tu año** lo cuenta como una historia a pantalla completa (`RecapStoryComponent`): hasta 13 escenas animadas con fragmentos de sus canciones, un quiz y una tarjeta final para compartir o descargar. Se abre sola la primera vez con 20 reproducciones o más. Se maneja tocando los lados, manteniendo pulsado para pausar, o con ← → espacio y M. No toca la cola ni el historial, empieza en silencio dentro de una sala y no se anima si el sistema pide menos movimiento.
+
 - Una canción cuenta cuando se registra en el historial. Las de YouTube Music se guardan en el servidor desde diciembre de 2026; antes solo estaban en cada navegador y no aparecen.
 - Las horas son las del servidor.
 

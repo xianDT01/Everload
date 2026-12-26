@@ -93,7 +93,7 @@ Reglas y seguridad en [docs/salas.md](docs/salas.md).
 ### Playlists y descargas al servidor
 
 - Pestaña **Para ti** con listas automáticas según lo que se escucha, que se pueden guardar.
-- Resumen del año con minutos, canciones, artistas y horas de escucha, desde Actividad.
+- Resumen del año como historia animada, con tu música, un quiz y una tarjeta para compartir, desde Actividad.
 - Importación de playlists accesibles de YouTube y Spotify; las pistas de Spotify se resuelven mediante YouTube, no como audio descargado desde Spotify.
 - Duplicación, reproducción con orden aleatorio inteligente, playlists públicas y compartidas, y gestión de colaboradores.
 - Enlaces a playlists dentro de EverLoad: compartir el enlace no elimina los requisitos de sesión ni los permisos de acceso.

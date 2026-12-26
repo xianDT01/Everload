@@ -22,3 +22,7 @@ li b { width: 20px; color: var(--ml-muted); font-variant-numeric: tabular-nums; 
 .rc-note { margin: 12px 0 0; color: var(--ml-muted); font-size: 13px; line-height: 1.45; } .rc-wait { padding: 60px 20px; color: var(--ml-muted); text-align: center; }
 button:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
 @container (max-width: 760px) { .rc { padding: 14px; } .rc-hero { padding: 58px 20px 24px; } .rc-hero nav { right: 14px; left: 14px; } .rc-columns { grid-template-columns: minmax(0, 1fr); } .rc-numbers { grid-template-columns: repeat(2, 1fr); } .rc-numbers p:last-child { grid-column: 1 / -1; } }
+
+.rc-play { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; padding: 13px 24px 13px 18px; border: 0; border-radius: 99px; background: var(--ml-text); color: var(--ml-bg); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; animation: rc-call 2.4s ease-in-out infinite; }
+@keyframes rc-call { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--ml-text) 14%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .rc-play { animation: none; } }
