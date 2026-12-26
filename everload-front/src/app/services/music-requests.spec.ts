@@ -194,6 +194,8 @@ describe('MusicService requests and queue', () => {
     });
 
     const settled = () => new Promise(resolve => setTimeout(resolve, 10));
+    /** The whole search is a chain of answers: a busy computer needs more than a fixed wait. */
+    const until = async (done: () => boolean) => { for (let tries = 0; tries < 200 && !done(); tries++) await settled(); };
     const answer = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
     it('looks for a cover on the Internet only when asked and keeps the large one', async () => {
@@ -213,7 +215,7 @@ describe('MusicService requests and queue', () => {
       const fetchSpy = spyOn(window, 'fetch').and.callFake(input =>
         answer(String(input).includes('album-cover') ? { found: false } : { results: [] }));
       service.fetchCoverIfNeeded(song('a.mp3', { title: 'Ana - Song live', album: 'Disc' }), true);
-      await settled();
+      await until(() => !!localStorage.getItem('ev_covers_nf_v1'));
       expect(String(fetchSpy.calls.mostRecent().args[0])).toBe(`${HOST}/api/music/album-cover?album=Disc&artist=Ana`);
       expect(JSON.parse(localStorage.getItem('ev_covers_nf_v1')!)).toEqual(['a.mp3']);
     });
@@ -222,7 +224,7 @@ describe('MusicService requests and queue', () => {
       spyOn(window, 'fetch').and.callFake(input =>
         answer(String(input).includes('album-cover') ? { found: true, imageUrl: '/c.jpg' } : { results: [] }));
       service.fetchCoverIfNeeded(song('a.mp3', { title: 'S', artist: 'A', album: 'D' }), true);
-      await settled();
+      await until(() => service.coverOverrideMap.has('a.mp3'));
       expect(service.coverOverrideMap.get('a.mp3')).toBe(`${HOST}/c.jpg`);
     });
 
