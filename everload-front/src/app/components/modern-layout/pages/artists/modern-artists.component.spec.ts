@@ -5,7 +5,7 @@ import { ModernArtistsComponent } from './modern-artists.component';
 describe('ModernArtistsComponent indexing', () => {
   it('keeps artists visible during refresh and stops polling after indexing completes', fakeAsync(() => {
     const refresh = new Subject<any>();
-    const track = { path: 'song.mp3', title: 'Song', artist: 'Artist', album: 'Album' };
+    const track = { path: 'song.mp3', title: 'Song', artist: 'Singer', album: 'Album' };
     const state: any = {
       pathId$: new BehaviorSubject(1), selectedArtistName$: of(''),
       getOverview: jasmine.createSpy().and.returnValues(of({ tracks: [track], indexing: true }), refresh)
@@ -16,7 +16,7 @@ describe('ModernArtistsComponent indexing', () => {
     expect(component.artists.length).toBe(1);
     tick(6000);
     expect(component.loading).toBeFalse();
-    expect(component.artists[0].artist).toBe('Artist');
+    expect(component.artists[0].artist).toBe('Singer');
     refresh.next({ tracks: [track], indexing: false });
     refresh.complete();
     tick(12000);

@@ -101,6 +101,14 @@ class MusicControllerLyricsTest {
     }
 
     @Test
+    void emptyArtistImageIsNotServed() throws Exception {
+        when(musicService.getArtistAutoImageDir()).thenReturn(tempDir);
+        Files.createFile(tempDir.resolve("marimba.jpg"));
+
+        assertEquals(404, controller.artistAutoImage("marimba.jpg").getStatusCode().value());
+    }
+
+    @Test
     void lrclibSearchHandlesEmptyAndUnusableResults() {
         when(restTemplate.exchange(anyString(), eq(HttpMethod.GET), any(HttpEntity.class), eq(Map.class)))
                 .thenReturn(ResponseEntity.ok(Map.of()));

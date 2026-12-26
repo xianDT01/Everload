@@ -16,6 +16,13 @@ interface ArtistGroup {
   autoImageUrl?: string;
 }
 
+/** Lo que dejan algunos programas o recopilatorios en el campo del artista. */
+const NOT_AN_ARTIST = new Set([
+  'unknown', 'unknown artist', 'desconocido', 'interprete desconocido', 'noartist', 'artist', 'artista',
+  'various', 'various artists', 'vari', 'varios', 'varios artistas',
+  'bachata', 'cumbia', 'cumbias', 'merengue', 'merengues', 'salsa', 'remix'
+]);
+
 @Component({
   selector: 'app-modern-artists',
   templateUrl: './modern-artists.component.html',
@@ -63,6 +70,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   private indexPoll?: ReturnType<typeof setTimeout>;
   private imageRetryTimer?: ReturnType<typeof setTimeout>;
   private pendingArtistName = '';
+  private groupNames = new Map<string, string>();
 
   constructor(public music: MusicService, private readonly state: ModernStateService, private readonly auth: AuthService) {}
 
@@ -113,6 +121,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
         profiles.forEach(profile => {
           this.profileKeys(profile).forEach(key => profileByKey.set(key, profile));
         });
+        this.groupNames = this.buildGroupNames(profiles);
 
         tracks.forEach(t => {
           this.artistDisplayPartsForTrack(t).forEach(artistName => {
@@ -493,7 +502,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
     if (exact) return exact;
 
     const parts = rawArtist
-      .split(/\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\band\b| y )\s*/i)
+      .split(/\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\bvs\b\.?|\band\b| y )\s*/i)
       .map(part => this.key(part))
       .filter(Boolean);
 
@@ -508,10 +517,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   private artistDisplayParts(value: string): string[] {
     const raw = (value || '').trim();
     if (!raw) return ['Desconocido'];
-    const parts = raw
-      .split(/\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\band\b| y )\s*/i)
-      .map(part => part.trim())
-      .filter(Boolean);
+    const parts = this.splitArtists(raw);
     const unique = new Map<string, string>();
     (parts.length ? parts : [raw]).forEach(part => {
       const key = this.key(part);
@@ -519,6 +525,45 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
     });
     const values = Array.from(unique.values());
     return values.length ? values : ['Desconocido'];
+  }
+
+  /** Separa las colaboraciones sin partir los grupos con perfil propio ("Zion & Lennox", "AC/DC"). */
+  private splitArtists(raw: string): string[] {
+    const tokens = raw.split(/(\s*(?:,|;|&|\+|\/|\bfeat\b\.?|\bft\b\.?|\bcon\b|\bvs\b\.?|\band\b| y )\s*)/i);
+    const parts: string[] = [];
+    let i = 0;
+    while (i < tokens.length) {
+      let end = i;
+      let name = tokens[i].trim();
+      for (let j = tokens.length - 1; j > i; j -= 2) {
+        const group = this.groupNames.get(this.groupKey(tokens.slice(i, j + 1).join('')));
+        if (group) {
+          end = j;
+          name = group;
+          break;
+        }
+      }
+      if (name) parts.push(name);
+      i = end + 2;
+    }
+    return parts;
+  }
+
+  private buildGroupNames(profiles: ArtistProfileDto[]): Map<string, string> {
+    const names = new Map<string, string>();
+    profiles.forEach(profile => {
+      const aliases = (profile.aliases || '').split(/[\n,]+/);
+      [profile.name, ...aliases].forEach(name => {
+        const key = this.groupKey(name);
+        if (key.includes(' ')) names.set(key, profile.name);
+      });
+    });
+    return names;
+  }
+
+  /** Igual para "Zion & Lennox", "Zion y Lennox" y "Zion and Lennox". */
+  private groupKey(value: string): string {
+    return this.key(value).replace(/\b(?:y|and)\b/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
   private artistDisplayPartsForTrack(track: MusicMetadataDto): string[] {
@@ -539,7 +584,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
       const match = /^(.+?)\s+-\s+(.+)$/.exec(candidate);
       if (match?.[1]) {
         const artist = this.cleanInferredArtist(match[1]);
-        if (artist && !this.isSuspiciousArtistName(artist)) return artist;
+        if (artist && !this.isSuspiciousArtistName(artist) && !this.isUnknownArtistName(artist)) return artist;
       }
     }
 
@@ -569,7 +614,7 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
 
   private isUnknownArtistName(value: string): boolean {
     const key = this.key(value);
-    return !key || key === 'unknown' || key === 'desconocido' || key === 'interprete desconocido';
+    return !key || NOT_AN_ARTIST.has(key) || /^(?:\d+ )?(?:track|pista)(?: \d+)?$/.test(key);
   }
 
   private isSuspiciousArtistName(value: string): boolean {

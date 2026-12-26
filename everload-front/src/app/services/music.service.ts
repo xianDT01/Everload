@@ -1153,7 +1153,7 @@ export class MusicService {
   private readonly folderCoverBust = new Map<string, number>();
   private static readonly COVER_CACHE_KEY = 'ev_covers_v2';
   private static readonly COVER_NOT_FOUND_KEY = 'ev_covers_nf_v1';
-  private static readonly ARTIST_IMAGE_CACHE_KEY = 'ev_artist_images_v1';
+  private static readonly ARTIST_IMAGE_CACHE_KEY = 'ev_artist_images_v2';
 
   crossfadeDuration = 0;
   /** Set while listening in a room. */

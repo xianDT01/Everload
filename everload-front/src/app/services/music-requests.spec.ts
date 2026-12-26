@@ -155,7 +155,7 @@ describe('MusicService requests and queue', () => {
       const again: typeof artists = [{ artist: 'ROSALIA' }];
       service.resolveArtistImages(again);
       expect(again[0].autoImageUrl).toBe('r.jpg');
-      expect(JSON.parse(localStorage.getItem('ev_artist_images_v1')!)).toEqual({ rosalia: 'r.jpg' });
+      expect(JSON.parse(localStorage.getItem('ev_artist_images_v2')!)).toEqual({ rosalia: 'r.jpg' });
     });
 
     it('asks again for the ones that were not found', () => {

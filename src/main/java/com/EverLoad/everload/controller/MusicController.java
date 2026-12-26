@@ -184,6 +184,7 @@ public class MusicController {
                     return ResponseEntity.notFound().build();
                 }
             }
+            if (Files.size(file) == 0) return ResponseEntity.notFound().build();
             String contentType = Files.probeContentType(file);
             if (contentType == null) contentType = "image/jpeg";
             return ResponseEntity.ok()

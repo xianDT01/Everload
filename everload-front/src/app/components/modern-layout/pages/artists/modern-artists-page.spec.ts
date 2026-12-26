@@ -53,6 +53,25 @@ describe('ModernArtistsComponent page', () => {
     expect(page.loading).toBeFalse();
   });
 
+  it('keeps together the groups that have a profile, however they are written', () => {
+    tracks = [
+      song('a', 'Zion & Lennox'), song('b', 'Juan ft. Zion y Lennox, Wisin'), song('c', 'AC/DC'),
+      song('d', 'Fito y los Fitipaldis'), song('e', 'Ana & Lennox')
+    ];
+    profiles = [{ id: 1, name: 'Zion & Lennox' }, { id: 2, name: 'AC/DC', aliases: 'ACDC' },
+      { id: 3, name: 'Fito & Fitipaldis', aliases: 'Fito y los Fitipaldis' }];
+    page.ngOnInit();
+    expect(names()).toEqual(['AC/DC', 'Ana', 'Fito & Fitipaldis', 'Juan', 'Lennox', 'Wisin', 'Zion & Lennox']);
+    expect(find('Zion & Lennox').tracks.length).toBe(2);
+  });
+
+  it('does not take genres, track numbers or placeholders for artists', () => {
+    tracks = [song('a', 'NOARTIST'), song('cumbia - Track 07', 'cumbia'), song('c', '03 Pista 3'), song('Uno - Tema', 'Varios'), song('e', 'Dos vs. Tres')];
+    page.ngOnInit();
+    expect(names()).toEqual(['Desconocido', 'Dos', 'Tres', 'Uno']);
+    expect(find('Desconocido').tracks.length).toBe(3);
+  });
+
   it('uses manual profiles and looks for the songs of the ones without a match', () => {
     tracks = [song('a', 'Alias y Otro')];
     profiles = [{ id: 1, name: 'Uno', aliases: 'Alias', imageUrl: '/uno.jpg' }, { id: 2, name: 'Vacío' },

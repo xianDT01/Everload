@@ -292,6 +292,7 @@ public class MusicService {
 
         String safeFilename = normalized.replace(' ', '_') + ".jpg";
         Path autoDir = getArtistAutoImageDir();
+        if (isMarkedWithoutPhoto(safeFilename, autoDir)) return Map.of(FOUND_KEY, false);
         Optional<String> localImage = findStoredArtistImage(safeFilename, autoDir);
         if (localImage.isPresent()) return cacheArtistImage(normalized, localImage);
 
@@ -313,6 +314,12 @@ public class MusicService {
         if (System.currentTimeMillis() - failedAt < ARTIST_IMAGE_FAILURE_TTL_MS) return true;
         artistImageLookupFailures.remove(normalizedArtist);
         return false;
+    }
+
+    /** An empty file marks a local band whose only online match is a namesake: no photo beats a wrong one. */
+    private boolean isMarkedWithoutPhoto(String safeFilename, Path autoDir) {
+        Path filePath = autoDir.resolve(safeFilename).normalize();
+        return filePath.startsWith(autoDir) && Files.exists(filePath) && filePath.toFile().length() == 0;
     }
 
     private Optional<String> findStoredArtistImage(String safeFilename, Path autoDir) {
@@ -342,20 +349,18 @@ public class MusicService {
     private Optional<String> selectProviderArtistImage(Object data, String normalizedArtist,
                                                        String safeFilename, Path autoDir) {
         if (!(data instanceof List<?> artists)) return Optional.empty();
-        String fallbackImage = "";
-        for (Object item : artists) {
-            ArtistImageCandidate candidate = artistImageCandidate(item);
-            if (candidate == null) continue;
-            if (normalizeSearchText(candidate.name()).equals(normalizedArtist)) {
-                Optional<String> exact = persistArtistImage(candidate.image(), safeFilename, autoDir);
-                if (exact.isPresent()) return exact;
-            }
-            if (fallbackImage.isBlank()) fallbackImage = candidate.image();
-        }
-        return persistArtistImage(fallbackImage, safeFilename, autoDir);
+        // Only an exact name match is trusted: any other result is the photo of a different artist.
+        return artists.stream()
+                .map(this::artistImageCandidate)
+                .filter(Objects::nonNull)
+                .filter(candidate -> normalizeSearchText(candidate.name()).equals(normalizedArtist))
+                .sorted(Comparator.comparingLong(ArtistImageCandidate::fans).reversed())
+                .map(candidate -> persistArtistImage(candidate.image(), safeFilename, autoDir))
+                .flatMap(Optional::stream)
+                .findFirst();
     }
 
-    private record ArtistImageCandidate(String name, String image) {}
+    private record ArtistImageCandidate(String name, String image, long fans) {}
 
     private ArtistImageCandidate artistImageCandidate(Object item) {
         if (!(item instanceof Map<?, ?> artistMap)) return null;
@@ -363,7 +368,10 @@ public class MusicService {
                 stringValue(artistMap.get("picture_xl")),
                 stringValue(artistMap.get("picture_big")),
                 stringValue(artistMap.get("picture_medium")));
-        return image.isBlank() ? null : new ArtistImageCandidate(stringValue(artistMap.get("name")), image);
+        // Deezer serves a grey silhouette from an empty picture id when it has no photo.
+        if (image.isBlank() || image.contains("/images/artist//")) return null;
+        long fans = artistMap.get("nb_fan") instanceof Number number ? number.longValue() : 0;
+        return new ArtistImageCandidate(stringValue(artistMap.get("name")), image, fans);
     }
 
     private Optional<String> persistArtistImage(String image, String safeFilename, Path autoDir) {

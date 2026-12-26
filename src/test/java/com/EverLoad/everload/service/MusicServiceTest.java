@@ -525,6 +525,35 @@ class MusicServiceTest {
     }
 
     @Test
+    void artistImageNeverUsesThePhotoOfAnotherArtist() {
+        when(restTemplate.getForObject(anyString(), eq(Map.class))).thenReturn(Map.of("data", List.of(
+                Map.of("name", "Marbella Beach", "picture_xl", "https://images.test/other.jpg", "nb_fan", 9000),
+                Map.of("name", "Orquesta Marbella", "picture_xl", "https://images.test/images/artist//500.jpg"))));
+
+        assertEquals(false, musicService.lookupArtistImage("Orquesta Marbella").get("found"));
+        verify(restTemplate, never()).getForObject(anyString(), eq(byte[].class));
+    }
+
+    @Test
+    void artistImagePrefersTheBestKnownOfTheArtistsWithTheSameName() {
+        when(restTemplate.getForObject(anyString(), eq(Map.class))).thenReturn(Map.of("data", List.of(
+                Map.of("name", "Maná", "picture_xl", "https://images.test/small.jpg", "nb_fan", 3),
+                Map.of("name", "Mana", "picture_xl", "https://images.test/big.jpg", "nb_fan", 5000))));
+        when(restTemplate.getForObject("https://images.test/big.jpg", byte[].class)).thenReturn("big".getBytes());
+
+        assertEquals(true, musicService.lookupArtistImage("Maná").get("found"));
+        verify(restTemplate, never()).getForObject("https://images.test/small.jpg", byte[].class);
+    }
+
+    @Test
+    void emptyImageFileMarksAnArtistWithoutPhoto() throws Exception {
+        Files.createFile(Files.createDirectories(tempDir.resolve("artists-auto")).resolve("marimba.jpg"));
+
+        assertEquals(false, musicService.lookupArtistImage("Marimba").get("found"));
+        verify(restTemplate, never()).getForObject(anyString(), eq(Map.class));
+    }
+
+    @Test
     void albumProviderResultDownloadsCoverArt() {
         when(restTemplate.exchange(anyString(), any(), any(), eq(Map.class)))
                 .thenReturn(ResponseEntity.ok(Map.of("releases", List.of(Map.of("id", "release-1")))));
