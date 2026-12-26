@@ -4249,6 +4249,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
         const legacyText = localStorage.getItem(this.notepadStorageKey) || '';
         this.notepadFiles = [this.createDefaultNotepadFile(legacyText)];
         this.activeNotepadFileId = this.notepadFiles[0].id;
+        // What is on screen may still belong to whoever was signed in before.
+        this.notepadFileName = this.notepadFiles[0].name;
+        this.notepadText = legacyText;
         this.saveNotepad();
       }
     } catch {
