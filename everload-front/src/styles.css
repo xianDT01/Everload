@@ -138,3 +138,11 @@ app-root {
 .nas-job-error { font-size: 11px; color: #f87171; }
 .nas-job-close { position: absolute; top: 10px; right: 10px; background: none; border: none; color: rgba(255,255,255,0.4); cursor: pointer; font-size: 14px; padding: 0; line-height: 1; }
 .nas-job-close:hover { color: #fff; }
+
+/* Modern player: a button inside a row or card must stay put while pressed. If the press animation
+   (modern-motion.css) moves it from under the pointer, the browser gives the click to the row, which
+   plays the song. Kept here because Angular breaks this selector in component styles. */
+.ml-shell :is([role="button"], .ma-track, .mfav-row, .ml-track-row, .qf-row, app-yt-tracks .row, .ma-card, .mart-card, .mpl-card, .mh-album-card, .mh-artist, .mh-listen-card):has(:is(button, a[href]):active),
+.ml-shell :is([role="button"], .ma-track, .mfav-row, .ml-track-row, .qf-row, app-yt-tracks .row, .ma-card, .mart-card, .mpl-card, .mh-album-card, .mh-artist, .mh-listen-card) :is(button, a[href]):active {
+  scale: none !important;
+}

@@ -49,3 +49,7 @@
 .mfav-empty { color: var(--color-slate-500); text-align: center; padding: 48px; font-size: 14px; }
 
 @media (hover: none) { .mfav-heart { opacity: 1; } }
+
+/* A near miss on the heart would play the song: the whole end of the row belongs to the button. */
+.mfav-row { position: relative; }
+.mfav-heart::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 56px; }
