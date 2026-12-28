@@ -1710,6 +1710,8 @@
   "MUSIC.QUEUE_CLEAR_HINT": "Quitar todas menos a que soa",
   "MUSIC.QUEUE_MOVE": "Arrastra para mover (ou usa as frechas ↑ ↓)",
   "MUSIC.QUEUE_REMOVE": "Quitar da cola",
+  "MUSIC.QUEUE_REMOVED": "«{{name}}» quitada da cola",
+  "MUSIC.QUEUE_REMOVE_PLAYLIST": "Quitar tamén de «{{name}}»",
   "MUSIC.SIDEBAR_COLLAPSE": "Encoller a barra lateral",
   "MUSIC.SIDEBAR_EXPAND": "Despregar a barra lateral",
   "MUSIC.NOW_PLAYING_EMPTY": "Non está soando nada",

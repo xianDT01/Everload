@@ -13,7 +13,7 @@ describe('Playlists page', () => {
   const failure = () => throwError(() => ({ error: {} }));
 
   beforeEach(() => {
-    music = { shuffle: true };
+    music = { shuffle: true, playlistTrackRemoved$: new Subject<number>() };
     const answers: Record<string, unknown> = { getPlaylists: [list(1), list(2)], getPublicPlaylists: [list(7)], getSharedPlaylists: [list(5, { collaboratorUsernames: ['ana'] })],
       getAutoPlaylists: [{ id: 'artist', detail: 'Rosalía', tracks: [] }], getPlaylist: list(9), savePlaylist: {}, createPlaylist: {}, deletePlaylist: {}, setPlaylistVisibility: {},
       importPlaylist: { playlist: list(20), skipped: 2, spotifySource: true }, duplicatePlaylist: list(21), searchUsers: ['eva', 'leo'], addPlaylistCollaborator: ['eva'],
@@ -45,6 +45,14 @@ describe('Playlists page', () => {
     music.getPlaylist.and.returnValue(failure());
     params.next(convertToParamMap({ playlist: '9' }));
     expect(page.actionError).toBe('PLAYLISTS.UNAVAILABLE');
+  });
+
+  it('drops a song deleted from the queue', () => {
+    page.playlists = [list(1, { tracks: [{ id: 1 }, { id: 2 }] })];
+    page.openPlaylist(page.playlists[0]);
+    music.playlistTrackRemoved$.next(1);
+    expect(page.selectedPlaylist.tracks).toEqual([{ id: 2 }]);
+    expect(page.playlists[0].tracks).toEqual([{ id: 2 }]);
   });
 
   it('loads each tab when opened and refreshes the visible one when coming back', () => {

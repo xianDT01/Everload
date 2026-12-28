@@ -1667,6 +1667,8 @@
   "MUSIC.QUEUE_CLEAR_HINT": "Remove everything except the current song",
   "MUSIC.QUEUE_MOVE": "Drag to move (or use the ↑ ↓ keys)",
   "MUSIC.QUEUE_REMOVE": "Remove from queue",
+  "MUSIC.QUEUE_REMOVED": "“{{name}}” removed from the queue",
+  "MUSIC.QUEUE_REMOVE_PLAYLIST": "Remove from “{{name}}” too",
   "MUSIC.SIDEBAR_COLLAPSE": "Collapse sidebar",
   "MUSIC.SIDEBAR_EXPAND": "Expand sidebar",
   "MUSIC.NOW_PLAYING_EMPTY": "Nothing is playing",

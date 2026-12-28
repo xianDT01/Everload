@@ -31,6 +31,7 @@ export interface MusicMetadataDto {
   available?: boolean;
   thumbnailUrl?: string;
   playlistTrackId?: number; // Entry of the playlist it was queued from
+  playlist?: { id: number; name: string }; // That playlist, when the user can edit it
 }
 
 /** Favourites and queues keep YouTube Music songs under this id instead of a NAS folder. */
@@ -1154,6 +1155,8 @@ export class MusicService {
   private readonly artistImageCache = new Map<string, string | null>();
   /** Emite el trackPath cada vez que se guarda una portada nueva (iTunes o manual) */
   readonly coverReady$ = new Subject<string>();
+  /** Id of a playlist entry that has just been deleted. */
+  readonly playlistTrackRemoved$ = new Subject<number>();
   /** Términos ya buscados esta sesión (evita duplicados en memoria) */
   private readonly itunesFetchedTerms = new Set<string>();
   /** Paths de canciones que iTunes confirmó que no tiene (persistido en localStorage) */
@@ -2221,7 +2224,10 @@ export class MusicService {
   }
 
   removeTrackFromPlaylist(playlistId: number, trackId: number): Observable<any> {
-    return this.http.delete<any>(`${this.playlistApi}/${playlistId}/tracks/${trackId}`).pipe(tap(() => this.dropPlaylistTrack(trackId)));
+    return this.http.delete<any>(`${this.playlistApi}/${playlistId}/tracks/${trackId}`).pipe(tap(() => {
+      this.dropPlaylistTrack(trackId);
+      this.playlistTrackRemoved$.next(trackId);
+    }));
   }
 
   getPublicPlaylists(): Observable<any[]> {
@@ -2601,30 +2607,34 @@ export class MusicService {
     else this.applyQueueEdit(order.map(index => tracks[index]), order.indexOf(current), []);
   }
 
-  /** The song that is playing stays in the queue. */
+  /** Taking off the song that is playing moves on to the next. The only song stays. */
   removeFromQueue(index: number) {
     if (this.remote) { this.remote.remove(index); return; }
     const { tracks } = this.queueSubj.value;
     const current = this.resolveQueueIndex();
-    if (index === current || !tracks[index]) return;
+    if (!tracks[index] || tracks.length < 2) return;
+    if (index === current) { this.removeCurrent(index); return; }
     const order = this.getPlayOrder().filter(i => i !== index).map(i => i > index ? i - 1 : i);
     this.applyQueueEdit(tracks.filter((_, i) => i !== index), current > index ? current - 1 : current, order);
   }
 
-  /** A song removed from its playlist must not come up again; if it is the current one, moves on to the next. */
+  /** A song removed from its playlist must not come up again. */
   private dropPlaylistTrack(trackId: number) {
     if (this.remote) return;
+    const index = this.queueSubj.value.tracks.findIndex(track => track.playlistTrackId === trackId);
+    if (index >= 0) this.removeFromQueue(index);
+  }
+
+  /** After the last song there is nothing to play: the queue waits at its start. */
+  private removeCurrent(index: number) {
     const { tracks, pathId } = this.queueSubj.value;
-    const index = tracks.findIndex(track => track.playlistTrackId === trackId);
-    if (index < 0) return;
-    if (index !== this.resolveQueueIndex()) { this.removeFromQueue(index); return; }
-    const next = this.getUpcoming(1)[0];
-    if (!next) return;
+    const next = this.getUpcoming(1)[0]?.index;
+    const target = next ?? this.getPlayOrder().find(i => i !== index)!;
     const { playing, loading } = this.mainPlayer.state;
     const rest = tracks.filter((_, i) => i !== index);
-    const at = next.index > index ? next.index - 1 : next.index;
+    const at = target > index ? target - 1 : target;
     if (this._shuffle) this.shuffleOrder = this.getPlayOrder().filter(i => i !== index).map(i => i > index ? i - 1 : i);
-    if (playing || loading) { this.advanceToTrack(pathId, rest, at); return; }
+    if (next !== undefined && (playing || loading)) { this.advanceToTrack(pathId, rest, at); return; }
     this.releasePreloadAudio(true);
     this.queueSubj.next({ tracks: rest, pathId, index: at });
     this.persistState();

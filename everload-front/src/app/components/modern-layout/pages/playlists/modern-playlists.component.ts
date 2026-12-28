@@ -41,6 +41,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   shareLink = '';
   linkCopied = false;
   private linkSub?: Subscription;
+  private removedSub?: Subscription;
   private actionSub?: Subscription;
   private importSub?: Subscription;
 
@@ -73,6 +74,8 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.load();
+    // Songs can also be deleted from the queue.
+    this.removedSub = this.music.playlistTrackRemoved$.subscribe(id => this.forgetTrack(id));
     this.linkSub = this.route.queryParamMap.subscribe(params => {
       const id = Number(params.get('playlist') || sessionStorage.getItem('everload_playlist_link'));
       sessionStorage.removeItem('everload_playlist_link');
@@ -96,6 +99,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.finishDelete();
     this.linkSub?.unsubscribe();
+    this.removedSub?.unsubscribe();
     this.actionSub?.unsubscribe();
     this.importSub?.unsubscribe();
     this.cancelTrackSearch();
@@ -399,12 +403,13 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     const startIndex = nextIndex < 0 ? playable.length - 1 : nextIndex;
     const selectedTrack = playable[startIndex].track;
     const pid = selectedTrack?.nasPathId ?? this.state.pathId ?? pl.tracks.find((t: any) => t.nasPathId != null)?.nasPathId ?? 0;
+    const playlist = this.canEditTracks(pl) ? { id: pl.id, name: pl.name } : undefined;
     const tracks = playable.map(({ track: t }: any) => ({
       name: t.title, path: t.trackPath, directory: false, size: 0,
       lastModified: '', title: t.title, artist: t.artist, album: t.album,
       duration: t.durationSeconds ?? 0, format: '', hasCover: false, bpm: 0,
       source: t.source || 'nas', nasPathId: t.nasPathId ?? pid,
-      available: t.available, playlistTrackId: t.id
+      available: t.available, playlistTrackId: t.id, playlist
     }));
     this.music.setQueue(pid, tracks, startIndex);
   }
@@ -412,8 +417,14 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   removeTrack(trackId: number) {
     if (!this.selectedPlaylist) return;
     // Taken off at once: reloading after each one could bring back songs removed meanwhile.
-    this.selectedPlaylist.tracks = (this.selectedPlaylist.tracks ?? []).filter((t: any) => t.id !== trackId);
+    this.forgetTrack(trackId);
     this.music.removeTrackFromPlaylist(this.selectedPlaylist.id, trackId).subscribe({ error: () => this.reloadCurrentTab() });
+  }
+
+  private forgetTrack(trackId: number) {
+    for (const pl of [this.selectedPlaylist, ...this.playlists, ...this.sharedPlaylists]) {
+      if (pl?.tracks?.some((t: any) => t.id === trackId)) pl.tracks = pl.tracks.filter((t: any) => t.id !== trackId);
+    }
   }
 
   /** Reloads whichever playlist list is backing the current tab and refreshes the open detail view. */

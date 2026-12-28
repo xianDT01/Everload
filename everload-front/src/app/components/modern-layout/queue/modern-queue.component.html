@@ -33,13 +33,18 @@
         <span class="mq-name">{{ row.track.title || row.track.name }}</span>
         <span class="mq-artist">{{ row.track.artist || '—' }}</span>
       </div>
-      <span class="mq-dur" [class.mq-removable]="row.index !== currentIndex">
+      <span class="mq-dur" [class.mq-removable]="canRemove(row)">
         <span>{{ fmt(row.track.duration || 0) }}</span>
-        <button type="button" class="mq-remove" *ngIf="row.index !== currentIndex" (click)="remove(row, $event)"
+        <button type="button" class="mq-remove" *ngIf="canRemove(row)" (click)="remove(row, $event)"
                 [title]="'MUSIC.QUEUE_REMOVE' | translate" [attr.aria-label]="'MUSIC.QUEUE_REMOVE' | translate">✕</button>
       </span>
     </div>
   </cdk-virtual-scroll-viewport>
+
+  <div class="mq-notice" role="status" *ngIf="removed as song">
+    <span>{{ (removeFailed ? 'PLAYLISTS.ACTION_ERROR' : 'MUSIC.QUEUE_REMOVED') | translate: { name: song.title || song.name } }}</span>
+    <button type="button" (click)="removeFromPlaylist()">{{ 'MUSIC.QUEUE_REMOVE_PLAYLIST' | translate: { name: song.playlist?.name } }}</button>
+  </div>
 
   <ng-template #emptyTpl>
     <div class="mq-empty">

@@ -13,7 +13,9 @@ describe('ModernPlaylistsComponent playlist playback', () => {
     Object.assign(component, {
       music,
       state: { pathId: 9 },
+      playlists: [{ id: 4 }], sharedPlaylists: [], auth: { getCurrentUser: () => null },
       selectedPlaylist: {
+        id: 4, name: 'Mix',
         tracks: [
           { title: 'Missing', trackPath: 'missing.mp3', available: false },
           { title: 'First', trackPath: 'first.mp3', nasPathId: 3, available: true },
@@ -30,6 +32,10 @@ describe('ModernPlaylistsComponent playlist playback', () => {
     expect(pathId).toBe(8);
     expect(index).toBe(1);
     expect(queue.map((track: any) => track.path)).toEqual(['first.mp3', 'second.mp3']);
+    expect(queue[0].playlist).toEqual({ id: 4, name: 'Mix' });
+    component.playlists = [];
+    component.playFrom(2);
+    expect(music.setQueue.calls.mostRecent().args[1][0].playlist).toBeUndefined();
   });
 
   it('ignores a direct play request for a track marked unavailable', () => {

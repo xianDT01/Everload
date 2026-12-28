@@ -186,3 +186,6 @@
 .mq-dragged { opacity: .4; }
 .mq-drop-before { box-shadow: 0 -2px 0 var(--ml-accent); }
 .mq-drop-after { box-shadow: 0 2px 0 var(--ml-accent); }
+
+.mq-notice { display: grid; gap: 10px; flex-shrink: 0; margin: 8px 12px 12px; padding: 12px; border: 1px solid var(--ml-border); border-radius: 12px; background: var(--ml-dialog); color: var(--ml-text); font-size: 13px; overflow-wrap: anywhere; }
+.mq-notice button { padding: 8px 14px; border: 0; border-radius: 999px; background: var(--ml-accent); color: #fff; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }

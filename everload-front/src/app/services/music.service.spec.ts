@@ -280,10 +280,18 @@ describe('MusicService', () => {
         service.moveInQueue(2, 4);
         expect([names(), playing()]).toEqual(['yaxcbd', 'b']);
         service.removeFromQueue(0);
-        service.removeFromQueue(3);
         expect([names(), playing()]).toEqual(['axcbd', 'b']);
         service.clearQueue();
         expect([names(), playing()]).toEqual(['b', 'b']);
+      });
+
+      it('moves on when the current song is taken off', () => {
+        spyOn(inner.mainPlayer, 'play');
+        const load = spyOn(inner.mainPlayer, 'load').and.returnValue(Promise.resolve());
+        inner.mainPlayer.patch({ playing: true });
+        service.removeFromQueue(1);
+        expect([names(), playing()]).toEqual(['acd', 'c']);
+        expect(load).toHaveBeenCalledTimes(1);
       });
 
       it('keeps the shuffled order while editing', () => {
@@ -309,8 +317,10 @@ describe('MusicService', () => {
         });
 
         it('does not play it later, and leaves other queues alone', () => {
+          const told: number[] = [];
+          service.playlistTrackRemoved$.subscribe(id => told.push(id));
           remove(3); remove(99);
-          expect([names(), playing()]).toEqual(['abd', 'b']);
+          expect([names(), playing(), told]).toEqual(['abd', 'b', [3, 99]] as any);
           expect(advance).not.toHaveBeenCalled();
         });
 
@@ -325,12 +335,15 @@ describe('MusicService', () => {
           expect(advance.calls.allArgs().map(([track]) => track.name)).toEqual(['c', 'c']);
         });
 
-        it('stays paused, and keeps the last song until it ends', () => {
+        it('stays paused, goes back to the start after the last song and keeps the only one', () => {
           const prepare = spyOn(inner.mainPlayer, 'prepare');
           remove(2);
           expect(prepare).toHaveBeenCalledOnceWith(jasmine.objectContaining({ name: 'c' }), 1, 0);
-          remove(4); remove(3);
-          expect([names(), playing()]).toEqual(['ac', 'c']);
+          remove(4); inner.mainPlayer.patch({ playing: true }); remove(3);
+          expect([names(), playing()]).toEqual(['a', 'a']);
+          remove(1);
+          expect(names()).toBe('a');
+          expect(prepare.calls.allArgs().map((args: any[]) => args[0].name)).toEqual(['c', 'a']);
           expect(advance).not.toHaveBeenCalled();
         });
 

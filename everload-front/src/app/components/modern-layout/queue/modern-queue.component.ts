@@ -31,6 +31,10 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
   private scroller?: ReturnType<typeof setInterval>;
   private stopListening?: () => void;
   private centered = false;
+  /** Song just taken off the queue that is still in one of the user's playlists. */
+  removed: MusicMetadataDto | null = null;
+  removeFailed = false;
+  private removedTimer?: ReturnType<typeof setTimeout>;
   private sub!: Subscription;
 
   constructor(public music: MusicService, public state: ModernStateService, private readonly zone: NgZone) {}
@@ -50,7 +54,7 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy() { this.sub.unsubscribe(); this.endDrag(); }
+  ngOnDestroy() { this.sub.unsubscribe(); this.endDrag(); clearTimeout(this.removedTimer); }
 
   get currentPosition(): number { return this.rows.findIndex(row => row.index === this.currentIndex); }
 
@@ -59,6 +63,26 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
   remove(row: QueueRow, event: Event) {
     event.stopPropagation();
     this.music.removeFromQueue(row.index);
+    this.notice(row.track.playlist ? row.track : null);
+  }
+
+  /** The only song has nothing to give way to, and in a room the current one is everybody's. */
+  canRemove(row: QueueRow): boolean {
+    return row.index !== this.currentIndex || (this.rows.length > 1 && !this.music.remote);
+  }
+
+  removeFromPlaylist() {
+    const track = this.removed;
+    if (!track?.playlist || !track.playlistTrackId) return;
+    this.notice(null);
+    this.music.removeTrackFromPlaylist(track.playlist.id, track.playlistTrackId).subscribe({ error: () => this.notice(track, true) });
+  }
+
+  private notice(track: MusicMetadataDto | null, failed = false) {
+    clearTimeout(this.removedTimer);
+    this.removed = track;
+    this.removeFailed = failed;
+    if (track) this.removedTimer = setTimeout(() => this.removed = null, 10000);
   }
 
   onHandleKey(position: number, event: KeyboardEvent) {
