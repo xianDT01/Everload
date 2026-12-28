@@ -34,8 +34,8 @@ The scan covers known vulnerabilities, not every possible application defect.
      the defaults `xiandt` and `xiandt/everload` when publishing elsewhere.
    Never paste the token into chat, source files or a terminal command. Revoke
    it if exposed. Creating the account alone does not grant the workflow access.
-3. Tag the reviewed commit `v1.0.0-beta.1` and push that tag. Alternatively, run
-   Actions > Docker Hub beta with version `1.0.0-beta.1` once the workflow is on
+3. Tag the reviewed commit `v1.0.0-beta.2` and push that tag. Alternatively, run
+   Actions > Docker Hub beta with version `1.0.0-beta.2` once the workflow is on
    the default branch. Do not merge unrelated changes just to publish a beta.
 
 Publication runs backend/frontend tests, builds an amd64 candidate, tests a fresh
@@ -56,7 +56,7 @@ Download `compose.beta.yml` from the source revision accompanying the image.
 Create `.env.beta` alongside it:
 
 ```dotenv
-EVERLOAD_IMAGE=xiandt/everload:1.0.0-beta.1
+EVERLOAD_IMAGE=xiandt/everload:1.0.0-beta.2
 JWT_SECRET=replace-with-a-unique-random-secret
 EVERLOAD_PORT=8080
 ```
@@ -106,7 +106,7 @@ GitHub Issues. Never attach a database, API key, password or installation code.
 ## Local verification
 
 ```sh
-docker build --platform linux/amd64 --build-arg APP_VERSION=1.0.0-beta.1 -t everload:beta-test .
+docker build --platform linux/amd64 --build-arg APP_VERSION=1.0.0-beta.2 -t everload:beta-test .
 python3 scripts/docker-beta-smoke.py everload:beta-test
 ```
 

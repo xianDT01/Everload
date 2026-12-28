@@ -2,7 +2,7 @@
 # docker compose --env-file .env.beta -p everload-beta -f compose.beta.yml up -d
 services:
   everload:
-    image: ${EVERLOAD_IMAGE:-xiandt/everload:1.0.0-beta.1}
+    image: ${EVERLOAD_IMAGE:-xiandt/everload:1.0.0-beta.2}
     platform: linux/amd64
     ports:
       - "${EVERLOAD_BIND_ADDRESS:-127.0.0.1}:${EVERLOAD_PORT:-8080}:8080"
