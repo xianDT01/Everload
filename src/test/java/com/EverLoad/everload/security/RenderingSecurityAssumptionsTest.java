@@ -5,11 +5,15 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
 import org.springframework.asm.ClassReader;
 import org.springframework.asm.ClassVisitor;
 import org.springframework.asm.MethodVisitor;
 import org.springframework.asm.Opcodes;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RenderingSecurityAssumptionsTest {
@@ -18,9 +22,16 @@ class RenderingSecurityAssumptionsTest {
             "org/springframework/web/servlet/mvc/method/annotation/SseEmitter",
             "org/springframework/http/codec/ServerSentEvent",
             "org/springframework/web/servlet/view/FragmentsRendering",
-            "org/springframework/web/reactive/result/view/FragmentsRendering");
+            "org/springframework/web/reactive/",
+            "org/springframework/web/servlet/function/",
+            "org/springframework/util/AutoPopulatingList",
+            "org/springframework/validation/DataBinder",
+            "org/springframework/web/bind/WebDataBinder",
+            "org/springframework/beans/BeanWrapper",
+            "org/springframework/beans/DirectFieldAccessor",
+            "org/springframework/beans/PropertyAccessorFactory");
 
-    @Test void applicationDoesNotUseFeaturesCoveredByTheTwoTemporaryScanExceptions() throws IOException {
+    @Test void applicationDoesNotUseFeaturesCoveredByTheTemporaryScanExceptions() throws IOException {
         List<String> violations = new ArrayList<>();
         var resources = new PathMatchingResourcePatternResolver()
                 .getResources("classpath*:com/everload/everload/**/*.class");
@@ -58,6 +69,27 @@ class RenderingSecurityAssumptionsTest {
         }
         assertTrue(inspected > 100, "Production bytecode must be present for the security review");
         assertEquals(List.of(), violations, "Reassess docs/security-beta.md and .trivyignore.yaml before adding rendering features");
+    }
+
+    /** Objects filled from request parameters are the only way to reach the data binding behind CVE-2026-59282. */
+    @Test void noControllerBindsRequestParametersToAnObject() throws Exception {
+        List<String> violations = new ArrayList<>();
+        int inspected = 0;
+        for (var resource : new PathMatchingResourcePatternResolver().getResources("classpath*:com/everload/everload/**/*Controller.class")) {
+            if (resource.getURL().toString().contains("/test-classes/")) continue;
+            Class<?> controller = Class.forName(new ClassReader(resource.getInputStream().readAllBytes()).getClassName().replace('/', '.'));
+            for (var method : controller.getDeclaredMethods()) {
+                if (!AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) continue;
+                for (var parameter : method.getParameters()) {
+                    inspected++;
+                    boolean implicit = parameter.getAnnotations().length == 0 && !BeanUtils.isSimpleProperty(parameter.getType())
+                            && !parameter.getType().getName().matches("(jakarta\\.servlet|org\\.springframework|java\\.security)\\..*");
+                    if (implicit || parameter.isAnnotationPresent(ModelAttribute.class)) violations.add(controller.getSimpleName() + "." + method.getName());
+                }
+            }
+        }
+        assertTrue(inspected > 100, "Every endpoint must be inspected");
+        assertEquals(List.of(), violations, "Reassess CVE-2026-59282 in docs/security-beta.md before binding objects from request parameters");
     }
 
     @Test void spaAlwaysUsesAnExplicitStaticViewEvenForUserSuppliedPaths() {

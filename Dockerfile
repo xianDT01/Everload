@@ -64,6 +64,7 @@ ARG TARGETARCH=amd64
 # pasar por el fallback yt-dlp (mucho más lento, ~7s por canción al arrancar).
 RUN test "$TARGETARCH" = "amd64" && \
     apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y wget xz-utils ffmpeg python3 libchromaprint-tools && \
     wget "https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp" -O /usr/local/bin/yt-dlp && \
     chmod a+rx /usr/local/bin/yt-dlp && \
