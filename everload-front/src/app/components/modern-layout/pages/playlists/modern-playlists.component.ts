@@ -16,7 +16,12 @@ const UNDO_MS = 8000;
   styleUrls: ['./modern-playlists.component.css']
 })
 export class ModernPlaylistsComponent implements OnInit, OnDestroy {
+  private shownAtTop?: unknown;
+  /** Opens a playlist at the top. Angular also calls this when songs come or go: then the page must not move. */
   @ViewChild('detailStart') set detailStart(element: ElementRef<HTMLElement> | undefined) {
+    const shown = element && this.selectedPlaylist?.id;
+    if (element && shown === this.shownAtTop) return;
+    this.shownAtTop = shown;
     const scroller = element?.nativeElement.closest<HTMLElement>('.ml-main');
     if (scroller) scroller.scrollTop = 0;
   }

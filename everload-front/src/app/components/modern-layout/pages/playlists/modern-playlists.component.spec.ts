@@ -47,7 +47,18 @@ describe('ModernPlaylistsComponent playlist playback', () => {
     const scroller = document.createElement('div'); scroller.className = 'ml-main';
     const button = document.createElement('button'); scroller.appendChild(button);
     Object.defineProperty(scroller, 'scrollTop', { value: 250, writable: true });
+    component.selectedPlaylist.id = 4;
     component.detailStart = new ElementRef(button);
+    expect(scroller.scrollTop).toBe(0);
+    scroller.scrollTop = 250;
+    component.detailStart = new ElementRef(button); // a song was removed
+    expect(scroller.scrollTop).toBe(250);
+    component.selectedPlaylist = { id: 5 };
+    component.detailStart = new ElementRef(button);
+    expect(scroller.scrollTop).toBe(0);
+    scroller.scrollTop = 250;
+    component.detailStart = undefined;
+    component.detailStart = new ElementRef(button); // opened again
     expect(scroller.scrollTop).toBe(0);
     component.detailStart = undefined;
     expect(music.setQueue).not.toHaveBeenCalled();
