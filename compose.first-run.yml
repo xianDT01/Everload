@@ -1,3 +1,4 @@
+# To use your own music set EVERLOAD_MUSIC_DIR in .env (EVERLOAD_MUSIC_MODE=rw to allow saving into it).
 # Portable first installation: no host NAS directory or external API keys required.
 # Use a dedicated project: docker compose -p everload-new -f compose.first-run.yml up -d --build
 services:
@@ -17,7 +18,7 @@ services:
       - everload-db:/app/data
       - everload-avatars:/app/avatars
       - everload-backups:/app/backups
-      - everload-library:/app/nas_storage:ro
+      - ${EVERLOAD_MUSIC_DIR:-everload-library}:/app/nas_storage:${EVERLOAD_MUSIC_MODE:-ro}
     restart: unless-stopped
     logging:
       driver: json-file

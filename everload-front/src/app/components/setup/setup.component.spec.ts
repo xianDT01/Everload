@@ -11,7 +11,8 @@ describe('First-run wizard', () => {
   let component: SetupComponent;
   let api: any, auth: any, router: any;
   const config = { libraries: [], services: { spotify: false, youtube: false, acoustid: false } };
-  const inaccessible = { root: '/app/nas_storage', relativePath: '', readable: false, writable: false, folders: [] };
+  const inaccessible = { root: '/app/nas_storage', relativePath: '', readable: false, writable: false, folders: [], songs: 0, moreFolders: false };
+  const tested = { problem: null, readable: true, writable: true, songs: 12, folders: 2, complete: true, freeBytes: 1, sample: 'Disco/01 - Mi_canción.mp3', user: 10001 };
 
   beforeEach(async () => {
     sessionStorage.removeItem('everload_setup_step');
@@ -19,13 +20,15 @@ describe('First-run wizard', () => {
       status: jasmine.createSpy().and.returnValue(of({ required: true })),
       configuration: jasmine.createSpy().and.returnValue(of(config)),
       storage: jasmine.createSpy().and.returnValue(of(inaccessible)),
+      testStorage: jasmine.createSpy().and.returnValue(of(tested)),
+      songUrl: jasmine.createSpy().and.returnValue('data:audio/wav;base64,'),
       library: jasmine.createSpy().and.returnValue(of({ id: 1, name: 'Music', readable: true, writable: false })),
       save: jasmine.createSpy().and.returnValue(of({ status: 'saved' })),
       verify: jasmine.createSpy().and.returnValue(of({ status: 'verified' }))
     };
     auth = {
       currentUser$: new BehaviorSubject(null), isLoggedIn: jasmine.createSpy().and.returnValue(false),
-      isAdmin: jasmine.createSpy().and.returnValue(false), getCurrentUser: () => ({ username: 'owner' }),
+      isAdmin: jasmine.createSpy().and.returnValue(false), getCurrentUser: () => ({ username: 'owner' }), getToken: () => 'token',
       createAdministrator: jasmine.createSpy().and.returnValue(of({ username: 'owner', role: 'ADMIN' }))
     };
     router = { navigateByUrl: jasmine.createSpy().and.returnValue(Promise.resolve(true)) };
@@ -85,9 +88,10 @@ describe('First-run wizard', () => {
   });
   it('creates the account and proceeds even with no NAS mounted', async () => {
     await start(); validForm(); await component.createAdmin(); fixture.detectChanges();
-    expect(component.step).toBe(3); expect(component.storage?.readable).toBeFalse();
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(component.step).toBe(3); expect(component.folder?.readable).toBeFalse();
     expect(component.form.controls.code.value).toBe(''); expect(component.form.controls.password.value).toBe('');
-    expect(fixture.nativeElement.querySelector('.access-state .error')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-folder-picker .guide')).toBeTruthy();
   });
   it('can finish with neither a library nor API keys', async () => {
     await start(); component.go(4); await component.summary();
@@ -126,10 +130,54 @@ describe('First-run wizard', () => {
     const first = component.createAdmin(); await component.createAdmin(); expect(auth.createAdministrator).toHaveBeenCalledTimes(1);
     pending.next({}); pending.complete(); await first;
   });
-  it('does not expose an editable read-only checkbox for a locked mount', async () => {
-    await start(); component.go(3); component.storage = { ...inaccessible, readable: true };
-    fixture.detectChanges(); expect(fixture.nativeElement.querySelector('input[type=checkbox]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.access-state .success')).toBeTruthy();
+  it('saves the chosen folder under its own name and prepares a first song', async () => {
+    await start(); component.go(3);
+    component.onFolder({ path: 'Rock', name: 'Rock', readable: true, test: null }); expect(component.name).toBe('Rock');
+    await component.saveLibrary();
+    expect(api.testStorage).toHaveBeenCalledWith('Rock'); expect(api.library).toHaveBeenCalledWith('Rock', 'Rock');
+    expect(component.step).toBe(4); expect(component.songs).toBe(12);
+    expect(component.firstSong).toEqual({ pathId: 1, path: 'Disco/01 - Mi_canción.mp3', title: 'Mi canción' });
+  });
+  it('keeps a name written by hand when another folder is chosen', async () => {
+    await start(); component.name = 'La mía'; component.onName();
+    component.onFolder({ path: 'Jazz', name: 'Jazz', readable: true, test: null }); expect(component.name).toBe('La mía');
+  });
+  it('does not save an unreadable folder nor repeat a name', async () => {
+    await start(); component.go(3);
+    component.onFolder({ path: '', name: 'X', readable: false, test: null }); await component.saveLibrary();
+    component.libraries = [{ id: 1, name: 'Rock', path: '/app/nas_storage/Rock', readable: true, writable: true }];
+    component.onFolder({ path: 'Rock', name: 'Rock', readable: true, test: null }); await component.saveLibrary();
+    expect(component.error).toBe('LIBRARY_NAME_TAKEN');
+    api.testStorage.and.returnValue(of({ ...tested, problem: 'NO_READ', readable: false })); component.name = 'Otra'; await component.saveLibrary();
+    expect(component.error).toBe('LIBRARY_FAILED'); expect(api.library).not.toHaveBeenCalled();
+  });
+  it('plays the first song only when asked and stops it on leaving', async () => {
+    await start(); component.go(5); component.firstSong = { pathId: 1, path: 'a.mp3', title: 'a' };
+    const play = spyOn(HTMLMediaElement.prototype, 'play').and.returnValue(Promise.resolve());
+    const pause = spyOn(HTMLMediaElement.prototype, 'pause');
+    fixture.detectChanges(); expect(play).not.toHaveBeenCalled();
+    fixture.nativeElement.querySelector('.needle').click(); await fixture.whenStable();
+    expect(play).toHaveBeenCalledTimes(1); expect(component.playing).toBeTruthy();
+    component.enter(); expect(pause).toHaveBeenCalled(); expect(component.playing).toBeNull();
+    play.and.returnValue(Promise.reject(new Error('no'))); await component.dropNeedle(); expect(component.playFailed).toBeTrue();
+  });
+  it('suggests a strong password and fills both fields', async () => {
+    await start(); component.suggestPassword(); const { password, confirmation } = component.form.getRawValue();
+    expect(password).toMatch(/^[a-zA-Z2-9]{5}(-[a-zA-Z2-9]{5}){3}$/); expect(confirmation).toBe(password);
+    expect(component.passwordScore).toBe(3); expect(component.form.controls.password.valid).toBeTrue();
+    component.form.controls.password.setValue('corta'); expect(component.passwordScore).toBe(1);
+    component.form.controls.password.setValue('aaaaaaaaaaaaaaaaaaaa'); expect(component.passwordScore).toBe(1);
+  });
+  it('applies and remembers the chosen colour', async () => {
+    const before = localStorage.getItem('modern_theme');
+    await start(); component.setTheme('nord'); fixture.detectChanges();
+    expect(fixture.nativeElement.classList).toContain('theme-nord'); expect(localStorage.getItem('modern_theme')).toBe('nord');
+    if (before) localStorage.setItem('modern_theme', before); else localStorage.removeItem('modern_theme');
+  });
+  it('lights a lamp of the turntable for each connected service', async () => {
+    api.configuration.and.returnValue(of({ ...config, services: { spotify: true, youtube: false, acoustid: false } }));
+    await start(); expect(component.lights.some(light => light.on)).toBeFalse();
+    validForm(); await component.createAdmin(); expect(component.lights.filter(light => light.on).map(light => light.name)).toEqual(['Spotify']);
   });
   it('reports saving separately from credential verification', async () => {
     await start(); const service = component.services[0]; service.fields.forEach(field => field.value = 'test-only');

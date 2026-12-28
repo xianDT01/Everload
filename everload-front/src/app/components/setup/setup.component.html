@@ -1,6 +1,4 @@
 <main class="setup" [class.entered]="step > 1 || closed" [attr.lang]="language">
-  <div class="photograph" aria-hidden="true"></div>
-  <div class="shade" aria-hidden="true"></div>
   <header class="masthead">
     <div class="brand"><img src="assets/EverloadLogo.png" alt=""><span>EverLoad</span></div>
     <nav class="languages" [attr.aria-label]="t('LANGUAGE')">
@@ -9,27 +7,32 @@
     </nav>
   </header>
 
+  <app-setup-deck class="deck" [step]="closed ? 1 : step" [owner]="deckOwner" [detail]="deckDetail" [lights]="lights" [audio]="playing"></app-setup-deck>
+
   <section class="welcome" *ngIf="step === 1 && !closed" [attr.aria-busy]="checking">
     <h1 #stepTitle tabindex="-1">{{ t('WELCOME_TITLE') }}</h1>
     <p>{{ t('WELCOME_COPY') }}</p>
+    <fieldset class="themes"><legend>{{ t('THEME') }}</legend>
+      <button *ngFor="let item of themes" type="button" [class]="'swatch theme-' + item.id" [attr.aria-pressed]="theme === item.id"
+        [attr.aria-label]="item.label" [attr.title]="item.label" (click)="setTheme(item.id)"><i></i></button>
+      <small>{{ t('THEME_HELP') }}</small>
+    </fieldset>
     <button type="button" class="primary start" (click)="start()" [disabled]="checking || !!error">
       {{ t(checking ? 'LOADING' : 'START') }}<mat-icon aria-hidden="true">arrow_forward</mat-icon>
     </button>
-    <span class="welcome-note"><mat-icon aria-hidden="true">lock_outline</mat-icon>{{ t('NO_REQUIREMENTS') }}</span>
-    <p *ngIf="error" class="welcome-error" role="alert">{{ t(error) }} <button type="button" (click)="retry()">{{ t('RETRY') }}</button></p>
+    <p *ngIf="error" class="error" role="alert">{{ t(error) }} <button type="button" class="text-button" (click)="retry()">{{ t('RETRY') }}</button></p>
   </section>
 
   <article class="setup-card" *ngIf="step > 1 || closed">
     <ng-container *ngIf="!closed; else closedScreen">
       <header class="card-heading">
-        <p class="progress-label">{{ t('PROGRESS', { step: step }) }} · {{ t(steps[step - 1]) }}</p>
         <ol class="progress" [attr.aria-label]="t('PROGRESS', { step: step })">
-          <li *ngFor="let item of steps; let i = index" [class.complete]="i + 1 <= step" [attr.aria-current]="i + 1 === step ? 'step' : null">
+          <li *ngFor="let item of steps; let i = index" [class.complete]="i + 1 < step" [attr.aria-current]="i + 1 === step ? 'step' : null">
             <span class="sr-only">{{ t(item) }}</span>
           </li>
         </ol>
+        <p class="progress-label">{{ t('PROGRESS', { step: step }) }}<span *ngIf="step === 3 || step === 4"> · {{ t('OPTIONAL') }}</span></p>
         <h1 #stepTitle tabindex="-1">{{ t(steps[step - 1]) }}</h1>
-        <p class="optional" *ngIf="step === 3 || step === 4">{{ t('OPTIONAL') }}</p>
       </header>
       <p class="error" *ngIf="error" role="alert">{{ t(error) }}</p>
 
@@ -43,7 +46,8 @@
           <input id="setup-code" formControlName="code" autocomplete="off" spellcheck="false" maxlength="128"
             [attr.aria-invalid]="fieldError('code')" [attr.aria-describedby]="showCodeHelp ? 'code-help code-error' : 'code-error'">
           <div id="code-help" class="code-help" [hidden]="!showCodeHelp" role="region" [attr.aria-label]="t('CODE_HELP_TITLE')">
-            <p>{{ t('CODE_HELP') }}</p><code>{{ codeCommand }}</code><p>{{ t('CODE_HELP_DETAILS') }}</p>
+            <p>{{ t('CODE_HELP') }}</p><div class="command"><code>{{ codeCommand }}</code>
+              <button type="button" (click)="copyCode()"><mat-icon aria-hidden="true">{{ codeCopied ? 'done' : 'content_copy' }}</mat-icon>{{ t(codeCopied ? 'COPIED' : 'COPY') }}</button></div><p>{{ t('CODE_HELP_DETAILS') }}</p>
           </div>
           <small id="code-error" class="error" *ngIf="fieldError('code')">{{ t('CODE_REQUIRED') }}</small>
         </div>
@@ -65,7 +69,10 @@
             [type]="showPassword ? 'text' : 'password'" [attr.aria-invalid]="fieldError('password')" aria-describedby="password-help">
             <button type="button" class="icon-button" (click)="showPassword = !showPassword" [attr.aria-label]="t(showPassword ? 'HIDE' : 'SHOW')"
               [attr.title]="t(showPassword ? 'HIDE' : 'SHOW')"><mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon></button></div>
-          <small id="password-help" [class.error]="fieldError('password')">{{ t('PASSWORD_RULE') }}</small>
+          <div class="strength" [attr.data-score]="passwordScore" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="password-foot"><small id="password-help" [class.error]="fieldError('password')">{{ t('PASSWORD_RULE') }}<span class="sr-only" role="status">{{ passwordScore ? t('STRENGTH_' + passwordScore) : '' }}</span></small>
+            <button type="button" class="text-button" (click)="suggestPassword()">{{ t('SUGGEST') }}</button></div>
+          <small *ngIf="suggested && showPassword">{{ t('SUGGESTED') }}</small>
         </div>
         <div class="field">
           <label for="setup-confirm">{{ t('CONFIRM') }}</label>
@@ -82,36 +89,19 @@
 
       <section class="step-content" *ngIf="step === 3">
         <p class="intro">{{ t('LIBRARY_COPY') }}</p>
-        <div class="field"><label for="library-name">{{ t('LIBRARY_NAME') }}</label>
-          <input id="library-name" [(ngModel)]="name" maxlength="100" autocomplete="off"></div>
-        <div class="folder-heading"><strong>{{ t('CONTAINER_FOLDER') }}</strong>
-          <button type="button" class="icon-button" (click)="parent()" [disabled]="storageBusy || !storage?.relativePath"
-            [attr.aria-label]="t('PARENT')" [attr.title]="t('PARENT')"><mat-icon>arrow_upward</mat-icon></button></div>
-        <div class="folder-browser" [attr.aria-busy]="storageBusy">
-          <p class="path">{{ storage?.root || '/app/nas_storage' }}<span *ngIf="storage?.relativePath">/{{ storage?.relativePath }}</span></p>
-          <button type="button" class="folder" *ngFor="let folder of storage?.folders" (click)="browse(folder.relativePath)" [disabled]="storageBusy">
-            <mat-icon aria-hidden="true">folder_open</mat-icon><span>{{ folder.name }}</span><mat-icon aria-hidden="true">chevron_right</mat-icon>
-          </button>
-          <p *ngIf="storage?.readable && !storage?.folders?.length" class="empty-folders">{{ t('NO_SUBFOLDERS') }}</p>
-        </div>
-        <button type="button" class="secondary check-access" (click)="browse(storage?.relativePath || '')" [disabled]="storageBusy">
-          <mat-icon aria-hidden="true">refresh</mat-icon>{{ t(storageBusy ? 'CHECKING' : 'CHECK_ACCESS') }}</button>
-        <div class="access-state" role="status" *ngIf="storage && !storageBusy">
-          <p [class.success]="storage.readable" [class.error]="!storage.readable"><mat-icon aria-hidden="true">{{ storage.readable ? 'check_circle' : 'error_outline' }}</mat-icon>
-            {{ t(!storage.readable ? 'INACCESSIBLE' : storage.writable ? 'READ_WRITE' : 'READ_ONLY') }}</p>
-          <small *ngIf="storage.readable && !storage.writable"><mat-icon aria-hidden="true">lock_outline</mat-icon>{{ t('READ_ONLY_LOCKED') }}</small>
-          <small *ngIf="storage.readable && storage.writable">{{ t('READ_ONLY_DOCKER') }}</small>
-        </div>
-        <p class="mount-note">{{ t('MOUNT_HELP') }} <code>/ruta/del/servidor:/app/nas_storage:ro</code></p>
-        <p *ngIf="libraries.length" class="success">{{ t('LIBRARY_ALREADY_SAVED') }}: {{ libraries[0].name }}</p>
-        <footer class="actions"><button type="button" class="secondary" (click)="go(4)" [disabled]="busy">{{ t('LATER') }}</button>
-          <button type="button" class="primary" (click)="saveLibrary()" [disabled]="busy || storageBusy || !storage?.readable || !name.trim()">
-            {{ t(busy ? 'SAVING' : 'CONTINUE') }}<mat-icon aria-hidden="true">arrow_forward</mat-icon></button></footer>
+        <p *ngIf="libraries.length" class="success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ t('LIBRARY_ALREADY_SAVED') }}: {{ libraries[libraries.length - 1].name }}</p>
+        <app-folder-picker (picked)="onFolder($event)"></app-folder-picker>
+        <div class="field library-name" *ngIf="folder?.readable"><label for="library-name">{{ t('LIBRARY_NAME') }}</label>
+          <input id="library-name" [(ngModel)]="name" (ngModelChange)="onName()" maxlength="100" autocomplete="off" aria-describedby="library-name-help">
+          <small id="library-name-help">{{ t('LIBRARY_NAME_HELP') }}</small></div>
+        <footer class="actions"><button type="button" class="secondary" (click)="go(4)" [disabled]="busy">{{ t(libraries.length ? 'CONTINUE' : 'LATER') }}</button>
+          <button type="button" class="primary" (click)="saveLibrary()" [disabled]="busy || !folder?.readable || !name.trim()">
+            {{ t(busy ? 'SAVING' : 'USE_FOLDER') }}<mat-icon aria-hidden="true">arrow_forward</mat-icon></button></footer>
       </section>
 
       <section class="step-content" *ngIf="step === 4">
         <p class="intro">{{ t('SERVICES_COPY') }}</p>
-        <section class="integration" *ngFor="let service of services">
+        <section class="integration" *ngFor="let service of services" [class.on]="service.configured">
           <div class="integration-heading"><h2><mat-icon aria-hidden="true">{{ service.icon }}</mat-icon>{{ service.title }}</h2>
             <button type="button" class="icon-button" (click)="service.helpOpen = !service.helpOpen"
               [attr.aria-expanded]="!!service.helpOpen" [attr.aria-controls]="'service-help-' + service.id"
@@ -145,13 +135,18 @@
           <small *ngIf="service.id === 'acoustid'">{{ t('ACOUSTID_UNVERIFIED') }}</small>
         </section>
         <p class="integration-note">{{ t('SERVICES_OPTIONAL') }}</p>
-        <footer class="actions"><button type="button" class="secondary" (click)="go(3); browse()" [disabled]="serviceBusy">{{ t('BACK') }}</button>
+        <footer class="actions"><button type="button" class="secondary" (click)="go(3)" [disabled]="serviceBusy">{{ t('BACK') }}</button>
           <button type="button" class="secondary" (click)="summary()" [disabled]="serviceBusy">{{ t('LATER') }}</button>
           <button type="button" class="primary" (click)="finishServices()" [disabled]="serviceBusy">{{ t('CONTINUE') }}<mat-icon aria-hidden="true">arrow_forward</mat-icon></button></footer>
       </section>
 
       <section class="step-content" *ngIf="step === 5">
-        <p class="intro">{{ t('SUMMARY_COPY') }}</p>
+        <p class="intro">{{ t(firstSong ? 'SUMMARY_SONG_COPY' : 'SUMMARY_COPY') }}</p>
+        <div class="first-song" *ngIf="firstSong" [class.on]="playing">
+          <button type="button" class="needle" (click)="playing ? liftNeedle() : dropNeedle()">
+            <mat-icon aria-hidden="true">{{ playing ? 'stop' : 'play_arrow' }}</mat-icon>{{ t(playing ? 'LIFT_NEEDLE' : 'DROP_NEEDLE') }}</button>
+          <p><b>{{ firstSong.title }}</b><small>{{ t(playFailed ? 'PLAY_FAILED' : playing ? 'NOW_PLAYING' : 'FIRST_SONG') }}</small></p>
+        </div>
         <dl class="summary">
           <div><dt><mat-icon aria-hidden="true">person_outline</mat-icon>{{ t('USERNAME') }}</dt><dd>{{ auth.getCurrentUser()?.username }}</dd></div>
           <div><dt><mat-icon aria-hidden="true">language</mat-icon>{{ t('LANGUAGE') }}</dt><dd>{{ language === 'es' ? 'Español' : language === 'gl' ? 'Galego' : 'English' }}</dd></div>
@@ -169,7 +164,7 @@
     </ng-container>
     <ng-template #closedScreen>
       <h1 #stepTitle tabindex="-1">{{ t('ALREADY_CONFIGURED') }}</h1>
-      <p>{{ t('LOGIN_TO_CONTINUE') }}</p>
+      <p class="intro">{{ t('LOGIN_TO_CONTINUE') }}</p>
       <button type="button" class="primary" (click)="enter()">{{ t(auth.isLoggedIn() ? 'ENTER' : 'LOGIN') }}<mat-icon aria-hidden="true">arrow_forward</mat-icon></button>
     </ng-template>
   </article>

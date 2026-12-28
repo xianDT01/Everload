@@ -69,21 +69,20 @@ expongas directamente esta beta.
 ## Biblioteca local o NAS opcional
 
 La biblioteca inicial esta vacia y montada en solo lectura. Para probar con musica
-propia, sustituye este montaje en `compose.beta.yml`:
+propia, indica en `.env.beta` una carpeta del servidor y vuelve a ejecutar el
+`up -d` con el que arrancaste:
 
-```yaml
-- beta-library:/app/nas_storage:ro
+```env
+EVERLOAD_MUSIC_DIR=/srv/test-music
+EVERLOAD_MUSIC_MODE=ro
 ```
 
-por una carpeta preparada del servidor, por ejemplo:
-
-```yaml
-- /srv/test-music:/app/nas_storage:ro
-```
+Con `rw` EverLoad tambien podra guardar descargas en ella.
 
 El proceso se ejecuta sin root, con UID/GID `10001:10001`. Esa cuenta necesita
 permisos de lectura y acceso a la carpeta. El asistente selecciona subcarpetas
-dentro de `/app/nas_storage`: escribir una ruta en la web no monta un NAS.
+dentro de `/app/nas_storage`, las prueba antes de guardar y, si no hay ninguna
+conectada, prepara esas dos lineas a partir de la ruta de tu servidor.
 
 ## Datos y actualizaciones
 

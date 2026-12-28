@@ -51,4 +51,46 @@ class SetupStorageTest {
             assertThrows(SecurityException.class, () -> nas.inspectStorage("escape"));
         } finally { Files.deleteIfExists(outside); }
     }
+    @Test void hidesSystemFoldersAndCountsOnlyTheSongsOfTheFolder() throws Exception {
+        for (String name : new String[]{"zeta", "Alfa", ".oculta", "@eaDir", "#recycle"}) Files.createDirectory(root.resolve(name));
+        for (String name : new String[]{"a.mp3", "b.FLAC", "portada.jpg", ".c.mp3"}) Files.writeString(root.resolve(name), "x");
+        var result = nas.inspectStorage("");
+        assertEquals(java.util.List.of("Alfa", "zeta"), result.folders().stream().map(NasService.StorageFolder::name).toList());
+        assertEquals(2, result.songs()); assertFalse(result.moreFolders());
+    }
+    @Test void testCountsTheWholeLibraryAndLeavesNothingBehind() throws Exception {
+        Path album = Files.createDirectories(root.resolve("Rock/Disco"));
+        Files.createDirectory(root.resolve("Rock/@eaDir")); Files.writeString(root.resolve("Rock/@eaDir/no.mp3"), "x");
+        Files.writeString(album.resolve("1.mp3"), "x"); Files.writeString(album.resolve("2.wma"), "x");
+        var result = nas.testStorage("Rock");
+        assertNull(result.problem()); assertTrue(result.readable()); assertTrue(result.writable()); assertTrue(result.complete());
+        assertEquals(2, result.songs()); assertEquals(1, result.folders()); assertEquals("Disco/1.mp3", result.sample());
+        assertTrue(result.freeBytes() > 0);
+        try (var left = Files.list(root.resolve("Rock"))) { assertEquals(2, left.count()); }
+    }
+    @Test void testExplainsWhatIsWrong() throws Exception {
+        Files.writeString(root.resolve("song.mp3"), "x");
+        assertEquals("MISSING", nas.testStorage("nope").problem());
+        assertEquals("NOT_FOLDER", nas.testStorage("song.mp3").problem());
+        assertThrows(SecurityException.class, () -> nas.testStorage("../outside"));
+    }
+    @Test void testReportsAFolderThatCannotBeRead() throws Exception {
+        Path target = root.toRealPath();
+        try (var files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
+            files.when(() -> Files.isReadable(target)).thenReturn(false);
+            assertEquals("NO_READ", nas.testStorage("").problem());
+        }
+    }
+    @Test void writePermissionIsNotTrustedUntilAFileCanBeCreated() throws Exception {
+        Path target = root.toRealPath();
+        try (var files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
+            files.when(() -> Files.createTempFile(eq(target), anyString(), anyString())).thenThrow(new AccessDeniedException("share"));
+            var result = nas.testStorage(""); assertTrue(result.readable()); assertFalse(result.writable());
+        }
+    }
+    @Test void aSlowLibraryIsCountedInPartInsteadOfBlocking() throws Exception {
+        ReflectionTestUtils.setField(nas, "scanSeconds", 0);
+        Files.writeString(root.resolve("a.mp3"), "x"); Files.writeString(root.resolve("b.mp3"), "x");
+        var result = nas.testStorage(""); assertTrue(result.readable()); assertFalse(result.complete()); assertEquals(1, result.songs());
+    }
 }

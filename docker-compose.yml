@@ -81,9 +81,11 @@ services:
     volumes:
       - everload-db:/app/data
       - everload-avatars:/app/avatars
-      - C:/Users/Xian/Music/Everload/musica:/app/nas_storage
-      # Backups stored directly on the host — survives docker-compose down/up and rebuilds
-      - C:/Users/Xian/Music/Everload/backups:/app/backups
+      # Your music: set EVERLOAD_MUSIC_DIR in .env to a folder of this server.
+      # Without it an empty volume is used and the setup wizard explains how to connect one.
+      - ${EVERLOAD_MUSIC_DIR:-everload-library}:/app/nas_storage:${EVERLOAD_MUSIC_MODE:-rw}
+      # Backups: set EVERLOAD_BACKUP_DIR in .env to keep them in a folder of the server
+      - ${EVERLOAD_BACKUP_DIR:-everload-backups}:/app/backups
     restart: unless-stopped
     networks:
       - everload-net
@@ -97,5 +99,7 @@ networks:
 volumes:
   everload-db:      # H2 database files
   everload-avatars: # User avatar images
+  everload-backups: # Backups, unless EVERLOAD_BACKUP_DIR points to a folder of the server
+  everload-library: # Empty library used until EVERLOAD_MUSIC_DIR is set
   caddy-data:       # TLS certificates — back up in production
   caddy-config:     # Caddy runtime config cache

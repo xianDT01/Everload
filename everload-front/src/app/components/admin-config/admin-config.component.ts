@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { NasService, NasPath } from '../../services/nas.service';
 import { ApiBaseService } from '../../services/api-base.service';
 import { AuthService } from '../../services/auth.service';
+import type { PickedFolder } from '../folder-picker/folder-picker.component';
 import { AndroidRelease, AndroidReleaseService } from '../../services/android-release.service';
 
 // ── Sistema tab interfaces ─────────────────────────────────────────────────────
@@ -116,6 +117,13 @@ interface AdminChatGroup {
   createdByUsername?: string;
 }
 
+/** Every section, with the text of its title. */
+const TAB_TITLES = {
+  overview: 'ADMIN.DASHBOARD', users: 'ADMIN.TAB_USERS', chat: 'ADMIN.TAB_CHAT', nas: 'ADMIN.TAB_NAS', authHero: 'ADMIN.TAB_AUTH_HERO', app: 'ADMIN.TAB_APP',
+  config: 'ADMIN.TAB_CONFIG', sistema: 'ADMIN.TAB_SYSTEM', history: 'ADMIN.TAB_HISTORY', logs: 'ADMIN.TAB_LOGS', audit: 'ADMIN.TAB_AUDIT'
+} as const;
+type AdminTab = keyof typeof TAB_TITLES;
+
 @Component({
   selector: 'app-admin-config',
   templateUrl: './admin-config.component.html',
@@ -123,7 +131,9 @@ interface AdminChatGroup {
 })
 export class AdminConfigComponent implements OnInit, OnDestroy {
 
-  activeTab: 'overview' | 'config' | 'authHero' | 'users' | 'nas' | 'logs' | 'history' | 'chat' | 'audit' | 'app' | 'sistema' = 'overview';
+  activeTab: AdminTab = 'overview';
+  readonly languages = [{ id: 'es', label: 'Español' }, { id: 'gl', label: 'Galego' }, { id: 'en', label: 'English' }];
+  showKeys = false;
   dashboard: AdminDashboardDto | null = null;
   dashboardLoading = false;
   dashboardError = false;
@@ -170,12 +180,16 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
   activeUsers: UserDto[] = [];
   inactiveUsers: UserDto[] = [];
   userMsg = '';
-  roles = ['ADMIN', 'NAS_USER', 'BASIC_USER'];
+  readonly roles = ['ADMIN', 'NAS_USER', 'BASIC_USER'];
+  /** Least powerful first: it is the one already selected when a stranger asks for an account. */
+  readonly newUserRoles = ['BASIC_USER', 'NAS_USER', 'ADMIN'];
 
   // NAS paths
   nasPaths: NasPath[] = [];
   newNasName = '';
   newNasPath = '';
+  nasPicker = false;
+  private pickedNasName = '';
   newNasDesc = '';
   nasMsg = '';
 
@@ -207,7 +221,7 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly http: HttpClient,
-    private readonly translate: TranslateService,
+    readonly translate: TranslateService,
     private readonly nasService: NasService,
     private readonly apiBase: ApiBaseService,
     private readonly authService: AuthService,
@@ -223,7 +237,28 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
     }
   }
 
+  get sectionTitle(): string { return TAB_TITLES[this.activeTab]; }
+
+  /** The section stays in the address, so reloading the page does not go back to the summary. */
+  openTab(tab: AdminTab): void {
+    this.activeTab = tab;
+    history.replaceState(history.state, '', tab === 'overview' ? location.pathname : `${location.pathname}?tab=${tab}`);
+    switch (tab) {
+      case 'authHero': this.loadAuthHeroImages(); break;
+      case 'users': this.loadPendingUsers(); this.loadActiveUsers(); this.loadInactiveUsers(); break;
+      case 'nas': this.loadNasPaths(); break;
+      case 'logs': this.cargarLogs(); break;
+      case 'history': this.cargarHistorial(); break;
+      case 'chat': this.loadChatGroups(); break;
+      case 'audit': this.loadAuditLogs(0); break;
+      case 'app': this.loadAndroidRelease(); break;
+      case 'sistema': this.onSistemaTab(); break;
+    }
+  }
+
   ngOnInit(): void {
+    const requested = new URLSearchParams(location.search).get('tab');
+    if (requested && Object.keys(TAB_TITLES).includes(requested) && requested !== 'overview') this.openTab(requested as AdminTab);
     this.loadDashboard();
     this.dashboardRefreshInterval = setInterval(() => this.loadDashboard(), 30_000);
     this.http.get<AdminConfig>(`${this.BASE}/api/admin/config`).subscribe({
@@ -555,11 +590,13 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
   }
 
   approveUser(user: UserDto, role: string): void {
+    if (role === 'ADMIN' && !confirm(this.translate.instant('ADMIN.CONFIRM_ADMIN', { username: user.username }))) return;
     this.http.put(`${this.BASE}/api/admin/users/${user.id}`, { role, status: 'ACTIVE' }).subscribe({
       next: () => {
         this.userMsg = this.translate.instant('ADMIN.USER_APPROVED', { username: user.username, role });
         this.loadPendingUsers();
         this.loadActiveUsers();
+        this.loadDashboard();
       },
       error: () => this.userMsg = '❌ ' + this.translate.instant('ADMIN.USER_APPROVE_ERROR')
     });
@@ -624,6 +661,11 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
     });
   }
 
+  onNasFolder(folder: PickedFolder): void {
+    this.newNasPath = folder.path;
+    if (!this.newNasName || this.newNasName === this.pickedNasName) this.newNasName = this.pickedNasName = folder.name;
+  }
+
   addNasPath(): void {
     if (!this.newNasName) {
       this.nasMsg = '❌ El nombre es obligatorio';
@@ -639,6 +681,7 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
         this.newNasName = '';
         this.newNasPath = '';
         this.newNasDesc = '';
+        this.nasPicker = false;
         this.loadNasPaths();
       },
       error: (err) => this.nasMsg = '❌ ' + (err.error?.error || this.translate.instant('ADMIN.NAS_ERROR_ADD'))

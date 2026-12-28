@@ -48,6 +48,13 @@ public class SetupConfigurationController {
         return nas.inspectStorage(path);
     }
 
+    /** POST because it briefly creates a file to find out whether the folder can really be written to. */
+    @PostMapping("/storage/test")
+    public NasService.StorageTest testStorage(@RequestParam(defaultValue = "") String path) {
+        if (path.length() > 1024) throw new IllegalArgumentException("SETUP_PATH");
+        return nas.testStorage(path);
+    }
+
     @PostMapping("/library")
     public Object library(@Valid @RequestBody LibraryRequest request) {
         return nas.createSetupLibrary(request.name(), request.relativePath());

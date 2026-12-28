@@ -1,0 +1,86 @@
+<section class="guide" *ngIf="guide; else browser" [attr.aria-label]="t('GUIDE_TITLE')">
+  <h2>{{ t('GUIDE_TITLE') }}</h2>
+  <p>{{ t('GUIDE_COPY') }}</p>
+  <div class="route" aria-hidden="true">
+    <span><small>{{ t('ON_SERVER') }}</small><b>{{ cleanHostPath || '…' }}</b></span>
+    <i><mat-icon>east</mat-icon></i>
+    <span><small>{{ t('IN_EVERLOAD') }}</small><b>{{ connectedRoot }}</b></span>
+  </div>
+
+  <ol class="guide-steps">
+    <li>
+      <label for="host-path">{{ t('HOST_PATH') }}</label>
+      <input id="host-path" [(ngModel)]="hostPath" [placeholder]="systems[0].path" maxlength="500" autocomplete="off" spellcheck="false"
+        [attr.aria-invalid]="!!hostPathProblem" aria-describedby="host-path-help">
+      <div class="chips"><span>{{ t('EXAMPLES') }}</span>
+        <button type="button" *ngFor="let system of systems" (click)="hostPath = system.path">{{ system.id }}</button></div>
+      <small id="host-path-help" [class.bad]="!!hostPathProblem">{{ t(hostPathProblem ? 'HOST_' + hostPathProblem : 'HOST_HELP') }}</small>
+      <label class="switch"><input type="checkbox" [(ngModel)]="readOnly"><span>{{ t('ONLY_LISTEN') }}<small>{{ t('ONLY_LISTEN_HELP') }}</small></span></label>
+    </li>
+    <li>
+      <div class="line-head"><strong>{{ t(composeStyle === 'env' ? 'PASTE_ENV' : 'PASTE_YAML') }}</strong>
+        <button type="button" class="link" (click)="composeStyle = composeStyle === 'env' ? 'yaml' : 'env'">{{ t(composeStyle === 'env' ? 'USE_YAML' : 'USE_ENV') }}</button></div>
+      <div class="code"><pre>{{ configLine }}</pre>
+        <button type="button" (click)="copy('line', configLine)" [disabled]="!cleanHostPath || !!hostPathProblem"><mat-icon aria-hidden="true">{{ copied === 'line' ? 'done' : 'content_copy' }}</mat-icon>{{ t(copied === 'line' ? 'COPIED' : 'COPY') }}</button></div>
+    </li>
+    <li>
+      <strong>{{ t('RESTART') }}</strong>
+      <div class="code"><pre>{{ restart }}</pre>
+        <button type="button" (click)="copy('restart', restart)"><mat-icon aria-hidden="true">{{ copied === 'restart' ? 'done' : 'content_copy' }}</mat-icon>{{ t(copied === 'restart' ? 'COPIED' : 'COPY') }}</button></div>
+      <small>{{ t('RESTART_HELP') }}</small>
+    </li>
+  </ol>
+  <p class="waiting" *ngIf="waiting" role="status"><i aria-hidden="true"></i>{{ t('WAITING') }}</p>
+  <button type="button" class="link" *ngIf="!nothingConnected" (click)="showGuide(false)"><mat-icon aria-hidden="true">arrow_back</mat-icon>{{ t('BACK_TO_FOLDERS') }}</button>
+</section>
+
+<ng-template #browser>
+  <p class="connected" *ngIf="justConnected" role="status"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ t('CONNECTED') }}</p>
+  <div class="browser" [attr.aria-busy]="busy">
+    <nav class="crumbs" [attr.aria-label]="t('WHERE')">
+      <button type="button" class="up" (click)="up()" [disabled]="busy || !crumbs.length" [attr.aria-label]="t('UP')" [attr.title]="t('UP')"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+      <button type="button" (click)="open('')" [disabled]="busy" [attr.aria-current]="crumbs.length ? null : 'true'">{{ t('ROOT') }}</button>
+      <ng-container *ngFor="let crumb of crumbs; let last = last"><span aria-hidden="true">/</span>
+        <button type="button" (click)="open(crumb.path)" [disabled]="busy" [attr.aria-current]="last ? 'true' : null">{{ crumb.name }}</button></ng-container>
+    </nav>
+    <ul *ngIf="storage?.readable">
+      <li *ngFor="let folder of storage?.folders"><button type="button" class="folder" (click)="open(folder.relativePath)" [disabled]="busy">
+        <mat-icon aria-hidden="true">folder</mat-icon><span>{{ folder.name }}</span><mat-icon aria-hidden="true">chevron_right</mat-icon></button></li>
+    </ul>
+    <p class="empty" *ngIf="storage?.readable && !storage?.folders?.length">{{ t(storage?.songs ? 'NO_FOLDERS' : 'EMPTY') }}</p>
+    <p class="empty" *ngIf="storage?.moreFolders">{{ t('MORE_FOLDERS') }}</p>
+    <p class="empty bad" *ngIf="storage && !storage.readable">{{ t('NO_READ') }}</p>
+    <p class="empty bad" *ngIf="failed" role="alert">{{ t('FAILED') }}</p>
+  </div>
+
+  <div class="choice">
+    <p><span>{{ t('CHOSEN') }}</span>&ngsp;<b>{{ crumbs.length ? crumbs[crumbs.length - 1].name : t('ROOT_CHOSEN') }}</b>
+      <small *ngIf="storage?.songs">{{ t('SONGS_HERE', { n: storage?.songs }) }}</small>
+      <code>{{ insidePath }}</code></p>
+    <button type="button" class="try" (click)="tryFolder()" [disabled]="busy || testing || !storage">
+      <mat-icon aria-hidden="true">{{ testing ? 'hourglass_top' : 'fact_check' }}</mat-icon>{{ t(testing ? 'TESTING' : 'TEST') }}</button>
+  </div>
+
+  <div class="result" *ngIf="test" role="status">
+    <ng-container *ngIf="!test.problem; else wrong">
+      <p class="songs" [class.none]="!test.songs"><b>{{ test.complete ? '' : '+' }}{{ shownSongs | number }}</b> {{ t(test.songs === 1 ? 'SONG_FOUND' : 'SONGS_FOUND') }}</p>
+      <ul>
+        <li class="good"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ t('CAN_READ') }}</li>
+        <li [class.good]="test.writable" [class.note]="!test.writable"><mat-icon aria-hidden="true">{{ test.writable ? 'check_circle' : 'lock' }}</mat-icon><span>{{ t(test.writable ? 'CAN_WRITE' : 'CANNOT_WRITE') }}<small *ngIf="!test.writable">{{ t('CANNOT_WRITE_HELP') }}</small></span></li>
+        <li class="note" *ngIf="!test.songs"><mat-icon aria-hidden="true">info</mat-icon>{{ t('NO_SONGS') }}</li>
+        <li class="note" *ngIf="!test.complete"><mat-icon aria-hidden="true">schedule</mat-icon>{{ t('PARTIAL') }}</li>
+        <li class="note" *ngIf="test.writable"><mat-icon aria-hidden="true">storage</mat-icon>{{ t('FREE', { space: freeSpace(test.freeBytes) }) }}</li>
+      </ul>
+    </ng-container>
+    <ng-template #wrong>
+      <p class="bad"><mat-icon aria-hidden="true">error</mat-icon>{{ t('PROBLEM_' + test.problem) }}</p>
+      <ng-container *ngIf="test.problem === 'NO_READ' && test.user !== null">
+        <small>{{ t('PERMISSION_HELP', { user: test.user }) }}</small>
+        <div class="code"><pre>{{ permissionCommand }}</pre>
+          <button type="button" (click)="copy('perm', permissionCommand)"><mat-icon aria-hidden="true">{{ copied === 'perm' ? 'done' : 'content_copy' }}</mat-icon>{{ t(copied === 'perm' ? 'COPIED' : 'COPY') }}</button></div>
+        <small>{{ t('PERMISSION_PATH') }}</small>
+      </ng-container>
+    </ng-template>
+  </div>
+  <button type="button" class="link" (click)="showGuide(true)"><mat-icon aria-hidden="true">help_outline</mat-icon>{{ t('NOT_HERE') }}</button>
+</ng-template>

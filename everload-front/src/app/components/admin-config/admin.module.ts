@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
 
+import { FolderPickerComponent } from '../folder-picker/folder-picker.component';
 import { AdminConfigComponent } from './admin-config.component';
 
 const routes: Routes = [
@@ -18,6 +19,7 @@ const routes: Routes = [
     FormsModule,
     HttpClientModule,
     TranslateModule,
+    FolderPickerComponent,
     RouterModule.forChild(routes),
   ],
 })

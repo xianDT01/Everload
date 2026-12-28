@@ -78,17 +78,19 @@ exposing the application to the Internet; do not publish the beta directly.
 
 ## Optional library
 
-The initial volume is empty and read-only. To test with existing music, replace
-`beta-library:/app/nas_storage:ro` with a prepared host directory, for example:
+The initial volume is empty and read-only. To test with existing music, set a
+prepared host directory in `.env.beta` and run the same `up -d` command again:
 
-```yaml
-- /srv/test-music:/app/nas_storage:ro
+```env
+EVERLOAD_MUSIC_DIR=/srv/test-music
+EVERLOAD_MUSIC_MODE=ro
 ```
 
 The process runs as UID/GID `10001:10001`. Host bind mounts must grant that user
 read/traverse permissions; writable data/backups require write permission too.
 Do not grant broad permissions to an existing production folder for this beta.
-Writing a host path in the web assistant does not mount it into Docker.
+The web assistant prepares these lines from your host path and tests the folder
+before saving it, but it cannot mount the folder into Docker by itself.
 
 ## Updating and reverting
 

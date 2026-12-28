@@ -526,35 +526,176 @@ public class NasService {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    private static final int MAX_FOLDERS = 500;
+    /** Formats every current browser plays without conversion, so the wizard can offer a first song. */
+    private static final Set<String> BROWSER_AUDIO = Set.of("mp3", "m4a", "ogg", "opus", "wav", "flac");
+
     public record StorageFolder(String name, String relativePath) {}
+    /**
+     * @param songs songs directly inside the folder, without looking into subfolders
+     */
     public record StorageAccess(String root, String relativePath, boolean readable, boolean writable,
-                                List<StorageFolder> folders) {}
+                                List<StorageFolder> folders, int songs, boolean moreFolders) {}
+    /**
+     * @param problem  null when the folder can be used; otherwise MISSING, NOT_FOLDER or NO_READ
+     * @param complete false when the count stopped early because the library is large or slow
+     * @param user     numeric account EverLoad runs as, or null where it does not exist (Windows)
+     */
+    public record StorageTest(String problem, boolean readable, boolean writable, int songs, int folders,
+                              boolean complete, long freeBytes, String sample, Integer user) {}
+
+    @Value("${app.setup.scan-seconds:5}")
+    private int scanSeconds = 5;
 
     public StorageAccess inspectStorage(String relativePath) {
+        Path base = Path.of(nasStorageBase).toAbsolutePath().normalize();
+        String normalized = relativeInsideStorage(relativePath);
+        StorageAccess unavailable = new StorageAccess(base.toString(), normalized, false, false, List.of(), 0, false);
+        try {
+            Path realBase = base.toRealPath();
+            Path target = insideStorage(realBase, normalized);
+            if (!isUsableFolder(target)) return unavailable;
+            List<StorageFolder> folders = new ArrayList<>();
+            int songs = 0;
+            try (var children = Files.newDirectoryStream(target)) {
+                for (Path child : children) {
+                    if (isHidden(child)) continue;
+                    if (Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
+                        folders.add(new StorageFolder(child.getFileName().toString(),
+                                realBase.relativize(child).toString().replace('\\', '/')));
+                    } else if (ALLOWED_AUDIO_EXTENSIONS.contains(extensionOf(child))) songs++;
+                }
+            }
+            folders.sort(Comparator.comparing(StorageFolder::name, String.CASE_INSENSITIVE_ORDER));
+            return new StorageAccess(base.toString(), normalized, true, seemsWritable(target),
+                    folders.stream().limit(MAX_FOLDERS).toList(), songs, folders.size() > MAX_FOLDERS);
+        } catch (IOException | DirectoryIteratorException e) {
+            return unavailable;
+        }
+    }
+
+    /** Tries the folder for real before it is saved: permissions reported by a network share are often wrong. */
+    public StorageTest testStorage(String relativePath) {
+        String normalized = relativeInsideStorage(relativePath);
+        Integer user = runningUser();
+        Path target;
+        try {
+            target = insideStorage(Path.of(nasStorageBase).toAbsolutePath().normalize().toRealPath(), normalized);
+        } catch (AccessDeniedException e) {
+            return failedTest("NO_READ", user);
+        } catch (IOException e) {
+            return failedTest("MISSING", user);
+        }
+        if (!Files.isDirectory(target)) return failedTest("NOT_FOLDER", user);
+        SongCounter counter = new SongCounter(target, System.nanoTime() + scanSeconds * 1_000_000_000L);
+        try {
+            if (!isUsableFolder(target)) return failedTest("NO_READ", user);
+            Files.walkFileTree(target, counter);
+            return new StorageTest(null, true, canReallyWrite(target), counter.songs, counter.folders, counter.complete,
+                    Files.getFileStore(target).getUsableSpace(), counter.sample, user);
+        } catch (IOException e) {
+            return failedTest("NO_READ", user);
+        }
+    }
+
+    private static StorageTest failedTest(String problem, Integer user) {
+        return new StorageTest(problem, false, false, 0, 0, true, 0, null, user);
+    }
+
+    private static String relativeInsideStorage(String relativePath) {
         Path relative = Path.of(relativePath == null ? "" : relativePath);
         if (relative.isAbsolute() || relative.normalize().startsWith("..")) {
             throw new SecurityException("SETUP_PATH");
         }
-        Path base = Path.of(nasStorageBase).toAbsolutePath().normalize();
-        String normalized = relative.normalize().toString().replace('\\', '/');
+        return relative.normalize().toString().replace('\\', '/');
+    }
+
+    private static Path insideStorage(Path realBase, String relative) throws IOException {
+        Path target = realBase.resolve(relative).normalize().toRealPath();
+        if (!target.startsWith(realBase)) throw new SecurityException("SETUP_PATH");
+        return target;
+    }
+
+    private static boolean isUsableFolder(Path folder) {
+        return Files.isDirectory(folder) && Files.isReadable(folder) && Files.isExecutable(folder);
+    }
+
+    private static boolean seemsWritable(Path folder) throws IOException {
+        return !Files.getFileStore(folder).isReadOnly() && Files.isWritable(folder);
+    }
+
+    /** Creates and removes an empty file, the only reliable answer on network shares. */
+    private static boolean canReallyWrite(Path folder) {
+        Path probe = null;
         try {
-            Path realBase = base.toRealPath();
-            Path target = realBase.resolve(relative).normalize().toRealPath();
-            if (!target.startsWith(realBase)) throw new SecurityException("SETUP_PATH");
-            if (!Files.isDirectory(target) || !Files.isReadable(target) || !Files.isExecutable(target)) {
-                return new StorageAccess(base.toString(), normalized, false, false, List.of());
-            }
-            List<StorageFolder> folders;
-            try (var children = Files.list(target)) {
-                folders = children.filter(p -> Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS))
-                        .limit(200).map(p -> new StorageFolder(p.getFileName().toString(),
-                                realBase.relativize(p).toString().replace('\\', '/')))
-                        .sorted(Comparator.comparing(StorageFolder::name, String.CASE_INSENSITIVE_ORDER)).toList();
-            }
-            return new StorageAccess(base.toString(), normalized, true,
-                    !Files.getFileStore(target).isReadOnly() && Files.isWritable(target), folders);
+            if (!seemsWritable(folder)) return false;
+            probe = Files.createTempFile(folder, ".everload-test-", ".tmp");
+            return true;
         } catch (IOException e) {
-            return new StorageAccess(base.toString(), normalized, false, false, List.of());
+            return false;
+        } finally {
+            if (probe != null) {
+                try { Files.deleteIfExists(probe); }
+                catch (IOException e) { log.warn("Could not remove the write test file {}", probe); }
+            }
+        }
+    }
+
+    private static Integer runningUser() {
+        try {
+            return (Integer) Files.getAttribute(Path.of("/proc/self"), "unix:uid");
+        } catch (IOException | UnsupportedOperationException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Hidden folders and the ones NAS systems keep for thumbnails and deleted files. */
+    private static boolean isHidden(Path path) {
+        String name = path.getFileName().toString();
+        return name.startsWith(".") || name.startsWith("@") || name.startsWith("#") || name.startsWith("$");
+    }
+
+    private static String extensionOf(Path file) {
+        String name = file.getFileName().toString();
+        return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private static final class SongCounter extends SimpleFileVisitor<Path> {
+        private final Path root;
+        private final long deadline;
+        private int songs;
+        private int folders;
+        private boolean complete = true;
+        private String sample;
+
+        SongCounter(Path root, long deadline) { this.root = root; this.deadline = deadline; }
+
+        @Override public FileVisitResult preVisitDirectory(Path folder, java.nio.file.attribute.BasicFileAttributes attributes) {
+            if (folder.equals(root)) return FileVisitResult.CONTINUE;
+            if (isHidden(folder)) return FileVisitResult.SKIP_SUBTREE;
+            folders++;
+            return next();
+        }
+
+        @Override public FileVisitResult visitFile(Path file, java.nio.file.attribute.BasicFileAttributes attributes) {
+            String extension = extensionOf(file);
+            if (attributes.isRegularFile() && !isHidden(file) && ALLOWED_AUDIO_EXTENSIONS.contains(extension)) {
+                songs++;
+                if (sample == null && BROWSER_AUDIO.contains(extension)) sample = root.relativize(file).toString().replace('\\', '/');
+            }
+            return next();
+        }
+
+        /** One locked subfolder must not spoil the whole test. */
+        @Override public FileVisitResult visitFileFailed(Path file, IOException error) throws IOException {
+            if (file.equals(root)) throw error;
+            return next();
+        }
+
+        private FileVisitResult next() {
+            if (System.nanoTime() < deadline) return FileVisitResult.CONTINUE;
+            complete = false;
+            return FileVisitResult.TERMINATE;
         }
     }
 

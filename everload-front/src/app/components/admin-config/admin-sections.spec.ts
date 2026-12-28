@@ -165,6 +165,25 @@ describe('Admin sections', () => {
       facebook: 'API_ERROR facebook', instagram: 'API_ERROR instagram' });
   });
 
+  it('keeps the open section in the address and comes back to it', () => {
+    const before = location.pathname + location.search;
+    try {
+      page.openTab('nas'); expect(nas.getPaths).toHaveBeenCalled(); expect(location.search).toBe('?tab=nas'); expect(page.sectionTitle).toBe('ADMIN.TAB_NAS');
+      page.activeTab = 'overview'; page.ngOnInit(); ok('dashboard'); ok('config'); expect(page.activeTab as string).toBe('nas'); page.ngOnDestroy();
+      page.openTab('overview'); expect(location.search).toBe('');
+      history.replaceState(null, '', '?tab=toString'); page.ngOnInit(); ok('dashboard'); ok('config'); expect(page.activeTab as string).toBe('overview'); page.ngOnDestroy();
+    } finally { history.replaceState(null, '', before); }
+  });
+  it('takes the name and folder from the picker, respecting a name written by hand', () => {
+    page.onNasFolder({ path: 'Rock', name: 'Rock', readable: true, test: null }); page.onNasFolder({ path: 'Jazz', name: 'Jazz', readable: true, test: null });
+    expect([page.newNasName, page.newNasPath]).toEqual(['Jazz', 'Jazz']);
+    page.newNasName = 'Mía'; page.onNasFolder({ path: 'Pop', name: 'Pop', readable: true, test: null }); expect([page.newNasName, page.newNasPath]).toEqual(['Mía', 'Pop']);
+  });
+  it('offers the least powerful role first and asks before creating another administrator', () => {
+    expect(page.newUserRoles[0]).toBe('BASIC_USER'); confirmed.and.returnValue(false);
+    page.approveUser({ id: 5, username: 'eva' } as any, 'ADMIN'); expect(confirmed).toHaveBeenCalled(); http.expectNone(() => true);
+  });
+
   describe('people', () => {
     const eva = () => ({ id: 5, username: 'eva', role: 'BASIC_USER' } as any);
 
@@ -172,7 +191,7 @@ describe('Admin sections', () => {
       page.approveUser(eva(), 'NAS_USER');
       const approve = ask('users/5', 'PUT');
       expect(approve.request.body).toEqual({ role: 'NAS_USER', status: 'ACTIVE' });
-      approve.flush({}); ok('users/pending', [eva()]); ok('users/active', [eva()]);
+      approve.flush({}); ok('users/pending', [eva()]); ok('users/active', [eva()]); ok('dashboard');
       expect([page.pendingUsers.length, page.activeUsers.length]).toEqual([1, 1]);
       page.rejectUser(eva()); ok('users/5', {}, 'PUT'); fail('users/pending'); fail('users');
       page.revokeUser(eva()); ok('users/5/revoke', {}, 'POST'); fail('users/active'); ok('users', []);

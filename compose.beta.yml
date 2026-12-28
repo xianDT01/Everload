@@ -20,7 +20,7 @@ services:
       - beta-data:/app/data
       - beta-avatars:/app/avatars
       - beta-backups:/app/backups
-      - beta-library:/app/nas_storage:ro
+      - ${EVERLOAD_MUSIC_DIR:-beta-library}:/app/nas_storage:${EVERLOAD_MUSIC_MODE:-ro}
     restart: unless-stopped
     logging:
       driver: json-file

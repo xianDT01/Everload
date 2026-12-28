@@ -1,18 +1,11 @@
 ﻿<div class="dashboard" [ngClass]="'theme-' + currentTheme">
 
   <div class="dashboard-header">
-    <h2 class="dashboard-title">{{ 'ADMIN.TITLE' | translate }}</h2>
-    <a routerLink="/" class="btn return-home">🔙 {{ 'HOME.MENU_HOME' | translate }}</a>
+    <h2 class="dashboard-title">{{ sectionTitle | translate }}</h2>
+    <a routerLink="/" class="btn return-home"><span class="material-icons" aria-hidden="true">arrow_back</span> {{ 'HOME.MENU_HOME' | translate }}</a>
     <div class="language-selector">
-      <button (click)="changeLanguage('es')">
-        <img src="https://flagcdn.com/w40/es.png" alt="ES" class="flag" /><span>{{ 'ADMIN.LANG_ES' | translate }}</span>
-      </button>
-      <button (click)="changeLanguage('en')">
-        <img src="https://flagcdn.com/w40/gb.png" alt="EN" class="flag" /><span>{{ 'ADMIN.LANG_EN' | translate }}</span>
-      </button>
-      <button (click)="changeLanguage('gl')">
-        <img src="https://upload.wikimedia.org/wikipedia/commons/6/64/Flag_of_Galicia.svg" alt="GL" class="flag" /><span>{{ 'ADMIN.LANG_GL' | translate }}</span>
-      </button>
+      <button *ngFor="let lang of languages" type="button" (click)="changeLanguage(lang.id)" [title]="lang.label" [attr.aria-label]="lang.label"
+        [attr.aria-pressed]="translate.currentLang === lang.id">{{ lang.id | uppercase }}</button>
     </div>
     <div class="theme-picker-wrap">
       <button class="theme-toggle-btn" (click)="toggleThemePicker()" [title]="'ADMIN.THEME_TITLE' | translate" [attr.aria-label]="'ADMIN.THEME_TITLE' | translate" [attr.aria-expanded]="showThemePicker">
@@ -35,22 +28,45 @@
   </div>
 
   <!-- Tabs -->
-  <div class="tabs">
-    <button [class.active]="activeTab === 'overview'" (click)="activeTab = 'overview'">
+  <nav class="tabs" [attr.aria-label]="'ADMIN.TITLE' | translate">
+    <button type="button" [class.active]="activeTab === 'overview'" [attr.aria-current]="activeTab === 'overview' ? 'page' : null" (click)="openTab('overview')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
-      {{ 'ADMIN.DASHBOARD' | translate }}
-    </button>
-    <button [class.active]="activeTab === 'config'" (click)="activeTab = 'config'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>{{ 'ADMIN.TAB_CONFIG' | translate }}</button>
-    <button [class.active]="activeTab === 'authHero'" (click)="activeTab = 'authHero'; loadAuthHeroImages()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="M8 21h8m-4-2v2m-5-7 3-3 2 2 2-2 3 3"/><circle cx="9" cy="8" r="1"/></svg>{{ 'ADMIN.TAB_AUTH_HERO' | translate }}</button>
-    <button [class.active]="activeTab === 'users'" (click)="activeTab = 'users'; loadPendingUsers(); loadActiveUsers(); loadInactiveUsers()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Zm13-9a3 3 0 1 0-1-5.8M18 14a5 5 0 0 1 3 4.6V20h-3"/></svg>{{ 'ADMIN.TAB_USERS' | translate }}</button>
-    <button [class.active]="activeTab === 'nas'" (click)="activeTab = 'nas'; loadNasPaths()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 8h6m-6 9h6"/></svg>{{ 'ADMIN.TAB_NAS' | translate }}</button>
-    <button [class.active]="activeTab === 'logs'" (click)="activeTab = 'logs'; cargarLogs()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 10h12M8 15h12M8 20h12"/><path d="M3 5h.01M3 10h.01M3 15h.01M3 20h.01"/></svg>{{ 'ADMIN.TAB_LOGS' | translate }}</button>
-    <button [class.active]="activeTab === 'history'" (click)="activeTab = 'history'; cargarHistorial()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ 'ADMIN.TAB_HISTORY' | translate }}</button>
-    <button [class.active]="activeTab === 'chat'" (click)="activeTab = 'chat'; loadChatGroups()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.7 8.7 0 0 1-3.6-.8L4 20l1.3-3.6A7.2 7.2 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>{{ 'ADMIN.TAB_CHAT' | translate }}</button>
-    <button [class.active]="activeTab === 'audit'" (click)="activeTab = 'audit'; loadAuditLogs(0)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5M8 10.5l1.7 1.7 3.5-3.5"/></svg>{{ 'ADMIN.TAB_AUDIT' | translate }}</button>
-    <button [class.active]="activeTab === 'app'" (click)="activeTab = 'app'; loadAndroidRelease()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4m-2 13.5h.01"/><path d="m10 9 5 3-5 3V9Z"/></svg>{{ 'ADMIN.TAB_APP' | translate }}</button>
-    <button [class.active]="activeTab === 'sistema'" (click)="activeTab = 'sistema'; onSistemaTab()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01m4-10h6m-6 10h6"/><path d="m18 2 1 2m3 1-2 1"/></svg>{{ 'ADMIN.TAB_SYSTEM' | translate }}</button>
-  </div>
+      {{ 'ADMIN.DASHBOARD' | translate }}</button>
+    <span class="tabs-group">{{ 'ADMIN.GROUP_PEOPLE' | translate }}</span>
+    <button type="button" [class.active]="activeTab === 'users'" [attr.aria-current]="activeTab === 'users' ? 'page' : null" (click)="openTab('users')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1H3Zm13-9a3 3 0 1 0-1-5.8M18 14a5 5 0 0 1 3 4.6V20h-3"/></svg>
+      {{ 'ADMIN.TAB_USERS' | translate }}<span class="tab-badge" *ngIf="dashboard?.pendingUsers">{{ dashboard?.pendingUsers }}</span></button>
+    <button type="button" [class.active]="activeTab === 'chat'" [attr.aria-current]="activeTab === 'chat' ? 'page' : null" (click)="openTab('chat')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.7 8.7 0 0 1-3.6-.8L4 20l1.3-3.6A7.2 7.2 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
+      {{ 'ADMIN.TAB_CHAT' | translate }}</button>
+    <span class="tabs-group">{{ 'ADMIN.GROUP_CONTENT' | translate }}</span>
+    <button type="button" [class.active]="activeTab === 'nas'" [attr.aria-current]="activeTab === 'nas' ? 'page' : null" (click)="openTab('nas')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 8h6m-6 9h6"/></svg>
+      {{ 'ADMIN.TAB_NAS' | translate }}</button>
+    <button type="button" [class.active]="activeTab === 'authHero'" [attr.aria-current]="activeTab === 'authHero' ? 'page' : null" (click)="openTab('authHero')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="M8 21h8m-4-2v2m-5-7 3-3 2 2 2-2 3 3"/><circle cx="9" cy="8" r="1"/></svg>
+      {{ 'ADMIN.TAB_AUTH_HERO' | translate }}</button>
+    <button type="button" [class.active]="activeTab === 'app'" [attr.aria-current]="activeTab === 'app' ? 'page' : null" (click)="openTab('app')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4m-2 13.5h.01"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+      {{ 'ADMIN.TAB_APP' | translate }}</button>
+    <span class="tabs-group">{{ 'ADMIN.GROUP_SERVER' | translate }}</span>
+    <button type="button" [class.active]="activeTab === 'config'" [attr.aria-current]="activeTab === 'config' ? 'page' : null" (click)="openTab('config')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      {{ 'ADMIN.TAB_CONFIG' | translate }}</button>
+    <button type="button" [class.active]="activeTab === 'sistema'" [attr.aria-current]="activeTab === 'sistema' ? 'page' : null" (click)="openTab('sistema')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01m4-10h6m-6 10h6"/><path d="m18 2 1 2m3 1-2 1"/></svg>
+      {{ 'ADMIN.TAB_SYSTEM' | translate }}</button>
+    <span class="tabs-group">{{ 'ADMIN.GROUP_ACTIVITY' | translate }}</span>
+    <button type="button" [class.active]="activeTab === 'history'" [attr.aria-current]="activeTab === 'history' ? 'page' : null" (click)="openTab('history')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      {{ 'ADMIN.TAB_HISTORY' | translate }}</button>
+    <button type="button" [class.active]="activeTab === 'logs'" [attr.aria-current]="activeTab === 'logs' ? 'page' : null" (click)="openTab('logs')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 10h12M8 15h12M8 20h12"/><path d="M3 5h.01M3 10h.01M3 15h.01M3 20h.01"/></svg>
+      {{ 'ADMIN.TAB_LOGS' | translate }}</button>
+    <button type="button" [class.active]="activeTab === 'audit'" [attr.aria-current]="activeTab === 'audit' ? 'page' : null" (click)="openTab('audit')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5M8 10.5l1.7 1.7 3.5-3.5"/></svg>
+      {{ 'ADMIN.TAB_AUDIT' | translate }}</button>
+  </nav>
 
   <section *ngIf="activeTab === 'overview'" class="tab-content admin-overview">
     <header class="overview-hero">
@@ -163,25 +179,21 @@
   <!-- ══ TAB: CONFIG ══════════════════════════════════════════════════════════ -->
   <div *ngIf="activeTab === 'config'" class="tab-content">
 
-    <div class="platform-buttons">
-      <a routerLink="/youtube-downloads" class="platform youtube"><img alt="" src="/assets/youtube-icon-logo-719479.png" class="icon"> {{ 'COMMON.YOUTUBE' | translate }}</a>
-      <a routerLink="/twitter-downloads" class="platform twitter"><img alt="" src="/assets/twitter-icon.png" class="icon"> {{ 'COMMON.TWITTER' | translate }}</a>
-      <a routerLink="/facebook-downloads" class="platform facebook"><img alt="" src="/assets/fb sin fondo.png" class="icon"> {{ 'COMMON.FACEBOOK' | translate }}</a>
-      <a routerLink="/instagram-downloads" class="platform instagram"><img alt="" src="/assets/instagram-icon.png" class="icon"> {{ 'COMMON.INSTAGRAM' | translate }}</a>
-      <a routerLink="/spotify-downloads" class="platform spotify"><img alt="" src="/assets/Spotify.png" class="icon"> {{ 'COMMON.SPOTIFY' | translate }}</a>
-      <a routerLink="/tiktok-downloads" class="platform tiktok"><img alt="" src="/assets/tiktok_logo.png" class="icon"> {{ 'COMMON.TIKTOK' | translate }}</a>
-    </div>
-
+    <h3>{{ 'ADMIN.KEYS_TITLE' | translate }}</h3>
+    <p class="section-help">{{ 'ADMIN.KEYS_HELP' | translate }}</p>
     <form (ngSubmit)="guardarCambios()" *ngIf="config" class="form-grid">
       <label for="cfg-client-id">{{ 'CLIENT_ID' | translate }}:</label>
       <input id="cfg-client-id" [(ngModel)]="config.clientId" name="clientId" required />
       <label for="cfg-client-secret">{{ 'CLIENT_SECRET' | translate }}:</label>
-      <input id="cfg-client-secret" [(ngModel)]="config.clientSecret" name="clientSecret" required />
+      <input id="cfg-client-secret" [(ngModel)]="config.clientSecret" name="clientSecret" autocomplete="off" [type]="showKeys ? 'text' : 'password'" required />
       <label for="cfg-api-key">{{ 'API_KEY' | translate }}:</label>
-      <input id="cfg-api-key" [(ngModel)]="config.apiKey" name="apiKey" required />
+      <input id="cfg-api-key" [(ngModel)]="config.apiKey" name="apiKey" autocomplete="off" [type]="showKeys ? 'text' : 'password'" required />
       <label for="cfg-acoustid">{{ 'MUSIC.DJ_ACTIONS_ACOUSTID' | translate }}:</label>
-      <input id="cfg-acoustid" [(ngModel)]="config.acoustidApiKey" name="acoustidApiKey" [placeholder]="'ADMIN.ACOUSTID_HINT' | translate" />
-      <button type="submit" class="btn primary" [disabled]="cargando">{{ 'GUARDAR' | translate }}</button>
+      <input id="cfg-acoustid" [(ngModel)]="config.acoustidApiKey" name="acoustidApiKey" autocomplete="off" [type]="showKeys ? 'text' : 'password'" [placeholder]="'ADMIN.ACOUSTID_HINT' | translate" />
+      <div class="form-actions">
+        <button type="submit" class="btn primary" [disabled]="cargando">{{ 'GUARDAR' | translate }}</button>
+        <button type="button" class="btn" (click)="showKeys = !showKeys" [attr.aria-pressed]="showKeys"><span class="material-icons" aria-hidden="true">{{ showKeys ? 'visibility_off' : 'visibility' }}</span> {{ (showKeys ? 'ADMIN.HIDE_KEYS' : 'ADMIN.SHOW_KEYS') | translate }}</button>
+      </div>
     </form>
     <p *ngIf="mensaje" class="message">{{ mensaje }}</p>
 
@@ -189,7 +201,7 @@
       <button (click)="actualizarYtDlp()" class="btn secondary" [disabled]="cargando">{{ 'ACTUALIZAR_YTDLP' | translate }}</button>
       <button (click)="limpiarTemporales()" class="btn warning">{{ 'LIMPIAR_TEMP' | translate }}</button>
     </div>
-    <p>{{ mensajeLimpieza }}</p>
+    <p *ngIf="mensajeLimpieza" class="message">{{ mensajeLimpieza }}</p>
 
     <h3>{{ 'ESTADO_APIS' | translate }}</h3>
     <div class="api-status">
@@ -201,6 +213,16 @@
         <li><strong>Facebook:</strong> {{ apiEstados['facebook'] }}</li>
         <li><strong>Instagram:</strong> {{ apiEstados['instagram'] }}</li>
       </ul>
+    </div>
+
+    <h3>{{ 'ADMIN.OPEN_DOWNLOADERS' | translate }}</h3>
+    <div class="platform-buttons">
+      <a routerLink="/youtube-downloads" class="platform youtube"><img alt="" src="/assets/youtube-icon-logo-719479.png" class="icon"> {{ 'COMMON.YOUTUBE' | translate }}</a>
+      <a routerLink="/twitter-downloads" class="platform twitter"><img alt="" src="/assets/twitter-icon.png" class="icon"> {{ 'COMMON.TWITTER' | translate }}</a>
+      <a routerLink="/facebook-downloads" class="platform facebook"><img alt="" src="/assets/fb sin fondo.png" class="icon"> {{ 'COMMON.FACEBOOK' | translate }}</a>
+      <a routerLink="/instagram-downloads" class="platform instagram"><img alt="" src="/assets/instagram-icon.png" class="icon"> {{ 'COMMON.INSTAGRAM' | translate }}</a>
+      <a routerLink="/spotify-downloads" class="platform spotify"><img alt="" src="/assets/Spotify.png" class="icon"> {{ 'COMMON.SPOTIFY' | translate }}</a>
+      <a routerLink="/tiktok-downloads" class="platform tiktok"><img alt="" src="/assets/tiktok_logo.png" class="icon"> {{ 'COMMON.TIKTOK' | translate }}</a>
     </div>
   </div>
 
@@ -265,12 +287,13 @@
 
     <p *ngIf="userMsg" class="message">{{ userMsg }}</p>
 
-    <h3>⏳ {{ 'ADMIN.PENDING_USERS' | translate }} ({{ pendingUsers.length }})</h3>
+    <h3>{{ 'ADMIN.PENDING_USERS' | translate }} ({{ pendingUsers.length }})</h3>
     <div *ngIf="pendingUsers.length === 0" class="empty-state">{{ 'ADMIN.NO_PENDING' | translate }}</div>
 
-    <!-- Pending users: cards on mobile, table on desktop -->
-    <div *ngIf="pendingUsers.length > 0" class="table-wrapper">
-      <table class="users-table">
+    <p *ngIf="pendingUsers.length > 0" class="section-help">{{ 'ADMIN.ROLES_HELP' | translate }}</p>
+    <!-- Pending users: rows become cards on mobile -->
+    <div *ngIf="pendingUsers.length > 0" class="table-wrapper pending-wrapper">
+      <table class="users-table pending-table">
         <thead>
           <tr>
             <th>{{ 'ADMIN.COL_USER' | translate }}</th>
@@ -287,13 +310,13 @@
             <td [attr.data-label]="'ADMIN.COL_REGISTERED' | translate">{{ u.createdAt | date:'dd/MM/yy HH:mm' }}</td>
             <td [attr.data-label]="'ADMIN.COL_ROLE' | translate">
               <select [attr.aria-label]="'ADMIN.COL_ROLE' | translate" #roleSelect class="role-select">
-                <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+                <option *ngFor="let r of newUserRoles" [value]="r">{{ 'ADMIN.ROLE_' + r | translate }}</option>
               </select>
             </td>
             <td [attr.data-label]="'ADMIN.COL_ACTIONS' | translate" class="actions-cell">
-              <button class="btn-approve" (click)="approveUser(u, roleSelect.value)">✅ {{ 'ADMIN.APPROVE' | translate }}</button>
-              <button class="btn-reject" (click)="rejectUser(u)">❌ {{ 'ADMIN.REJECT' | translate }}</button>
-              <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}">🗑</button>
+              <button class="btn-approve" (click)="approveUser(u, roleSelect.value)"><span class="material-icons" aria-hidden="true">check</span> {{ 'ADMIN.APPROVE' | translate }}</button>
+              <button class="btn-reject" (click)="rejectUser(u)"><span class="material-icons" aria-hidden="true">close</span> {{ 'ADMIN.REJECT' | translate }}</button>
+              <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}"><span class="material-icons" aria-hidden="true">delete</span></button>
             </td>
           </tr>
         </tbody>
@@ -302,7 +325,7 @@
 
     <hr>
 
-    <h3>✅ {{ 'ADMIN.ACTIVE_USERS' | translate }} ({{ activeUsers.length }})</h3>
+    <h3>{{ 'ADMIN.ACTIVE_USERS' | translate }} ({{ activeUsers.length }})</h3>
     <div *ngIf="activeUsers.length === 0" class="empty-state">{{ 'ADMIN.NO_ACTIVE' | translate }}</div>
 
     <!-- Mobile: user cards -->
@@ -326,11 +349,11 @@
         </div>
         <div class="user-card-footer">
           <select [attr.aria-label]="'ADMIN.COL_ROLE' | translate" [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" class="role-select">
-            <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+            <option *ngFor="let r of roles" [value]="r">{{ 'ADMIN.ROLE_' + r | translate }}</option>
           </select>
           <div class="actions-cell">
-            <button class="btn-reject" (click)="revokeUser(u)">🚫 {{ 'ADMIN.REVOKE' | translate }}</button>
-            <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}">🗑</button>
+            <button class="btn-reject" (click)="revokeUser(u)"><span class="material-icons" aria-hidden="true">block</span> {{ 'ADMIN.REVOKE' | translate }}</button>
+            <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}"><span class="material-icons" aria-hidden="true">delete</span></button>
           </div>
         </div>
       </div>
@@ -369,12 +392,12 @@
             </td>
             <td>
               <select [attr.aria-label]="'ADMIN.COL_ROLE' | translate" [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" class="role-select">
-                <option *ngFor="let r of roles" [value]="r">{{ r }}</option>
+                <option *ngFor="let r of roles" [value]="r">{{ 'ADMIN.ROLE_' + r | translate }}</option>
               </select>
             </td>
             <td class="actions-cell">
-              <button class="btn-reject" (click)="revokeUser(u)">🚫 {{ 'ADMIN.REVOKE' | translate }}</button>
-              <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}">🗑</button>
+              <button class="btn-reject" (click)="revokeUser(u)"><span class="material-icons" aria-hidden="true">block</span> {{ 'ADMIN.REVOKE' | translate }}</button>
+              <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}"><span class="material-icons" aria-hidden="true">delete</span></button>
             </td>
           </tr>
         </tbody>
@@ -404,7 +427,7 @@
             <td [attr.data-label]="'ADMIN.COL_REGISTERED' | translate">{{ u.createdAt | date:'dd/MM/yy HH:mm' }}</td>
             <td [attr.data-label]="'ADMIN.COL_ACTIONS' | translate" class="actions-cell">
               <button class="btn-approve" (click)="reactivateUser(u)">{{ 'ADMIN.REACTIVATE' | translate }}</button>
-              <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}">🗑</button>
+              <button class="btn-del" (click)="deleteUser(u)" title="{{ 'ADMIN.COL_DELETE' | translate }}"><span class="material-icons" aria-hidden="true">delete</span></button>
             </td>
           </tr>
         </tbody>
@@ -417,17 +440,16 @@
 
     <p *ngIf="nasMsg" class="message">{{ nasMsg }}</p>
 
-    <h3>➕ {{ 'ADMIN.NEW_NAS_TITLE' | translate }}</h3>
+    <h3>{{ 'ADMIN.NEW_NAS_TITLE' | translate }}</h3>
     <div class="nas-form">
       <input [attr.aria-label]="'ADMIN.NAS_NAME_PLACEHOLDER' | translate" [(ngModel)]="newNasName" [placeholder]="'ADMIN.NAS_NAME_PLACEHOLDER' | translate" />
       <input [attr.aria-label]="'ADMIN.NAS_PATH_PLACEHOLDER' | translate" [(ngModel)]="newNasPath" [placeholder]="'ADMIN.NAS_PATH_PLACEHOLDER' | translate" />
       <input [attr.aria-label]="'ADMIN.NAS_DESC_PLACEHOLDER' | translate" [(ngModel)]="newNasDesc" [placeholder]="'ADMIN.NAS_DESC_PLACEHOLDER' | translate" />
+      <button type="button" class="btn nas-add-btn" (click)="nasPicker = !nasPicker" [attr.aria-expanded]="nasPicker">{{ (nasPicker ? 'ADMIN.NAS_BROWSE_CLOSE' : 'ADMIN.NAS_BROWSE') | translate }}</button>
       <button class="btn primary nas-add-btn" (click)="addNasPath()">{{ 'ADMIN.NAS_ADD' | translate }}</button>
     </div>
-    <div class="nas-hint">
-      {{ 'ADMIN.NAS_HINT' | translate }} <code>/app/nas_storage</code>.<br>
-      <code>/ruta/en/tu/nas:/app/nas_storage</code>
-    </div>
+    <app-folder-picker *ngIf="nasPicker" class="nas-picker" (picked)="onNasFolder($event)"></app-folder-picker>
+    <p class="section-help" *ngIf="!nasPicker">{{ 'ADMIN.NAS_HINT' | translate }}</p>
 
     <hr>
 
@@ -454,7 +476,7 @@
             <span [class]="p.readable ? 'perm-ok' : 'perm-no'">R</span>
             <span [class]="p.writable ? 'perm-ok' : 'perm-no'">W</span>
           </div>
-          <button class="btn-del" (click)="removeNasPath(p.id)" title="{{ 'ADMIN.COL_DELETE' | translate }}">🗑</button>
+          <button class="btn-del" (click)="removeNasPath(p.id)" title="{{ 'ADMIN.COL_DELETE' | translate }}"><span class="material-icons" aria-hidden="true">delete</span></button>
         </div>
       </div>
     </div>
@@ -480,7 +502,7 @@
               <span [class]="p.readable ? 'perm-ok' : 'perm-no'">R</span>
               <span [class]="p.writable ? 'perm-ok' : 'perm-no'">W</span>
             </td>
-            <td><button class="btn-del" (click)="removeNasPath(p.id)">🗑</button></td>
+            <td><button class="btn-del" (click)="removeNasPath(p.id)"><span class="material-icons" aria-hidden="true">delete</span></button></td>
           </tr>
         </tbody>
       </table>
@@ -492,8 +514,8 @@
     <div class="logs-section">
       <input [attr.aria-label]="'ADMIN.FILTER_LOGS' | translate" [(ngModel)]="filtroLog" [placeholder]="'ADMIN.FILTER_LOGS' | translate" class="log-filter-input">
       <div class="log-buttons">
-        <button class="btn small" (click)="cargarLogs()">🔄 {{ 'ADMIN.REFRESH' | translate }}</button>
-        <button class="btn dark" (click)="limpiarLog()">🗑 {{ 'ADMIN.CLEAR_LOG' | translate }}</button>
+        <button class="btn small" (click)="cargarLogs()"><span class="material-icons" aria-hidden="true">refresh</span> {{ 'ADMIN.REFRESH' | translate }}</button>
+        <button class="btn dark" (click)="limpiarLog()"><span class="material-icons" aria-hidden="true">delete</span> {{ 'ADMIN.CLEAR_LOG' | translate }}</button>
       </div>
     </div>
     <p *ngIf="mensajeLogLimpio">{{ mensajeLogLimpio }}</p>
@@ -505,9 +527,11 @@
   <!-- ══ TAB: HISTORIAL ═══════════════════════════════════════════════════════ -->
   <div *ngIf="activeTab === 'history'" class="tab-content">
     <div class="actions-row">
-      <button (click)="vaciarHistorial()" class="btn danger">🗑 {{ 'ADMIN.CLEAR_HISTORY' | translate }}</button>
+      <button (click)="vaciarHistorial()" class="btn danger" [disabled]="!historial.length"><span class="material-icons" aria-hidden="true">delete</span> {{ 'ADMIN.CLEAR_HISTORY' | translate }}</button>
     </div>
     <p *ngIf="mensajeVaciarHistorial">{{ mensajeVaciarHistorial }}</p>
+
+    <div *ngIf="!historial.length" class="empty-state">{{ 'ADMIN.HISTORY_EMPTY' | translate }}</div>
 
     <!-- History cards (mobile) -->
     <div *ngIf="historial.length > 0" class="history-cards-mobile">
@@ -566,7 +590,7 @@
     <p *ngIf="chatMsg" class="message">{{ chatMsg }}</p>
     <div class="chat-mod-toolbar">
       <input [attr.aria-label]="'ADMIN.CHAT_SEARCH' | translate" [(ngModel)]="chatGroupSearch" [placeholder]="'ADMIN.CHAT_SEARCH' | translate" class="log-filter-input" />
-      <button class="btn small" (click)="loadChatGroups()">🔄 {{ 'ADMIN.REFRESH' | translate }}</button>
+      <button class="btn small" (click)="loadChatGroups()"><span class="material-icons" aria-hidden="true">refresh</span> {{ 'ADMIN.REFRESH' | translate }}</button>
       <span class="chat-stats">{{ filteredChatGroups.length }} {{ 'ADMIN.CHAT_GROUPS_COUNT' | translate }}</span>
     </div>
     <div *ngIf="filteredChatGroups.length === 0" class="empty-state">{{ 'ADMIN.CHAT_NO_GROUPS' | translate }}</div>
@@ -579,7 +603,7 @@
             <span *ngIf="g.description" class="group-desc">{{ g.description }}</span>
             <span class="group-meta">
               {{ 'ADMIN.CHAT_CREATED_BY' | translate }}: <strong>{{ g.createdByUsername || '—' }}</strong>
-              &nbsp;·&nbsp;{{ g.memberCount }} 👥 &nbsp;·&nbsp; {{ g.messageCount }} 💬
+              &nbsp;·&nbsp;{{ g.memberCount }} <span class="material-icons" aria-hidden="true">group</span> &nbsp;·&nbsp; {{ g.messageCount }} <span class="material-icons" aria-hidden="true">chat_bubble</span>
               &nbsp;·&nbsp;{{ g.createdAt | date:'dd/MM/yy' }}
             </span>
           </div>
@@ -587,7 +611,7 @@
             <button class="btn small" (click)="clearChatGroupMessages(g)" [disabled]="g.messageCount === 0">
               {{ 'ADMIN.CHAT_CLEAR_GROUP' | translate }}
             </button>
-            <button *ngIf="g.type !== 'ANNOUNCEMENT'" class="btn-del" (click)="deleteChatGroup(g, $event)" [title]="'ADMIN.CHAT_DELETE_GROUP' | translate">🗑</button>
+            <button *ngIf="g.type !== 'ANNOUNCEMENT'" class="btn-del" (click)="deleteChatGroup(g, $event)" [title]="'ADMIN.CHAT_DELETE_GROUP' | translate"><span class="material-icons" aria-hidden="true">delete</span></button>
           </div>
         </div>
       </div>
@@ -605,11 +629,11 @@
         <button class="btn small danger audit-clear-btn" [disabled]="auditClearing" (click)="clearAuditLogs()">
           {{ auditClearing ? ('ADMIN.CLEARING' | translate) : ('ADMIN.AUDIT_CLEAR' | translate) }}
         </button>
-        <button class="btn small" (click)="loadAuditLogs(auditPage)">🔄 {{ 'ADMIN.REFRESH' | translate }}</button>
+        <button class="btn small" (click)="loadAuditLogs(auditPage)"><span class="material-icons" aria-hidden="true">refresh</span> {{ 'ADMIN.REFRESH' | translate }}</button>
       </div>
     </div>
 
-    <div *ngIf="auditLoading" class="audit-loading">⏳ {{ 'ADMIN.LOADING' | translate }}</div>
+    <div *ngIf="auditLoading" class="audit-loading">{{ 'ADMIN.LOADING' | translate }}</div>
 
     <div *ngIf="auditMessage" class="audit-message" [class.error]="auditMessageError">
       {{ auditMessage }}
@@ -817,7 +841,7 @@
       </p>
 
       <!-- Backup list -->
-      <div *ngIf="backupLoading && backups.length === 0" class="empty-state">⏳ {{ 'ADMIN.LOADING' | translate }}...</div>
+      <div *ngIf="backupLoading && backups.length === 0" class="empty-state">{{ 'ADMIN.LOADING' | translate }}...</div>
       <div *ngIf="!backupLoading && backups.length === 0" class="empty-state">
         {{ 'ADMIN.BACKUP_EMPTY' | translate }}
       </div>
@@ -831,10 +855,10 @@
           </div>
           <div class="backup-actions">
             <button class="btn-icon restore-btn" (click)="confirmRestore(b)" [title]="'ADMIN.BACKUP_RESTORE' | translate">
-              ♻️
+              <span class="material-icons" aria-hidden="true">settings_backup_restore</span>
             </button>
             <button class="btn-icon delete-btn" (click)="confirmDelete(b)" [title]="'ADMIN.COL_DELETE' | translate">
-              🗑️
+              <span class="material-icons" aria-hidden="true">delete</span>
             </button>
           </div>
         </div>
@@ -874,7 +898,7 @@
       <!-- GitHub Token (repositorio privado) -->
       <div class="github-token-block">
         <div class="github-token-header">
-          <span class="github-token-label">🔑 GitHub Token <span class="github-token-optional">{{ 'ADMIN.GITHUB_TOKEN_OPTIONAL' | translate }}</span></span>
+          <span class="github-token-label">GitHub Token <span class="github-token-optional">{{ 'ADMIN.GITHUB_TOKEN_OPTIONAL' | translate }}</span></span>
         </div>
         <div class="github-token-input-row">
           <input [attr.aria-label]="'GitHub token'" [type]="showGithubToken ? 'text' : 'password'"
@@ -921,7 +945,7 @@
             🆕 {{ 'ADMIN.UPDATE_NEW_COMMITS' | translate }}
           </div>
           <div class="update-ok-badge" *ngIf="!updateCheck.updateAvailable && !updateCheck.error">
-            ✅ {{ 'ADMIN.UPDATE_UP_TO_DATE' | translate }}
+            <span class="material-icons" aria-hidden="true">check_circle</span> {{ 'ADMIN.UPDATE_UP_TO_DATE' | translate }}
           </div>
           <div class="commit-comparison">
             <div class="commit-row">
@@ -935,7 +959,7 @@
               </code>
             </div>
             <div class="commit-message" *ngIf="updateCheck.commitMessage">
-              💬 {{ updateCheck.commitMessage }}
+              {{ updateCheck.commitMessage }}
             </div>
             <a *ngIf="updateCheck.commitUrl" [href]="updateCheck.commitUrl" target="_blank"
                class="btn secondary small">{{ 'ADMIN.COMMIT_VIEW' | translate }}</a>

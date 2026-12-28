@@ -33,7 +33,7 @@ No compartas ni subas este fichero, los volumenes, `.env` o `config.json` a Git.
 
 ## Flujo
 
-1. Elige espanol, galego o ingles.
+1. Elige espanol, galego o ingles y el color, que tambien usara el reproductor Modern.
 2. Introduce el codigo, usuario, correo electronico y contrasena con confirmacion.
    La ayuda junto al codigo explica como obtenerlo en el servidor. Se requieren al
    menos 12 caracteres y un maximo de 72 bytes, acorde con BCrypt.
@@ -52,24 +52,37 @@ El correo indicado se guarda en la cuenta del administrador y aparece en su perf
 El asistente no envia un mensaje de verificacion ni configura un servidor de correo.
 Las cuentas creadas anteriormente no se modifican: su correo se puede editar en el perfil.
 
-## Bibliotecas y solo lectura
+## Conectar tu musica
 
-El selector navega exclusivamente por `nas.storage.base` (`/app/nas_storage` por
-defecto), comprueba acceso real y no permite escapar mediante `..` o enlaces
-simbolicos. Elegir una subcarpeta no monta un NAS ni permite explorar el host.
+Hay dos rutas y es facil confundirlas:
 
-El ejemplo portable utiliza un volumen vacio de solo lectura. Para conectar musica,
-sustituye su montaje por una carpeta del host ya preparada:
+- **La de tu servidor o NAS**, por ejemplo `/mnt/nas/musica`. Va en Docker.
+- **La interna**, siempre `/app/nas_storage`. No hay que escribirla en ningun sitio.
 
-```yaml
-volumes:
-  - /ruta/real/de/musica:/app/nas_storage:ro
+Si todavia no hay ninguna carpeta conectada, el asistente pide la ruta del servidor,
+prepara las lineas para copiar y espera a que aparezca. Con los Compose del proyecto
+van en `.env`:
+
+```env
+EVERLOAD_MUSIC_DIR=/mnt/nas/musica
+EVERLOAD_MUSIC_MODE=rw
 ```
 
-Recrea el contenedor y pulsa **Comprobar acceso**. Una ruta inaccesible se diferencia
-de una legible sin escritura. El asistente no puede cambiar los permisos impuestos
-por Docker. No se ofrece un falso interruptor de solo lectura: si el volumen es
-escribible, se recomienda `:ro` para impedir modificaciones en todos los servicios.
+Con uno propio, en su seccion `volumes`: `"/mnt/nas/musica:/app/nas_storage:rw"`.
+Despues se ejecuta `docker compose up -d`. Usa `ro` para que ningun servicio pueda
+modificar la carpeta. La ruta escrita en el asistente no se envia al servidor.
+
+Con la carpeta conectada:
+
+- **El buscador** muestra las subcarpetas y se elige pulsando. No sale de
+  `nas.storage.base` ni con `..` ni con enlaces simbolicos, y oculta las carpetas
+  de sistema de los NAS (`@eaDir`, `#recycle`...).
+- **Probar esta carpeta** comprueba que existe, que se puede leer, que se puede
+  escribir y cuantas canciones hay. Para saber si se puede escribir crea un archivo
+  vacio y lo borra. En bibliotecas muy grandes deja de contar a los cinco segundos
+  (`app.setup.scan-seconds`). Si falta permiso, indica el comando para darlo.
+
+Las dos cosas estan tambien en **Administracion > NAS**.
 
 ## Cierre y sesiones
 
@@ -86,10 +99,10 @@ diseno del panel de administracion ni las preferencias del resto de la aplicacio
 
 ## Recursos visuales
 
-`everload-front/src/assets/images/setup-listening-room.jpg` es la fotografia del
-tocadiscos de la maqueta aprobada, limpiada de textos y controles con la herramienta
-integrada de generacion/edicion de imagenes y exportada a JPEG. No es un video.
-Las transiciones usan CSS y respetan `prefers-reduced-motion`.
+El tocadiscos del asistente esta dibujado con CSS y SVG, sin imagenes. La aguja marca
+el paso, la etiqueta lleva el nombre de la cuenta y las luces, los servicios conectados.
+Al terminar puede reproducir una cancion de la biblioteca recien anadida. Usa los
+colores del tema elegido y respeta `prefers-reduced-motion`.
 
 El login y registro no incluyen fotos de artistas predeterminadas. Sus seis
 posiciones quedan vacias, tambien al restablecerlas o si falla la configuracion.

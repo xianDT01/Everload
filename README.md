@@ -303,7 +303,12 @@ CADDY_DOMAIN=localhost
 CADDY_EMAIL=admin@example.com
 ```
 
-También debes adaptar en `docker-compose.yml` las dos rutas del host montadas como biblioteca NAS y directorio de backups.
+Si ya sabes dónde está tu música, añade su carpeta **del servidor**; si no, el asistente te lo explica paso a paso:
+
+```env
+EVERLOAD_MUSIC_DIR=/mnt/nas/musica
+EVERLOAD_MUSIC_MODE=rw   # ro = solo escuchar
+```
 
 ### 2. Construir y arrancar
 
@@ -322,7 +327,7 @@ La aplicación estará disponible en `https://localhost`. Caddy utilizará un ce
 
 ### Primera puesta en marcha
 
-Una instancia nueva abre un asistente con idioma, alta del administrador protegida por un código de un solo uso y configuración opcional de biblioteca e integraciones. No hay credenciales predeterminadas y se puede entrar sin NAS ni claves externas.
+Una instancia nueva abre un asistente con idioma y color, alta del administrador protegida por un código de un solo uso y configuración opcional de biblioteca e integraciones. La carpeta de música se elige con un buscador y se puede probar antes de guardarla: comprueba si se lee, si se puede escribir y cuántas canciones hay. No hay credenciales predeterminadas y se puede entrar sin NAS ni claves externas.
 
 ```bash
 docker compose exec everload cat /app/data/setup-code

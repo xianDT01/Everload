@@ -51,12 +51,19 @@ class SetupSecurityTest {
         verifyNoInteractions(nas, integrations);
     }
     @Test void adminMayInspectTheMountedVolume() throws Exception {
-        when(nas.inspectStorage("")).thenReturn(new NasService.StorageAccess("/app/nas_storage", "", false, false, java.util.List.of()));
+        when(nas.inspectStorage("")).thenReturn(new NasService.StorageAccess("/app/nas_storage", "", false, false, java.util.List.of(), 0, false));
         mvc.perform(get("/api/setup/storage").header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.readable").value(false));
     }
+    @Test void onlyAdminMayTestAFolder() throws Exception {
+        when(nas.testStorage("Rock")).thenReturn(new NasService.StorageTest(null, true, false, 12, 3, true, 1L, "a.mp3", 10001));
+        mvc.perform(post("/api/setup/storage/test?path=Rock").header("Authorization", "Bearer BASIC_USER")).andExpect(status().isForbidden());
+        verify(nas, never()).testStorage(any());
+        mvc.perform(post("/api/setup/storage/test?path=Rock").header("Authorization", "Bearer ADMIN"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.songs").value(12)).andExpect(jsonPath("$.writable").value(false));
+    }
     @Test void anonymousUserCannotSaveLibraryOrSecrets() throws Exception {
-        for (String path : new String[]{"/library", "/integrations/spotify", "/integrations/youtube/test"}) {
+        for (String path : new String[]{"/library", "/storage/test", "/integrations/spotify", "/integrations/youtube/test"}) {
             mvc.perform(post("/api/setup" + path).contentType("application/json").content("{}"))
                     .andExpect(status().isUnauthorized());
         }

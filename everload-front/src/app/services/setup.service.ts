@@ -5,6 +5,11 @@ import { ApiBaseService } from './api-base.service';
 export interface SetupStorage {
   root: string; relativePath: string; readable: boolean; writable: boolean;
   folders: { name: string; relativePath: string }[];
+  songs: number; moreFolders: boolean;
+}
+export interface SetupStorageTest {
+  problem: 'MISSING' | 'NOT_FOLDER' | 'NO_READ' | null; readable: boolean; writable: boolean;
+  songs: number; folders: number; complete: boolean; freeBytes: number; sample: string | null; user: number | null;
 }
 export interface SetupLibrary { id: number; name: string; path: string; readable: boolean; writable: boolean; }
 export type SetupPlatform = 'spotify' | 'youtube' | 'acoustid';
@@ -18,6 +23,10 @@ export class SetupService {
     return this.http.get<{ libraries: SetupLibrary[]; services: Record<SetupPlatform, boolean> }>(`${this.base}/configuration`);
   }
   storage(path = '') { return this.http.get<SetupStorage>(`${this.base}/storage`, { params: { path } }); }
+  testStorage(path = '') { return this.http.post<SetupStorageTest>(`${this.base}/storage/test`, null, { params: { path } }); }
+  songUrl(pathId: number, subPath: string, token: string): string {
+    return `${this.api.backendUrl}/api/music/stream?pathId=${pathId}&subPath=${encodeURIComponent(subPath)}&token=${encodeURIComponent(token)}&quality=original`;
+  }
   library(name: string, relativePath: string) {
     return this.http.post<SetupLibrary>(`${this.base}/library`, { name, relativePath });
   }
