@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/xianDT01/Everload/a35d71317af7d93cf6807dc306fd49240197c9bf/everload-front/src/assets/EverloadLogo.png" alt="EverLoad" width="160">
+<img src="https://raw.githubusercontent.com/xianDT01/Everload/3e8b130025144bbb10397eb1269d840b71162147/everload-front/src/assets/EverloadLogo.png" alt="EverLoad" width="160">
 
 # EverLoad
 
@@ -8,11 +8,22 @@ EverLoad combina biblioteca musical local o NAS, reproductores web, descargas
 multimedia, radio, cabina DJ y herramientas de audio en una misma aplicacion.
 Disponible en espanol, galego e ingles.
 
-**Beta publica: `1.0.0-beta.1` | Plataforma: `linux/amd64` (Intel/AMD de 64 bits).**
-No hay imagen ARM ni etiqueta `latest` en esta primera beta.
+**Beta publica: `1.0.0-beta.2` | Plataforma: `linux/amd64` (Intel/AMD de 64 bits).**
+No hay imagen ARM ni etiqueta `latest` en esta beta.
 Usa datos de prueba y volumenes independientes, no tu unica copia de seguridad.
 
-![Pantalla de inicio de EverLoad](https://raw.githubusercontent.com/xianDT01/Everload/a35d71317af7d93cf6807dc306fd49240197c9bf/docs/assets/everload-home.png)
+![Pantalla de inicio de EverLoad](https://raw.githubusercontent.com/xianDT01/Everload/3e8b130025144bbb10397eb1269d840b71162147/docs/assets/everload-home.png)
+
+## Novedades de 1.0.0-beta.2
+
+- Asistente de instalacion nuevo: la carpeta de musica se elige con un buscador y se prueba antes de guardarla.
+- Si no hay ninguna carpeta conectada, prepara las lineas para Docker y sigue solo cuando la detecta.
+- La carpeta se indica en `.env.beta` con `EVERLOAD_MUSIC_DIR`, sin editar el Compose.
+- Panel de administracion mas ordenado y roles mas seguros al aprobar cuentas.
+
+Si vienes de la beta.1, descarga tambien el nuevo `compose.beta.yml` y haz una copia
+de los volumenes antes de actualizar. Si habias cambiado el montaje de la biblioteca
+a mano, pasa esa ruta a `EVERLOAD_MUSIC_DIR`.
 
 ## Que incluye
 
@@ -30,7 +41,7 @@ a descargar y respeta las condiciones de cada plataforma.
 
 ## Reproductor Modern
 
-![Reproductor Modern de EverLoad](https://raw.githubusercontent.com/xianDT01/Everload/a35d71317af7d93cf6807dc306fd49240197c9bf/docs/assets/everload-modern-player.png)
+![Reproductor Modern de EverLoad](https://raw.githubusercontent.com/xianDT01/Everload/3e8b130025144bbb10397eb1269d840b71162147/docs/assets/everload-modern-player.png)
 
 Capturas ilustrativas de una instancia configurada. La imagen Docker no incluye
 canciones, cuentas, claves ni la biblioteca que aparece en las capturas.
@@ -44,9 +55,9 @@ regeneres el secreto JWT de una instalacion existente.
 ```sh
 mkdir everload-beta
 cd everload-beta
-curl -fsSLo compose.beta.yml https://raw.githubusercontent.com/xianDT01/Everload/a35d71317af7d93cf6807dc306fd49240197c9bf/compose.beta.yml
+curl -fsSLo compose.beta.yml https://raw.githubusercontent.com/xianDT01/Everload/3e8b130025144bbb10397eb1269d840b71162147/compose.beta.yml
 umask 077
-printf 'JWT_SECRET=%s\nEVERLOAD_IMAGE=xiandt/everload:1.0.0-beta.1\nEVERLOAD_PORT=8080\n' "$(openssl rand -base64 48)" > .env.beta
+printf 'JWT_SECRET=%s\nEVERLOAD_IMAGE=xiandt/everload:1.0.0-beta.2\nEVERLOAD_PORT=8080\n' "$(openssl rand -base64 48)" > .env.beta
 docker compose --env-file .env.beta -p everload-beta -f compose.beta.yml pull
 docker compose --env-file .env.beta -p everload-beta -f compose.beta.yml up -d
 ```
@@ -96,13 +107,13 @@ tambien su copia de la base de datos.
 
 La imagen publicada supero las pruebas de backend y frontend, la instalacion
 desde cero y la persistencia despues de recrear el contenedor. El analisis Trivy
-no dejo avisos HIGH/CRITICAL corregibles sin tratar; hay dos excepciones de Spring
-MVC revisadas como no aplicables a las funciones actuales, con alcance limitado y
+no dejo avisos HIGH/CRITICAL corregibles sin tratar; hay cinco excepciones de Spring
+revisadas como no aplicables a las funciones actuales, con alcance limitado y
 caducidad. Esto no significa que la aplicacion este libre de vulnerabilidades.
 
-- [Guia completa de instalacion y actualizacion](https://github.com/xianDT01/Everload/blob/6c31cf2/docs/docker-beta.md)
-- [Revision de seguridad de la beta](https://github.com/xianDT01/Everload/blob/6c31cf2/docs/security-beta.md)
-- [Codigo fuente y documentacion del proyecto](https://github.com/xianDT01/Everload/tree/a35d71317af7d93cf6807dc306fd49240197c9bf)
+- [Guia completa de instalacion y actualizacion](https://github.com/xianDT01/Everload/blob/main/docs/docker-beta.md)
+- [Revision de seguridad de la beta](https://github.com/xianDT01/Everload/blob/main/docs/security-beta.md)
+- [Codigo fuente y documentacion del proyecto](https://github.com/xianDT01/Everload/tree/3e8b130025144bbb10397eb1269d840b71162147)
 - [Informar de un fallo](https://github.com/xianDT01/Everload/issues)
 
 Al informar de un fallo, indica la version, navegador y pasos para reproducirlo.
