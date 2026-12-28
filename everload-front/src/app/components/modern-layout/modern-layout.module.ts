@@ -14,6 +14,7 @@ import { ModernLibraryComponent } from './pages/library/modern-library.component
 import { ModernLibraryGridComponent } from './pages/library/modern-library-grid.component';
 import { ModernAlbumsComponent } from './pages/albums/modern-albums.component';
 import { ModernArtistsComponent } from './pages/artists/modern-artists.component';
+import { PlaylistCoverComponent } from './pages/playlists/playlist-cover.component';
 import { ModernPlaylistsComponent } from './pages/playlists/modern-playlists.component';
 import { ModernFavoritesComponent } from './pages/favorites/modern-favorites.component';
 import { ModernActivityComponent } from './pages/activity/modern-activity.component';
@@ -82,6 +83,7 @@ const routes: Routes = [
     ModernAlbumsComponent,
     ModernArtistsComponent,
     ModernPlaylistsComponent,
+    PlaylistCoverComponent,
     ModernFavoritesComponent,
     ModernActivityComponent,
     ModernSearchComponent,

@@ -30,6 +30,7 @@ export interface MusicMetadataDto {
   nasPathId?: number; // Set when track comes from favorites/history
   available?: boolean;
   thumbnailUrl?: string;
+  playlistTrackId?: number; // Entry of the playlist it was queued from
 }
 
 /** Favourites and queues keep YouTube Music songs under this id instead of a NAS folder. */
@@ -2220,7 +2221,7 @@ export class MusicService {
   }
 
   removeTrackFromPlaylist(playlistId: number, trackId: number): Observable<any> {
-    return this.http.delete<any>(`${this.playlistApi}/${playlistId}/tracks/${trackId}`);
+    return this.http.delete<any>(`${this.playlistApi}/${playlistId}/tracks/${trackId}`).pipe(tap(() => this.dropPlaylistTrack(trackId)));
   }
 
   getPublicPlaylists(): Observable<any[]> {
@@ -2608,6 +2609,26 @@ export class MusicService {
     if (index === current || !tracks[index]) return;
     const order = this.getPlayOrder().filter(i => i !== index).map(i => i > index ? i - 1 : i);
     this.applyQueueEdit(tracks.filter((_, i) => i !== index), current > index ? current - 1 : current, order);
+  }
+
+  /** A song removed from its playlist must not come up again; if it is the current one, moves on to the next. */
+  private dropPlaylistTrack(trackId: number) {
+    if (this.remote) return;
+    const { tracks, pathId } = this.queueSubj.value;
+    const index = tracks.findIndex(track => track.playlistTrackId === trackId);
+    if (index < 0) return;
+    if (index !== this.resolveQueueIndex()) { this.removeFromQueue(index); return; }
+    const next = this.getUpcoming(1)[0];
+    if (!next) return;
+    const { playing, loading } = this.mainPlayer.state;
+    const rest = tracks.filter((_, i) => i !== index);
+    const at = next.index > index ? next.index - 1 : next.index;
+    if (this._shuffle) this.shuffleOrder = this.getPlayOrder().filter(i => i !== index).map(i => i > index ? i - 1 : i);
+    if (playing || loading) { this.advanceToTrack(pathId, rest, at); return; }
+    this.releasePreloadAudio(true);
+    this.queueSubj.next({ tracks: rest, pathId, index: at });
+    this.persistState();
+    this.mainPlayer.prepare(rest[at], rest[at].nasPathId ?? pathId, 0);
   }
 
   /** Leaves only the current song. */

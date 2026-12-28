@@ -77,19 +77,31 @@ describe('Playlists page', () => {
     expect(music.savePlaylist).toHaveBeenCalledTimes(2);
   });
 
-  it('creates and deletes', () => {
+  it('creates lists', () => {
     page.create();
     page.newName = ' Nueva '; page.create();
     expect(music.createPlaylist).toHaveBeenCalledOnceWith('Nueva');
     expect(page.newName).toBe('');
     page.newName = 'x'; music.createPlaylist.and.returnValue(failure()); page.create();
     expect([page.creating, page.newName]).toEqual([false, 'x']);
-    const ask = spyOn(window, 'confirm').and.returnValue(false);
-    page.delete(1);
-    expect(music.deletePlaylist).not.toHaveBeenCalled();
-    ask.and.returnValue(true); page.delete(1);
-    expect(music.deletePlaylist).toHaveBeenCalledOnceWith(1);
   });
+
+  it('gives time to bring back a deleted list', fakeAsync(() => {
+    const names = () => page.playlists.map(pl => pl.id);
+    page.delete(99); page.delete(1); page.load();
+    expect([names(), page.deleted.name]).toEqual([[2], 'L1']);
+    page.undoDelete(); tick(9000);
+    expect([names(), page.deleted]).toEqual([[1, 2], null]);
+    expect(music.deletePlaylist).not.toHaveBeenCalled();
+    page.delete(1); page.delete(2);
+    expect(music.deletePlaylist).toHaveBeenCalledOnceWith(1);
+    music.deletePlaylist.and.returnValue(failure()); tick(8000);
+    expect(music.deletePlaylist).toHaveBeenCalledWith(2);
+    expect([names(), page.actionError]).toEqual([[1, 2], 'PLAYLISTS.ACTION_ERROR']);
+    music.deletePlaylist.and.returnValue(of({}));
+    page.delete(1); page.ngOnDestroy(); tick(9000);
+    expect(music.deletePlaylist).toHaveBeenCalledTimes(3);
+  }));
 
   it('imports and copies lists and opens the new one', () => {
     page.importPlaylist();
@@ -131,6 +143,9 @@ describe('Playlists page', () => {
     expect([list(1), page.sharedPlaylists[0], list(30), null].map(item => page.canEditTracks(item))).toEqual([true, true, false, false]);
     page.openPlaylist(page.sharedPlaylists[0]);
     music.getSharedPlaylists.and.returnValue(of([list(5, { name: 'Al día' })]));
+    page.removeTrack(1);
+    expect([page.selectedPlaylist.name, page.selectedPlaylist.tracks]).toEqual(['L5', []]);
+    music.removeTrackFromPlaylist.and.returnValue(failure());
     page.removeTrack(1);
     expect(page.selectedPlaylist.name).toBe('Al día');
     page.switchTab('mine'); page.openPlaylist(list(1));
@@ -175,7 +190,8 @@ describe('Playlists page', () => {
     expect(page.isInPlaylist({ path: 'a.mp3' } as any)).toBeTrue();
     expect(page.trackCoverUrl({ trackPath: 'a' })).toBe('3|a|nas');
     expect(page.searchCoverUrl({ path: 'a', nasPathId: 5, source: 'nas' } as any)).toBe('5|a|nas');
-    expect([page.coverTracks({}).length, page.coverTracks({ tracks: Array(6) }).length]).toEqual([0, 4]);
+    const lasting = (...seconds: any[]) => page.totalTime({ tracks: seconds.map(durationSeconds => ({ durationSeconds })) });
+    expect([page.totalTime({}), lasting(null), lasting(150, 60), lasting(3600), lasting(3600, 3600, 1980)]).toEqual(['', '', '4 min', '1 h', '2 h 33 min']);
     expect([page.fmtDur(0), page.fmtDur(125)]).toEqual(['', '2:05']);
   });
 });

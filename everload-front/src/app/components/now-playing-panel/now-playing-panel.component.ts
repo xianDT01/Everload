@@ -1837,8 +1837,9 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   removeSelectedPlaylistTrack(trackId: number, event?: Event): void {
     event?.stopPropagation();
     if (!this.selectedPlaylist?.id) return;
+    this.selectedPlaylist.tracks = (this.selectedPlaylist.tracks ?? []).filter((t: any) => t.id !== trackId);
     this.musicService.removeTrackFromPlaylist(this.selectedPlaylist.id, trackId).subscribe({
-      next: () => this.loadPlaylists()
+      error: () => this.loadPlaylists()
     });
   }
 
@@ -1911,7 +1912,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
       hasCover: false,
       source: t.source || 'nas',
       available: t.available,
-      nasPathId: t.nasPathId
+      nasPathId: t.nasPathId,
+      playlistTrackId: t.id
     };
   }
 

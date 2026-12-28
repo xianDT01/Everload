@@ -8,6 +8,8 @@ import { MusicService, MusicMetadataDto } from '../../../../services/music.servi
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
 
+const UNDO_MS = 8000;
+
 @Component({
   selector: 'app-modern-playlists',
   templateUrl: './modern-playlists.component.html',
@@ -24,6 +26,10 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   loading = false;
   loadingPublic = false;
   loadingShared = false;
+  /** Playlist taken away that can still come back; it is deleted for good when the notice goes. */
+  deleted: any = null;
+  private deleteTimer?: ReturnType<typeof setTimeout>;
+  private readonly times = new WeakMap<object, string>();
   newName = '';
   creating = false;
   importUrl = '';
@@ -88,6 +94,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.finishDelete();
     this.linkSub?.unsubscribe();
     this.actionSub?.unsubscribe();
     this.importSub?.unsubscribe();
@@ -109,7 +116,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.music.getPlaylists().subscribe({
       next: p => {
-        this.playlists = p;
+        this.playlists = p.filter((pl: any) => pl.id !== this.deleted?.id);
         this.loading = false;
         if (this.selectedPlaylist) {
           const all = [...this.playlists, ...this.sharedPlaylists, ...this.publicPlaylists];
@@ -180,8 +187,36 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   }
 
   delete(id: number) {
-    if (!confirm('¿Eliminar playlist?')) return;
-    this.music.deletePlaylist(id).subscribe(() => this.load());
+    this.finishDelete();
+    this.deleted = this.playlists.find(pl => pl.id === id) ?? null;
+    if (!this.deleted) return;
+    this.playlists = this.playlists.filter(pl => pl.id !== id);
+    this.deleteTimer = setTimeout(() => this.finishDelete(), UNDO_MS);
+  }
+
+  undoDelete() {
+    clearTimeout(this.deleteTimer);
+    this.deleted = null;
+    this.load();
+  }
+
+  private finishDelete() {
+    clearTimeout(this.deleteTimer);
+    if (!this.deleted) return;
+    this.music.deletePlaylist(this.deleted.id).subscribe({ next: () => { this.deleted = null; }, error: () => { this.actionError = 'PLAYLISTS.ACTION_ERROR'; this.deleted = null; this.load(); } });
+  }
+
+  /** "5 h 33 min", or nothing when the songs do not say how long they are. */
+  totalTime(pl: any): string {
+    if (!pl.tracks?.length) return '';
+    let time = this.times.get(pl.tracks);
+    if (time === undefined) {
+      const minutes = Math.round(pl.tracks.reduce((sum: number, track: any) => sum + (track.durationSeconds || 0), 0) / 60);
+      const hours = Math.floor(minutes / 60);
+      time = (hours ? `${hours} h ` : '') + (minutes % 60 ? `${minutes % 60} min` : '');
+      this.times.set(pl.tracks, time.trim());
+    }
+    return time.trim();
   }
 
   openPlaylist(pl: any) {
@@ -369,14 +404,16 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
       lastModified: '', title: t.title, artist: t.artist, album: t.album,
       duration: t.durationSeconds ?? 0, format: '', hasCover: false, bpm: 0,
       source: t.source || 'nas', nasPathId: t.nasPathId ?? pid,
-      available: t.available
+      available: t.available, playlistTrackId: t.id
     }));
     this.music.setQueue(pid, tracks, startIndex);
   }
 
   removeTrack(trackId: number) {
     if (!this.selectedPlaylist) return;
-    this.music.removeTrackFromPlaylist(this.selectedPlaylist.id, trackId).subscribe(() => this.reloadCurrentTab());
+    // Taken off at once: reloading after each one could bring back songs removed meanwhile.
+    this.selectedPlaylist.tracks = (this.selectedPlaylist.tracks ?? []).filter((t: any) => t.id !== trackId);
+    this.music.removeTrackFromPlaylist(this.selectedPlaylist.id, trackId).subscribe({ error: () => this.reloadCurrentTab() });
   }
 
   /** Reloads whichever playlist list is backing the current tab and refreshes the open detail view. */
@@ -432,10 +469,6 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
 
   searchCoverUrl(t: MusicMetadataDto): string {
     return this.music.getCoverUrlWithCache(t.nasPathId ?? this.state.pathId ?? 0, t.path, t.source);
-  }
-
-  coverTracks(pl: any): any[] {
-    return (pl.tracks ?? []).slice(0, 4);
   }
 
   isInPlaylist(track: MusicMetadataDto): boolean {

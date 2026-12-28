@@ -136,7 +136,8 @@ public class PlaylistController {
                                 .findByPlaylistAndTrackPathAndNasPathId(pl, dto.getTrackPath(), dto.getNasPathId())
                                 .orElseThrow());
                     }
-                    int pos = playlistTrackRepository.countByPlaylist(pl);
+                    // After the last one: counting would repeat positions once a song has been removed.
+                    int pos = pl.getTracks().stream().mapToInt(PlaylistTrack::getPosition).max().orElse(-1) + 1;
                     PlaylistTrack pt = PlaylistTrack.builder()
                             .playlist(pl)
                             .trackPath(dto.getTrackPath())

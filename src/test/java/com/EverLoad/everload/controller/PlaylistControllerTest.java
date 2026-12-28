@@ -128,14 +128,13 @@ class PlaylistControllerTest {
     void tracksCanBeReusedAddedRemovedAndReordered() {
         Playlist playlist = playlist(10L, "Mix");
         PlaylistTrack first = PlaylistTrack.builder().id(1L).playlist(playlist).trackPath("a.mp3").position(0).build();
-        PlaylistTrack second = PlaylistTrack.builder().id(2L).playlist(playlist).trackPath("b.mp3").position(1).build();
+        PlaylistTrack second = PlaylistTrack.builder().id(2L).playlist(playlist).trackPath("b.mp3").position(4).build();
         playlist.setTracks(new ArrayList<>(List.of(first, second)));
         when(playlistRepository.findByIdAndEditableByUser(10L, owner)).thenReturn(Optional.of(playlist));
         when(trackRepository.existsByPlaylistAndTrackPathAndNasPathId(playlist, "a.mp3", 3L))
                 .thenReturn(true);
         when(trackRepository.findByPlaylistAndTrackPathAndNasPathId(playlist, "a.mp3", 3L))
                 .thenReturn(Optional.of(first));
-        when(trackRepository.countByPlaylist(playlist)).thenReturn(2);
         when(trackRepository.save(any(PlaylistTrack.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(trackRepository.findByIdAndPlaylist(2L, playlist)).thenReturn(Optional.of(second));
 
@@ -145,7 +144,7 @@ class PlaylistControllerTest {
         PlaylistController.PlaylistTrackDto fresh = trackDto("c.mp3", 3L);
         PlaylistTrack created = (PlaylistTrack) controller.addTrack(principal, 10L, fresh).getBody();
         assertEquals("New Track", created.getTitle());
-        assertEquals(2, created.getPosition());
+        assertEquals(5, created.getPosition());
 
         assertEquals(HttpStatus.OK, controller.removeTrack(principal, 10L, 2L).getStatusCode());
         verify(trackRepository).delete(second);

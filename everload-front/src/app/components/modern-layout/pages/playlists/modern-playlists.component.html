@@ -3,6 +3,11 @@
   <p role="status" *ngIf="importResult">{{ 'PLAYLISTS.IMPORTED' | translate: importResult }}</p>
   <p *ngIf="importResult?.spotify">{{ 'PLAYLISTS.SPOTIFY_NOTICE' | translate }}</p>
 
+  <div class="mpl-undo" role="status" *ngIf="deleted">
+    <span>{{ 'PLAYLISTS.DELETED' | translate: { name: deleted.name } }}</span>
+    <button type="button" (click)="undoDelete()">{{ 'PLAYLISTS.UNDO' | translate }}</button>
+  </div>
+
   <!-- ══════════ TABS ══════════ -->
   <ng-container *ngIf="view === 'list'">
     <div class="mpl-header">
@@ -27,120 +32,67 @@
       </div>
     </div>
 
-    <!-- ── {{ 'MUSIC.MODERN_MY_PLAYLISTS' | translate }} ── -->
+    <ng-template #card let-pl>
+      <div role="button" tabindex="0" class="mpl-card" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openPlaylist(pl)">
+        <div class="mpl-cover">
+          <app-playlist-cover [tracks]="pl.tracks" [name]="pl.name"></app-playlist-cover>
+          <button type="button" class="mpl-play-btn" *ngIf="pl.tracks?.length" (click)="play(pl); $event.stopPropagation()" [title]="'MUSIC.MODERN_PLAY' | translate" [attr.aria-label]="'MUSIC.MODERN_PLAY' | translate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7-11-7Z"/></svg></button>
+          <button type="button" class="mpl-delete" *ngIf="tab === 'mine'" (click)="delete(pl.id); $event.stopPropagation()" [title]="'COMMON.DELETE' | translate" [attr.aria-label]="'COMMON.DELETE' | translate"><mat-icon>delete</mat-icon></button>
+          <button type="button" class="mpl-delete" *ngIf="tab === 'shared'" (click)="leavePlaylist(pl, $event)" [title]="'MUSIC.MODERN_LEAVE_PLAYLIST' | translate" [attr.aria-label]="'MUSIC.MODERN_LEAVE_PLAYLIST' | translate"><mat-icon>logout</mat-icon></button>
+        </div>
+        <div class="mpl-name" [title]="pl.name">{{ pl.name }}</div>
+        <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks?.length ?? 0 } }}<ng-container *ngIf="totalTime(pl) as time"> · {{ time }}</ng-container></div>
+        <div class="mpl-card-footer" *ngIf="tab === 'mine'">
+          <button type="button" class="mpl-visibility-badge" [class.mpl-badge-public]="pl.isPublic" (click)="toggleVisibility(pl, $event)" [title]="(pl.isPublic ? 'MUSIC.MODERN_MAKE_PRIVATE_HINT' : 'MUSIC.MODERN_MAKE_PUBLIC_HINT') | translate">
+            <mat-icon>{{ pl.isPublic ? 'public' : 'lock' }}</mat-icon>{{ (pl.isPublic ? 'MUSIC.MODERN_PUBLIC' : 'MUSIC.MODERN_PRIVATE') | translate }}
+          </button>
+        </div>
+        <div class="mpl-card-footer" *ngIf="tab === 'shared' || tab === 'community'"><span class="mpl-owner-name">{{ 'MUSIC.MODERN_BY_OWNER' | translate: { owner: pl.ownerUsername } }}</span></div>
+      </div>
+    </ng-template>
+
     <ng-container *ngIf="tab === 'mine'">
-      <form class="mpl-import" (ngSubmit)="importPlaylist()">
-        <h3>{{ 'PLAYLISTS.IMPORT' | translate }}</h3>
-        <label>{{ 'PLAYLISTS.NAME' | translate }}
-          <input class="mpl-input" name="importName" [(ngModel)]="importName" maxlength="200" required [disabled]="importing" />
-        </label>
-        <label>{{ 'PLAYLISTS.URL' | translate }}
-          <input class="mpl-input" name="importUrl" type="url" [(ngModel)]="importUrl" maxlength="2048" required [disabled]="importing" placeholder="https://www.youtube.com/playlist?list=..." />
-        </label>
-        <button class="mpl-btn-visibility" type="submit" [disabled]="importing || !importUrl.trim() || !importName.trim()">
-          <mat-icon>playlist_add</mat-icon>{{ (importing ? 'PLAYLISTS.IMPORTING' : 'PLAYLISTS.IMPORT') | translate }}
-        </button>
-        <p>{{ 'PLAYLISTS.IMPORT_NOTICE' | translate }}</p>
-      </form>
+      <details class="mpl-import-box" [open]="importing || null">
+        <summary><mat-icon>playlist_add</mat-icon>{{ 'PLAYLISTS.IMPORT' | translate }}</summary>
+        <form class="mpl-import" (ngSubmit)="importPlaylist()">
+          <label>{{ 'PLAYLISTS.NAME' | translate }}
+            <input class="mpl-input" name="importName" [(ngModel)]="importName" maxlength="200" required [disabled]="importing" />
+          </label>
+          <label>{{ 'PLAYLISTS.URL' | translate }}
+            <input class="mpl-input" name="importUrl" type="url" [(ngModel)]="importUrl" maxlength="2048" required [disabled]="importing" placeholder="https://www.youtube.com/playlist?list=..." />
+          </label>
+          <button class="mpl-btn-visibility" type="submit" [disabled]="importing || !importUrl.trim() || !importName.trim()">
+            <mat-icon>playlist_add</mat-icon>{{ (importing ? 'PLAYLISTS.IMPORTING' : 'PLAYLISTS.IMPORT') | translate }}
+          </button>
+          <p>{{ 'PLAYLISTS.IMPORT_NOTICE' | translate }}</p>
+        </form>
+      </details>
       <div class="mpl-loading" *ngIf="loading">{{ 'COMMON.LOADING' | translate }}</div>
       <div class="mpl-grid" *ngIf="!loading" appModernReveal>
-        <div role="button" tabindex="0" class="mpl-card" *ngFor="let pl of playlists" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openPlaylist(pl)">
-          <div class="mpl-cover">
-            <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
-                 [class.mpl-auto-cover-single]="coverTracks(pl).length === 1">
-              <img alt="" *ngFor="let t of coverTracks(pl)"
-                   [src]="trackCoverUrl(t)"
-                   (error)="$any($event.target).style.display='none'"
-                   class="mpl-auto-cover-cell" />
-            </div>
-            <span class="mpl-cover-icon" *ngIf="!pl.tracks?.length" aria-hidden="true"><svg class="mpl-cover-glyph" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="14"/><circle cx="32" cy="33" r="14"/><circle cx="32" cy="33" r="4"/><path d="M32 19v14M32 20c7-1 12 0 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 17h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
-            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
-          </div>
-          <div class="mpl-name">{{ pl.name }}</div>
-          <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks?.length ?? 0 } }}</div>
-          <div class="mpl-card-footer">
-            <span role="button" tabindex="0" class="mpl-visibility-badge" [class.mpl-badge-public]="pl.isPublic" [class.mpl-badge-private]="!pl.isPublic"
-                  (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="toggleVisibility(pl, $event)" [title]="pl.isPublic ? ('MUSIC.MODERN_MAKE_PRIVATE_HINT' | translate) : ('MUSIC.MODERN_MAKE_PUBLIC_HINT' | translate)">
-              <svg *ngIf="!pl.isPublic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <svg *ngIf="pl.isPublic"  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-              {{ pl.isPublic ? ('MUSIC.MODERN_PUBLIC' | translate) : ('MUSIC.MODERN_PRIVATE' | translate) }}
-            </span>
-          </div>
-          <button class="mpl-delete" (click)="delete(pl.id); $event.stopPropagation()">✕</button>
-        </div>
-        <div class="mpl-empty" *ngIf="playlists.length === 0">{{ 'MUSIC.MODERN_NO_PLAYLISTS' | translate }}</div>
+        <ng-container *ngFor="let pl of playlists" [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: pl }"></ng-container>
+        <div class="mpl-empty" *ngIf="!playlists.length">{{ 'MUSIC.MODERN_NO_PLAYLISTS' | translate }}</div>
       </div>
     </ng-container>
-
-    <!-- ── {{ 'MUSIC.MODERN_SHARED_WITH_ME' | translate }} ── -->
     <ng-container *ngIf="tab === 'shared'">
       <div class="mpl-loading" *ngIf="loadingShared">{{ 'COMMON.LOADING' | translate }}</div>
       <div class="mpl-grid" *ngIf="!loadingShared" appModernReveal>
-        <div role="button" tabindex="0" class="mpl-card" *ngFor="let pl of sharedPlaylists" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openPlaylist(pl)">
-          <div class="mpl-cover">
-            <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
-                 [class.mpl-auto-cover-single]="coverTracks(pl).length === 1">
-              <img alt="" *ngFor="let t of coverTracks(pl)"
-                   [src]="trackCoverUrl(t)"
-                   (error)="$any($event.target).style.display='none'"
-                   class="mpl-auto-cover-cell" />
-            </div>
-            <span class="mpl-cover-icon" *ngIf="!pl.tracks?.length" aria-hidden="true"><svg class="mpl-cover-glyph" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="14"/><circle cx="32" cy="33" r="14"/><circle cx="32" cy="33" r="4"/><path d="M32 19v14M32 20c7-1 12 0 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 17h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
-            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
-          </div>
-          <div class="mpl-name">{{ pl.name }}</div>
-          <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks?.length ?? 0 } }}</div>
-          <div class="mpl-card-footer">
-            <span class="mpl-owner-name">{{ 'MUSIC.MODERN_BY_OWNER' | translate: { owner: pl.ownerUsername } }}</span>
-          </div>
-          <button class="mpl-delete" (click)="leavePlaylist(pl, $event)" [title]="'MUSIC.MODERN_LEAVE_PLAYLIST' | translate">⏏</button>
-        </div>
-        <div class="mpl-empty" *ngIf="sharedPlaylists.length === 0">{{ 'MUSIC.MODERN_NO_SHARED_PLAYLISTS' | translate }}</div>
+        <ng-container *ngFor="let pl of sharedPlaylists" [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: pl }"></ng-container>
+        <div class="mpl-empty" *ngIf="!sharedPlaylists.length">{{ 'MUSIC.MODERN_NO_SHARED_PLAYLISTS' | translate }}</div>
       </div>
     </ng-container>
-
-    <!-- Lists that make themselves -->
     <ng-container *ngIf="tab === 'auto'">
       <p class="mpl-auto-hint">{{ 'AUTO.HINT' | translate }}</p>
       <div class="mpl-loading" *ngIf="loadingAuto">{{ 'COMMON.LOADING' | translate }}</div>
       <div class="mpl-grid" *ngIf="!loadingAuto" appModernReveal>
-        <div class="mpl-card" *ngFor="let pl of autoPlaylists" (click)="openPlaylist(pl)" (keydown.enter)="openPlaylist(pl)" tabindex="0" role="button">
-          <div class="mpl-cover">
-            <div class="mpl-auto-cover">
-              <img *ngFor="let t of coverTracks(pl)" [src]="trackCoverUrl(t)" alt="" (error)="$any($event.target).style.display='none'" class="mpl-auto-cover-cell" />
-            </div>
-            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
-          </div>
-          <div class="mpl-name">{{ pl.name }}</div>
-          <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks.length } }}</div>
-        </div>
+        <ng-container *ngFor="let pl of autoPlaylists" [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: pl }"></ng-container>
         <div class="mpl-empty" *ngIf="!autoPlaylists.length">{{ 'AUTO.EMPTY' | translate }}</div>
       </div>
     </ng-container>
-
-    <!-- ── {{ 'MUSIC.MODERN_COMMUNITY' | translate }} ── -->
     <ng-container *ngIf="tab === 'community'">
-      <div class="mpl-loading" *ngIf="loadingPublic">{{ 'MUSIC.MODERN_LOADING_PUBLIC_PLAYLISTS' | translate }}</div>
+      <div class="mpl-loading" *ngIf="loadingPublic">{{ 'COMMON.LOADING' | translate }}</div>
       <div class="mpl-grid" *ngIf="!loadingPublic" appModernReveal>
-        <div role="button" tabindex="0" class="mpl-card" *ngFor="let pl of publicPlaylists" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openPlaylist(pl)">
-          <div class="mpl-cover">
-            <div class="mpl-auto-cover" *ngIf="pl.tracks?.length > 0"
-                 [class.mpl-auto-cover-single]="coverTracks(pl).length === 1">
-              <img alt="" *ngFor="let t of coverTracks(pl)"
-                   [src]="trackCoverUrl(t)"
-                   (error)="$any($event.target).style.display='none'"
-                   class="mpl-auto-cover-cell" />
-            </div>
-            <span class="mpl-cover-icon" *ngIf="!pl.tracks?.length" aria-hidden="true"><svg class="mpl-cover-glyph" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="14"/><circle cx="32" cy="33" r="14"/><circle cx="32" cy="33" r="4"/><path d="M32 19v14M32 20c7-1 12 0 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 17h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
-            <div role="button" tabindex="0" class="mpl-play-btn" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="play(pl); $event.stopPropagation()">▶</div>
-          </div>
-          <div class="mpl-name">{{ pl.name }}</div>
-          <div class="mpl-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: pl.tracks?.length ?? 0 } }}</div>
-          <div class="mpl-card-footer">
-            <span class="mpl-owner-name">{{ 'MUSIC.MODERN_BY_OWNER' | translate: { owner: pl.ownerUsername } }}</span>
-          </div>
-        </div>
-        <div class="mpl-empty" *ngIf="publicPlaylists.length === 0">{{ 'MUSIC.MODERN_NO_PUBLIC_PLAYLISTS' | translate }}</div>
+        <ng-container *ngFor="let pl of publicPlaylists" [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: pl }"></ng-container>
+        <div class="mpl-empty" *ngIf="!publicPlaylists.length">{{ 'MUSIC.MODERN_NO_PUBLIC_PLAYLISTS' | translate }}</div>
       </div>
     </ng-container>
   </ng-container>
@@ -156,17 +108,8 @@
 
     <!-- Hero -->
     <div class="mpl-hero">
-      <div class="mpl-hero-cover">
-        <div class="mpl-auto-cover mpl-auto-cover-lg"
-             *ngIf="selectedPlaylist.tracks?.length > 0"
-             [class.mpl-auto-cover-single]="coverTracks(selectedPlaylist).length === 1">
-          <img alt="" *ngFor="let t of coverTracks(selectedPlaylist)"
-               [src]="trackCoverUrl(t)"
-               (error)="$any($event.target).style.display='none'"
-               class="mpl-auto-cover-cell" />
-        </div>
-        <span class="mpl-cover-icon mpl-cover-icon-lg" *ngIf="!selectedPlaylist.tracks?.length" aria-hidden="true"><svg class="mpl-cover-glyph" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="14"/><circle cx="32" cy="33" r="14"/><circle cx="32" cy="33" r="4"/><path d="M32 19v14M32 20c7-1 12 0 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 17h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
-      </div>
+      <div class="mpl-hero-cover"><app-playlist-cover #art [tracks]="selectedPlaylist.tracks" [name]="selectedPlaylist.name"></app-playlist-cover></div>
+      <img class="mpl-hero-light" *ngIf="art.main" [src]="art.main" alt="" />
       <div class="mpl-hero-meta">
         <p class="mpl-hero-type">
           {{ 'MUSIC.MODERN_PLAYLIST' | translate }}
@@ -174,17 +117,17 @@
           <span class="mpl-hero-owner" *ngIf="!selectedPlaylist.auto && !isOwned(selectedPlaylist)"> · {{ 'MUSIC.MODERN_BY_OWNER' | translate: { owner: selectedPlaylist.ownerUsername } }}</span>
         </p>
         <h2 class="mpl-hero-name">{{ selectedPlaylist.name }}</h2>
-        <p class="mpl-hero-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: selectedPlaylist.tracks?.length ?? 0 } }}</p>
+        <p class="mpl-hero-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: selectedPlaylist.tracks?.length ?? 0 } }}<ng-container *ngIf="totalTime(selectedPlaylist) as time"> · {{ time }}</ng-container></p>
         <div class="mpl-hero-actions">
-          <button class="mpl-btn-visibility" (click)="playSmart()" [disabled]="!selectedPlaylist.tracks?.length" [title]="'PLAYLISTS.SMART' | translate" [attr.aria-label]="'PLAYLISTS.SMART' | translate"><mat-icon>shuffle</mat-icon></button>
-          <button class="mpl-btn-visibility" *ngIf="selectedPlaylist.auto" (click)="saveAuto()" [disabled]="saving || selectedPlaylist.saved"><mat-icon>{{ selectedPlaylist.saved ? 'check' : 'playlist_add' }}</mat-icon>{{ (selectedPlaylist.saved ? 'AUTO.SAVED' : 'AUTO.SAVE') | translate }}</button>
-          <button class="mpl-btn-visibility" *ngIf="!selectedPlaylist.auto" (click)="duplicate()" [disabled]="actionBusy" [title]="'PLAYLISTS.DUPLICATE' | translate" [attr.aria-label]="'PLAYLISTS.DUPLICATE' | translate"><mat-icon>content_copy</mat-icon></button>
-          <button class="mpl-btn-visibility" *ngIf="!selectedPlaylist.auto" (click)="copyLink()" [title]="'PLAYLISTS.LINK' | translate" [attr.aria-label]="'PLAYLISTS.LINK' | translate"><mat-icon>{{ linkCopied ? 'check' : 'link' }}</mat-icon></button>
           <button class="mpl-btn-play-hero" (click)="play(selectedPlaylist)"
                   [disabled]="!selectedPlaylist.tracks?.length">
             <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7-11-7Z"/></svg>
             {{ 'MUSIC.MODERN_PLAY' | translate }}
           </button>
+          <button class="mpl-btn-visibility" (click)="playSmart()" [disabled]="!selectedPlaylist.tracks?.length" [title]="'PLAYLISTS.SMART' | translate" [attr.aria-label]="'PLAYLISTS.SMART' | translate"><mat-icon>shuffle</mat-icon></button>
+          <button class="mpl-btn-visibility" *ngIf="selectedPlaylist.auto" (click)="saveAuto()" [disabled]="saving || selectedPlaylist.saved"><mat-icon>{{ selectedPlaylist.saved ? 'check' : 'playlist_add' }}</mat-icon>{{ (selectedPlaylist.saved ? 'AUTO.SAVED' : 'AUTO.SAVE') | translate }}</button>
+          <button class="mpl-btn-visibility" *ngIf="!selectedPlaylist.auto" (click)="duplicate()" [disabled]="actionBusy" [title]="'PLAYLISTS.DUPLICATE' | translate" [attr.aria-label]="'PLAYLISTS.DUPLICATE' | translate"><mat-icon>content_copy</mat-icon></button>
+          <button class="mpl-btn-visibility" *ngIf="!selectedPlaylist.auto" (click)="copyLink()" [title]="'PLAYLISTS.LINK' | translate" [attr.aria-label]="'PLAYLISTS.LINK' | translate"><mat-icon>{{ linkCopied ? 'check' : 'link' }}</mat-icon></button>
           <!-- Visibilidad — solo el dueño puede cambiarla -->
           <button *ngIf="isOwned(selectedPlaylist)" class="mpl-btn-visibility"
                   (click)="toggleVisibility(selectedPlaylist, $event)"
@@ -192,7 +135,7 @@
                   [title]="selectedPlaylist.isPublic ? ('MUSIC.MODERN_MAKE_PRIVATE' | translate) : ('MUSIC.MODERN_MAKE_PUBLIC' | translate)">
             <svg *ngIf="!selectedPlaylist.isPublic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <svg *ngIf="selectedPlaylist.isPublic"  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            {{ selectedPlaylist.isPublic ? 'Pública' : 'Privada' }}
+            {{ (selectedPlaylist.isPublic ? 'MUSIC.MODERN_PUBLIC' : 'MUSIC.MODERN_PRIVATE') | translate }}
           </button>
           <!-- Compartir — solo el dueño gestiona colaboradores -->
           <button *ngIf="isOwned(selectedPlaylist)" class="mpl-btn-visibility" (click)="openShareDialog()">

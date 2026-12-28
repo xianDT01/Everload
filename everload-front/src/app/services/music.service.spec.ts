@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
@@ -295,6 +296,50 @@ describe('MusicService', () => {
         service.removeFromQueue(service.queueSnapshot.tracks.findIndex(track => track.name === 'd'));
         expect([played(), playing()]).toEqual(['bcxa', 'b']);
         expect(service.getUpcoming(9).map(item => item.track.name).join('')).toBe('cxa');
+      });
+
+      describe('when a song is taken off the playlist it came from', () => {
+        let advance: jasmine.Spy;
+        const remove = (id: number) => service.removeTrackFromPlaylist(5, id).subscribe();
+        beforeEach(() => {
+          spyOn(inner.http, 'delete').and.returnValue(of({}));
+          advance = spyOn(inner.mainPlayer, 'load').and.returnValue(Promise.resolve());
+          spyOn(inner.mainPlayer, 'play');
+          inner.queueSubj.next({ tracks: ['a', 'b', 'c', 'd'].map((name, i) => song(name, { playlistTrackId: i + 1 })), pathId: 1, index: 1 });
+        });
+
+        it('does not play it later, and leaves other queues alone', () => {
+          remove(3); remove(99);
+          expect([names(), playing()]).toEqual(['abd', 'b']);
+          expect(advance).not.toHaveBeenCalled();
+        });
+
+        it('moves on when it is the song that is playing', () => {
+          inner.mainPlayer.patch({ playing: true });
+          remove(2);
+          expect([names(), playing()]).toEqual(['acd', 'c']);
+          inner._shuffle = true; inner.shuffleOrder = [2, 1, 0]; // d c a
+          inner.queueSubj.next({ ...service.queueSnapshot, index: 2 });
+          remove(4);
+          expect([names(), playing(), played()]).toEqual(['ac', 'c', 'ca']);
+          expect(advance.calls.allArgs().map(([track]) => track.name)).toEqual(['c', 'c']);
+        });
+
+        it('stays paused, and keeps the last song until it ends', () => {
+          const prepare = spyOn(inner.mainPlayer, 'prepare');
+          remove(2);
+          expect(prepare).toHaveBeenCalledOnceWith(jasmine.objectContaining({ name: 'c' }), 1, 0);
+          remove(4); remove(3);
+          expect([names(), playing()]).toEqual(['ac', 'c']);
+          expect(advance).not.toHaveBeenCalled();
+        });
+
+        it('changes nothing in a listening room', () => {
+          service.remote = {} as any;
+          remove(3);
+          service.remote = null;
+          expect(names()).toBe('abcd');
+        });
       });
 
       it('starts playing when the queue is empty', () => {
