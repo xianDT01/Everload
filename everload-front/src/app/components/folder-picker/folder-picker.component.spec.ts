@@ -60,6 +60,15 @@ describe('Folder picker', () => {
     expect(picker.waiting).toBeFalse(); expect($('.connected')).toBeTruthy(); expect(last.readable).toBeTrue();
     fixture.destroy(); discardPeriodicTasks();
   }));
+  it('explains the permission instead of waiting when the connected folder is locked', fakeAsync(() => {
+    api.storage.and.returnValue(of(folder(''))); fixture.detectChanges(); tick(); fixture.detectChanges(); expect(picker.waiting).toBeTrue();
+    picker.hostPath = '/mnt/nas/musica';
+    api.storage.and.returnValue(of({ ...folder(''), readable: false })); api.testStorage.and.returnValue(of({ ...tested, problem: 'NO_READ', readable: false }));
+    tick(5000); fixture.detectChanges();
+    expect(picker.waiting).toBeFalse(); expect($('.guide')).toBeNull(); expect($('.connected')).toBeNull();
+    expect($('.result pre').textContent).toBe("sudo chmod -R a+rX '/mnt/nas/musica'"); expect(last.readable).toBeFalse();
+    fixture.destroy(); discardPeriodicTasks();
+  }));
   it('stops asking when it is closed', fakeAsync(() => {
     api.storage.and.returnValue(of(folder(''))); fixture.detectChanges(); tick(); fixture.destroy();
     const calls = api.storage.calls.count(); tick(20000); expect(api.storage.calls.count()).toBe(calls);

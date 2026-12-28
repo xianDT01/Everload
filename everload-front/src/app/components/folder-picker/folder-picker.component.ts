@@ -58,10 +58,12 @@ export class FolderPickerComponent implements OnInit, OnDestroy {
 
   t(key: string, params?: object): string { return this.translate.instant('FOLDERS.' + key, params); }
 
+  /** A connected folder that EverLoad may not open needs a permission, not to be connected again. */
+  get locked(): boolean { return !this.storage?.relativePath && this.test?.problem === 'NO_READ'; }
   /** The mount point exists in every install, so an empty one means that no folder was connected. */
   get nothingConnected(): boolean {
     const s = this.storage;
-    return !!s && !s.relativePath && (!s.readable || (!s.folders.length && !s.songs));
+    return !!s && !s.relativePath && !this.locked && (!s.readable || (!s.folders.length && !s.songs));
   }
   get crumbs(): { name: string; path: string }[] {
     const parts = (this.storage?.relativePath || '').split('/').filter(Boolean);
@@ -99,8 +101,9 @@ export class FolderPickerComponent implements OnInit, OnDestroy {
     if (!quiet) this.busy = true;
     try {
       const storage = await firstValueFrom(this.setup.storage(path));
+      const test = storage.readable || storage.relativePath ? null : await firstValueFrom(this.setup.testStorage(''));
       if (request !== this.request) return;
-      this.storage = storage; this.failed = false; this.test = null; this.testing = false;
+      this.storage = storage; this.failed = false; this.test = test?.problem === 'NO_READ' ? test : null; this.testing = false;
       this.emit();
     } catch {
       if (request === this.request && !quiet) { this.storage = undefined; this.failed = true; this.test = null; this.emit(); }
@@ -131,7 +134,7 @@ export class FolderPickerComponent implements OnInit, OnDestroy {
   private async waitForFolder(): Promise<void> {
     if (document.hidden || this.busy) return;
     await this.open('', true);
-    if (this.storage && !this.nothingConnected) { this.showGuide(false); this.justConnected = true; }
+    if (this.storage && !this.nothingConnected) { this.showGuide(false); this.justConnected = !this.locked; }
   }
   private stopWaiting(): void { clearInterval(this.timer); this.timer = undefined; }
   get waiting(): boolean { return !!this.timer; }
