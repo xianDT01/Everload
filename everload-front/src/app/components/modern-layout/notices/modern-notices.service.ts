@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, catchError, concat, concatMap, from, last, of, tap, toArray } from 'rxjs';
+import type { ToastNotification } from '../../../services/notification.service';
 import { FavoriteChange, MusicMetadataDto, MusicService, YTMUSIC_PATH_ID } from '../../../services/music.service';
 
 const SHOWN_MS = 6000;
@@ -27,16 +28,23 @@ export interface Notice {
 
 interface Entry { id: unknown; name: string; data?: any; }
 
-/** What Modern says after an action on a song: one notice at a time, over the player bar. */
+/** Icon over the cover of the song. */
+export const NOTICE_BADGES: Record<Notice['kind'], string> = { playlist: 'playlist_add', queue: 'queue_music', heart: 'heart_broken', removed: 'remove', error: 'priority_high', done: 'undo' };
+export const toastIcon = (toast: ToastNotification): string => toast.roomId ? 'headphones' : toast.chatGroupId ? 'chat_bubble'
+  : ({ success: 'check', error: 'priority_high', warning: 'priority_high', info: 'notifications' } as Record<string, string>)[toast.type] ?? 'notifications';
+
+/** What is said after an action on a song, one notice at a time. Modern, the island, the corner and the Windows desktop each draw it their way. */
 @Injectable({ providedIn: 'root' })
 export class ModernNoticesService {
   readonly notice$ = new BehaviorSubject<Notice | null>(null);
   /** A playlist has other songs than before. */
   readonly playlistChanged$ = new Subject<number>();
+  /** Whether the Windows desktop is open and shows the notices in its balloons. */
+  onDesktop: () => boolean = () => false;
   private timer?: ReturnType<typeof setTimeout>;
   private duration = SHOWN_MS;
 
-  constructor(private readonly music: MusicService) {}
+  constructor(private readonly music: MusicService) { music.favoriteChanges$.subscribe(change => this.favorite(change)); }
 
   show(notice: Notice, duration = SHOWN_MS): void {
     const previous = this.notice$.value;
@@ -57,8 +65,8 @@ export class ModernNoticesService {
   }
   retry(): void { this.take()?.retry?.(); }
 
-  /** Stays while the pointer or the focus is on it. */
-  hold(): void { clearTimeout(this.timer); }
+  /** Stays while the pointer or the focus is on it, unless there is nothing left to do. */
+  hold(): void { if (this.notice$.value?.kind !== 'done') clearTimeout(this.timer); }
   release(): void {
     clearTimeout(this.timer);
     if (this.notice$.value) this.timer = setTimeout(() => this.close(), this.duration);
@@ -119,6 +127,7 @@ export class ModernNoticesService {
   private takeBack(list: any, ids: number[], about: Partial<Notice>): void {
     this.finish(concat(...ids.map(id => this.music.removeTrackFromPlaylist(list.id, id))), about, () => {
       list.tracks = (list.tracks ?? []).filter((t: any) => !ids.includes(t.id));
+      this.playlistChanged$.next(list.id);
     }, () => this.takeBack(list, ids, about));
   }
 
@@ -156,7 +165,7 @@ export class ModernNoticesService {
   // ── Favourites ────────────────────────────────────────────────────────────
 
   /** A heart that fills speaks for itself; one that empties by mistake can be lost for good. */
-  favorite(change: FavoriteChange): void {
+  private favorite(change: FavoriteChange): void {
     const key = 'heart';
     const id = `${change.nasPathId}|${change.trackPath}`;
     const current = this.notice$.value;

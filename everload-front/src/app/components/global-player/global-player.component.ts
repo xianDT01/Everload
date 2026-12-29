@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import anime from 'animejs/lib/anime.es.js';
 import { MusicService, PlayerState, MusicMetadataDto } from '../../services/music.service';
+import { ModernNoticesService, Notice, NOTICE_BADGES, toastIcon } from '../modern-layout/notices/modern-notices.service';
 import { NotificationService, ToastNotification } from '../../services/notification.service';
 
 @Component({
@@ -21,6 +22,10 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
   get mode(): 'mini' | 'island' | 'hidden' { return this.currentMode; }
   islandExpanded = false;
   islandNotices: ToastNotification[] = [];
+  songNotice: Notice | null = null;
+  brokenCover = '';
+  readonly badges = NOTICE_BADGES;
+  readonly noticeIcon = toastIcon;
   private islandNoticeId: string | null = null;
   @Input() headerIsland = true;
   islandCoverFailed = false;
@@ -53,10 +58,16 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
     private readonly host: ElementRef<HTMLElement>,
     private readonly zone: NgZone,
     private readonly changeDetector: ChangeDetectorRef,
-    private readonly notifications: NotificationService
+    private readonly notifications: NotificationService,
+    public readonly notices: ModernNoticesService
   ) {}
 
   ngOnInit(): void {
+    this.subs.push(this.notices.notice$.subscribe(notice => { this.songNotice = notice; this.scheduleIslandFit(); }));
+    // A like can also be undone from its notice.
+    this.subs.push(this.musicService.favoriteChanges$.subscribe(change => {
+      if (this.state?.currentTrack?.path === change.trackPath && this.state?.pathId === change.nasPathId) this.isLiked = change.isFavorite;
+    }));
     this.subs.push(this.notifications.toasts$.subscribe(notices => {
       const newNotice = notices[notices.length - 1]?.id !== this.islandNotices[this.islandNotices.length - 1]?.id;
       if (newNotice) this.islandNoticeId = null;
@@ -116,14 +127,15 @@ export class GlobalPlayerComponent implements OnInit, OnDestroy {
 
   dismissIslandNotice(id: string): void { this.notifications.dismissToast(id); }
 
+  openIslandRoom(notice: ToastNotification): void {
+    this.notifications.dismissToast(notice.id);
+    this.router.navigate(['/modern/rooms'], { queryParams: { room: notice.roomId } });
+  }
+
   openIslandChat(notice: ToastNotification): void {
     if (!notice.chatGroupId) return;
     this.notifications.dismissToast(notice.id);
     this.router.navigate(['/chat'], { queryParams: { group: notice.chatGroupId } });
-  }
-
-  islandNoticeIcon(type: string): string {
-    return ({ success: 'check_circle', error: 'error_outline', warning: 'warning_amber', info: 'notifications_none' } as Record<string, string>)[type] || 'notifications_none';
   }
 
   toggleIsland(): void {

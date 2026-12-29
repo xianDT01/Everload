@@ -1,6 +1,7 @@
 import { Component, Input, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { NotificationService, ToastNotification } from '../../services/notification.service';
+import { ModernNoticesService, NOTICE_BADGES, toastIcon } from '../modern-layout/notices/modern-notices.service';
 import { Router } from '@angular/router';
 
 @Component({
@@ -11,9 +12,13 @@ import { Router } from '@angular/router';
 export class NotificationToastComponent implements OnInit, OnDestroy {
   @Input() islandActive = false;
   toasts: ToastNotification[] = [];
+  readonly badges = NOTICE_BADGES;
+  readonly icon = toastIcon;
+  brokenCover = '';
   private sub!: Subscription;
 
-  constructor(private readonly notificationService: NotificationService, private readonly router: Router) {}
+  constructor(private readonly notificationService: NotificationService, private readonly router: Router,
+    public readonly notices: ModernNoticesService) {}
 
   ngOnInit(): void {
     this.sub = this.notificationService.toasts$.subscribe(toasts => {
@@ -29,15 +34,7 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
     this.notificationService.dismissToast(id);
   }
 
-  getIcon(type: string): string {
-    switch (type) {
-      case 'success': return '✅';
-      case 'error': return '❌';
-      case 'warning': return '⚠️';
-      case 'info': return 'ℹ️';
-      default: return '🔔';
-    }
-  }
+  byId(_: number, toast: ToastNotification): string { return toast.id; }
 
   enterRoom(room: string, toastId: string): void {
     this.notificationService.dismissToast(toastId);

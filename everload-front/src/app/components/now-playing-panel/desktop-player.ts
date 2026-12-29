@@ -1,6 +1,7 @@
-import { ChangeDetectorRef, Directive, Input, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Directive, inject, Input, OnDestroy, OnInit } from '@angular/core';
 import { merge, Subscription } from 'rxjs';
 import { MusicMetadataDto, MusicService, PlayerState } from '../../services/music.service';
+import { ModernNoticesService } from '../modern-layout/notices/modern-notices.service';
 import { autoKey, compareText, DesktopLibrary, fold, songTitle } from './desktop-library';
 import type { MenuEntry } from './player-menu.component';
 
@@ -36,6 +37,7 @@ export abstract class DesktopPlayer implements OnInit, OnDestroy {
   /** Name of the playlist being created. */
   newList: string | null = null;
   protected readonly subs = new Subscription();
+  private readonly notices = inject(ModernNoticesService);
   private lastPath = '';
   /** What the open menu belongs to: pressing it again closes it. */
   private opener: EventTarget | null = null;
@@ -49,6 +51,8 @@ export abstract class DesktopPlayer implements OnInit, OnDestroy {
       this.changes.markForCheck();
     }));
     this.subs.add(merge(this.library.changed, this.music.queue$).subscribe(() => { this.fill(); this.changes.markForCheck(); }));
+    this.subs.add(this.music.favoriteChanges$.subscribe(() => { this.fill(); this.changes.markForCheck(); }));
+    this.subs.add(this.notices.playlistChanged$.subscribe(() => this.library.loadPlaylists()));
     this.subs.add(merge(this.music.shuffle$, this.music.repeat$).subscribe(() => this.changes.markForCheck()));
     this.library.load();
   }
@@ -168,15 +172,12 @@ export abstract class DesktopPlayer implements OnInit, OnDestroy {
     const off = song.available === false, pathId = song.nasPathId ?? this.state.pathId ?? 0, library = this.library.playlists;
     this.openMenu(event, [
       { label: 'XPM.PLAY', strong: true, off, run: () => this.play(index, songs) },
-      { label: 'XPM.PLAY_NEXT', off, run: () => this.music.enqueue(song, pathId, 'next') },
-      { label: 'XPM.QUEUE_ADD', off, run: () => this.music.enqueue(song, pathId, 'last') },
-      { label: 'XPM.LIST_ADD', off: off || !library.length, items: library.length ? library.map(list => ({ label: list.name, plain: true, run: () => this.addTo(list.id, song, pathId) })) : undefined },
+      { label: 'XPM.PLAY_NEXT', off, run: () => this.notices.enqueue(song, pathId, 'next') },
+      { label: 'XPM.QUEUE_ADD', off, run: () => this.notices.enqueue(song, pathId, 'last') },
+      { label: 'XPM.LIST_ADD', off: off || !library.length, items: library.length ? library.map(list => ({ label: list.name, plain: true, run: () => this.notices.addToPlaylist(list, song, pathId, false) })) : undefined },
       {}, { label: this.panel.isLiked(song) ? 'XPM.UNLIKE' : 'XPM.LIKE', run: () => { this.panel.toggleLike(new Event('click'), song); this.fill(); } },
       { label: 'XPM.FOLDER', off: off || !(pathId > 0), run: () => this.panel.showSongFolder(song) }
     ]);
-  }
-  private addTo(id: number, song: MusicMetadataDto, pathId: number): void {
-    this.music.addTrackToPlaylist(id, song, pathId).subscribe({ next: () => this.library.loadPlaylists(), error: () => {} });
   }
   /** The entries of every "Play" menu. */
   protected playMenu(): MenuEntry[] {

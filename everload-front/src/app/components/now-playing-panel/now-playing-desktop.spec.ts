@@ -499,6 +499,28 @@ describe('Windows desktop', () => {
     expect(h.sound).not.toHaveBeenCalled();
   });
 
+  it('shows in a balloon what happens to a song and lets it be undone', () => {
+    const { desktop, notices } = h, current = () => desktop.balloons.current;
+    expect(notices.onDesktop()).toBeTrue();
+    h.inside.likedItems = [{ trackPath: 'a', nasPathId: 1 }];
+    h.music.favoriteChanges$.next({ trackPath: 'a', nasPathId: 1, isFavorite: false, title: 'A' });
+    expect([current()!.kind, current()!.title, h.inside.likedItems]).toEqual(['notice', 'NOTICE.UNLIKED {"count":1}', []]);
+    desktop.onBalloon({ action: 'hold', item: current()! }); jasmine.clock().tick(20000);
+    expect(current()).not.toBeNull();
+    desktop.onBalloon({ action: 'release', item: current()! }); jasmine.clock().tick(6000);
+    expect(current()).toBeNull();
+    h.music.favoriteChanges$.next({ trackPath: 'a', nasPathId: 1, isFavorite: false });
+    desktop.onBalloon({ action: 'next', item: current()! });
+    expect(h.music.toggleFavorite).toHaveBeenCalledTimes(1);
+    h.music.favoriteChanges$.next({ trackPath: 'a', nasPathId: 1, isFavorite: true });
+    expect(h.inside.likedItems.length).toBe(1);
+    desktop.onBalloon({ action: 'open', item: current()! });
+    expect(current()).toBeNull();
+    const retry = jasmine.createSpy(); notices.show({ kind: 'error', title: 'x', retry });
+    desktop.onBalloon({ action: 'next', item: current()! });
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
   it('acts on a click in a notice', () => {
     const { desktop } = h;
     const item = (values: object) => ({ kind: 'message', title: '', body: '', ...values }) as any;

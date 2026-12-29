@@ -12,7 +12,7 @@ describe('UserProfileComponent actions', () => {
   beforeEach(() => {
     http = { get: jasmine.createSpy().and.returnValue(of(data())), put: jasmine.createSpy() };
     auth = { uploadAvatar: jasmine.createSpy(), removeAvatar: jasmine.createSpy(), updateStoredUser: jasmine.createSpy(), updateToken: jasmine.createSpy() };
-    music = { mainPlayer: { state$: new BehaviorSubject<any>({ currentTrack: null, pathId: null }), seek: jasmine.createSpy(), setVolume: jasmine.createSpy() },
+    music = { favoriteChanges$: new Subject(), mainPlayer: { state$: new BehaviorSubject<any>({ currentTrack: null, pathId: null }), seek: jasmine.createSpy(), setVolume: jasmine.createSpy() },
       checkFavorite: jasmine.createSpy().and.returnValue(of({ isFavorite: true })), toggleFavorite: jasmine.createSpy(),
       hasCoverToShow: () => true, getCoverUrlWithCache: (id: number, path: string) => `${id}/${path}` };
     page = new UserProfileComponent(http, auth, { backendUrl: 'http://back' } as any, { navigate: jasmine.createSpy() } as any, { instant: (k: string) => k } as any,

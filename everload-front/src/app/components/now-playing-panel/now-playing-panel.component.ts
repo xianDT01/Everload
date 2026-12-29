@@ -11,7 +11,8 @@ import { ApiBaseService } from '../../services/api-base.service';
 import { TranslateService } from '@ngx-translate/core';
 import { readWinampPresets, writeWinampPreset, WinampPreset } from './winamp-presets';
 import { loadMessengerAppearance, MessengerAppearance, XpMessengerDirectoryComponent } from './xp-messenger-directory.component';
-import { XpBalloon, XpBalloonQueue, PresenceWatch } from './xp-balloon.component';
+import { XpBalloon, XpBalloonAction, XpBalloonQueue, PresenceWatch } from './xp-balloon.component';
+import { ModernNoticesService, Notice } from '../modern-layout/notices/modern-notices.service';
 import { XpWindowManager } from './xp-window-manager';
 import type { MenuEntry } from './player-menu.component';
 import { parentOf, Place } from './xp-explorer-files';
@@ -605,7 +606,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     private readonly apiBase: ApiBaseService,
     private readonly sanitizer: DomSanitizer,
     private readonly translate: TranslateService,
-    private readonly host: ElementRef<HTMLElement>
+    private readonly host: ElementRef<HTMLElement>,
+    private readonly notices: ModernNoticesService
   ) {}
 
   ngOnInit(): void {
@@ -627,6 +629,15 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.subs.push(this.musicService.repeat$.subscribe(v => { this.repeat = v; }));
     this.subs.push(this.musicService.queue$.subscribe(q => { this.winampQueue = q; this.waQueueSelection.clear(); }));
     this.musicService.getFavorites().subscribe({ next: favs => { this.likedItems = favs; } });
+    this.notices.onDesktop = () => this.showsBalloons;
+    this.subs.push(this.notices.notice$.subscribe(notice => this.noticeBalloon(notice)));
+    this.subs.push(this.notices.playlistChanged$.subscribe(() => { if (this.isOpen) this.loadPlaylists(); }));
+    // A like can also be undone from its notice.
+    this.subs.push(this.musicService.favoriteChanges$.subscribe(({ isFavorite, ...song }) => {
+      const others = this.likedItems.filter(item => item.trackPath !== song.trackPath || item.nasPathId !== song.nasPathId);
+      if (!isFavorite) this.likedItems = others;
+      else if (others.length === this.likedItems.length) this.likedItems = [...others, song];
+    }));
     this.loadWallpaperPreference();
     this.loadDesktopSizing();
     this.loadDesktopSoundPreference();
@@ -706,6 +717,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
 
   ngOnDestroy(): void {
     this.chatService.desktopNotices = null;
+    this.notices.onDesktop = () => false;
     this.windows.save();
     this.balloons.clear();
     this.waSkin?.dispose();
@@ -1800,10 +1812,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     const track = this.state?.currentTrack;
     const pathId = track?.nasPathId ?? this.state?.pathId ?? this.winampQueue.pathId;
     const playlist = this.playlists.find(pl => pl.id === playlistId);
-    if (!track || pathId == null || this.isTrackInPlaylist(playlist, track, pathId)) return;
-    this.musicService.addTrackToPlaylist(playlistId, track, pathId).subscribe({
-      next: () => this.loadPlaylists()
-    });
+    if (!playlist || !track || pathId == null || this.isTrackInPlaylist(playlist, track, pathId)) return;
+    this.notices.addToPlaylist(playlist, track, pathId, false);
   }
 
   selectPlaylist(pl: any): void {
@@ -1837,10 +1847,11 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   removeSelectedPlaylistTrack(trackId: number, event?: Event): void {
     event?.stopPropagation();
     if (!this.selectedPlaylist?.id) return;
-    this.selectedPlaylist.tracks = (this.selectedPlaylist.tracks ?? []).filter((t: any) => t.id !== trackId);
-    this.musicService.removeTrackFromPlaylist(this.selectedPlaylist.id, trackId).subscribe({
-      error: () => this.loadPlaylists()
-    });
+    const list = this.selectedPlaylist, tracks: any[] = list.tracks ?? [];
+    const track = tracks.find(t => t.id === trackId);
+    if (!track) return;
+    list.tracks = tracks.filter(t => t !== track);
+    this.notices.removeFromPlaylist(list, track, tracks.map(t => t.id));
   }
 
   searchTracksForPlaylist(): void {
@@ -1874,9 +1885,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (!this.selectedPlaylist?.id) return;
     const pathId = track.nasPathId ?? this.state?.pathId ?? this.winampQueue.pathId;
     if (!pathId || this.isTrackInSelectedPlaylist(track)) return;
-    this.musicService.addTrackToPlaylist(this.selectedPlaylist.id, track, pathId).subscribe({
-      next: () => this.loadPlaylists()
-    });
+    this.notices.addToPlaylist(this.selectedPlaylist, track, pathId, false);
   }
 
   isTrackInSelectedPlaylist(track: MusicMetadataDto): boolean {
@@ -4260,7 +4269,20 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   private get showsBalloons(): boolean { return this.isOpen && this.isDesktopWmp && this.desktopSettings?.balloons !== false; }
   private notify(balloon: XpBalloon): void { if (this.showsBalloons) this.balloons?.push(balloon); }
 
-  onBalloon({ action, item }: { action: 'open' | 'next'; item: XpBalloon }): void {
+  private noticeBalloon(notice: Notice | null): void {
+    if (notice) this.notify({ kind: 'notice', title: this.translate.instant(notice.title, notice.params), body: notice.detail ?? '', notice });
+    else this.balloons?.drop('notice');
+  }
+
+  onBalloon({ action, item }: { action: XpBalloonAction; item: XpBalloon }): void {
+    if (item.notice) {
+      if (action === 'hold') this.notices.hold();
+      else if (action === 'release') this.notices.release();
+      else if (action === 'open') this.notices.close();
+      else if (item.notice.retry) this.notices.retry();
+      else this.notices.undo();
+      return;
+    }
     if (action === 'next') { this.musicService.playNextMain(); return; }
     if (item.kind === 'song') { this.windows.show('player'); return; }
     const group = this.balloonGroups.find(entry => item.groupId ? entry.id === item.groupId : entry.type === 'PRIVATE' && entry.privatePartnerUsername === item.username);

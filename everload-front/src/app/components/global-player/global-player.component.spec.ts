@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, of, Subject } from 'rxjs';
+import { ModernNoticesService } from '../modern-layout/notices/modern-notices.service';
 import { GlobalPlayerComponent } from './global-player.component';
 import { MusicService, PlayerState, MusicMetadataDto } from '../../services/music.service';
 import { NotificationService, ToastNotification } from '../../services/notification.service';
@@ -24,7 +25,7 @@ describe('GlobalPlayerComponent island', () => {
       currentTime: 40, duration: 180, volume: 0.8, error: null } as PlayerState);
     music = {
       mainPlayer: { state$: state.asObservable(), togglePlay: jasmine.createSpy(), seek: jasmine.createSpy(), setVolume: jasmine.createSpy() },
-      shuffle$: of(false), repeat$: of('none'), checkFavorite: jasmine.createSpy().and.returnValue(of({ isFavorite: false })),
+      favoriteChanges$: new Subject<any>(), shuffle$: of(false), repeat$: of('none'), checkFavorite: jasmine.createSpy().and.returnValue(of({ isFavorite: false })),
       fetchCoverIfNeeded: jasmine.createSpy(), hasCoverToShow: () => true, getCoverUrlWithCache: () => '/cover.png',
       getPlaybackCoverUrl: jasmine.createSpy().and.returnValue('/cover.png'),
       playNextMain: jasmine.createSpy(), playPrevMain: jasmine.createSpy(), toggleShuffle: jasmine.createSpy(),
@@ -86,6 +87,32 @@ describe('GlobalPlayerComponent island', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/chat'], { queryParams: { group: 10 } });
     expect(notifications.dismissToast).toHaveBeenCalledWith('first');
     expect(player.activeIslandNotices[0].id).toBe('second');
+  });
+
+  it('lets a lost favourite be undone and a room be entered', () => {
+    const fixture = TestBed.createComponent(GlobalPlayerComponent), root: HTMLElement = fixture.nativeElement;
+    const button = () => root.querySelector<HTMLButtonElement>('.island-main');
+    fixture.componentInstance.mode = 'island'; fixture.detectChanges();
+    fixture.componentInstance.isLiked = true;
+    music.favoriteChanges$.next({ trackPath: 'song.mp3', nasPathId: 1, isFavorite: false }); fixture.detectChanges();
+    expect(fixture.componentInstance.isLiked).toBeFalse();
+    button()!.click(); fixture.detectChanges();
+    expect(music.toggleFavorite).toHaveBeenCalledTimes(1);
+    const service = TestBed.inject(ModernNoticesService);
+    service.onDesktop = () => true; fixture.detectChanges();
+    expect(root.querySelector('.island-notification')).withContext('the desktop has its balloons').toBeNull();
+    service.close();
+    notices.next([{ ...notice('r'), roomId: 'x' }]); fixture.detectChanges();
+    button()!.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/modern/rooms'], { queryParams: { room: 'x' } });
+  });
+
+  it('shows a lost favourite in the corner without the island', () => {
+    const fixture = TestBed.createComponent(NotificationToastComponent); fixture.detectChanges();
+    music.favoriteChanges$.next({ trackPath: 'song.mp3', nasPathId: 1, isFavorite: false }); fixture.detectChanges();
+    fixture.nativeElement.querySelector('.song .main').click();
+    expect(music.toggleFavorite).toHaveBeenCalledTimes(1);
+    TestBed.inject(ModernNoticesService).close();
   });
 
   it('uses the normal toast display when the island is not active', () => {

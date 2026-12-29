@@ -156,6 +156,13 @@ describe('Notices by the clock', () => {
     queue.hold(); tick(5000); expect(queue.current).not.toBeNull();
     queue.resume(); tick(1000); expect(queue.current).toBeNull();
   }));
+  it('puts first what just happened to a song, and lets it keep its own time', fakeAsync(() => {
+    const queue = new XpBalloonQueue(1000);
+    queue.push({kind: 'online', title: 'Ana', body: '', username: 'ana'}); queue.push({kind: 'notice', title: 'Añadida', body: ''});
+    tick(5000); expect(queue.current!.kind).toBe('notice');
+    queue.drop('notice'); expect(queue.current!.kind).toBe('online');
+    tick(1000); expect(queue.current).toBeNull();
+  }));
   it('announces only those who arrive while it is watching', () => {
     const watch = new PresenceWatch(), online = (...names: string[]) => names.map(username => ({username, online: true}));
     expect(watch.arrivals(online('ana', 'bea'), 'me', 0)).toEqual([]);

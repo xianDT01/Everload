@@ -15,7 +15,7 @@ describe('Playlists page', () => {
   const failure = () => throwError(() => ({ error: {} }));
 
   beforeEach(() => {
-    music = { shuffle: true, playlistTrackRemoved$: new Subject<number>() };
+    music = { shuffle: true, playlistTrackRemoved$: new Subject<number>(), favoriteChanges$: new Subject() };
     const answers: Record<string, unknown> = { getPlaylists: [list(1), list(2)], getPublicPlaylists: [list(7)], getSharedPlaylists: [list(5, { collaboratorUsernames: ['ana'] })],
       getAutoPlaylists: [{ id: 'artist', detail: 'Rosalía', tracks: [] }], getPlaylist: list(9), savePlaylist: {}, createPlaylist: {}, deletePlaylist: {}, setPlaylistVisibility: {},
       importPlaylist: { playlist: list(20), skipped: 2, spotifySource: true }, duplicatePlaylist: list(21), searchUsers: ['eva', 'leo'], addPlaylistCollaborator: ['eva'],

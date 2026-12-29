@@ -21,7 +21,7 @@ describe('Modern cover recovery', () => {
   beforeEach(async () => {
     tracks = [{ path: 'first.mp3', title: 'First', album: 'Album', artist: 'Artist', nasPathId: 7, hasCover: false } as MusicMetadataDto];
     music = {
-      getPlaylists: () => of([]), mainPlayer: { state: { currentTrack: null } },
+      favoriteChanges$: of(), getPlaylists: () => of([]), mainPlayer: { state: { currentTrack: null } },
       coverOverrideMap: new Map<string, string>(),
       getCoverUrlWithCache: jasmine.createSpy().and.callFake((_id: number, path: string) => music.coverOverrideMap.get(path) || pixel),
       hasCoverToShow: (track: MusicMetadataDto) => track.hasCover || music.coverOverrideMap.has(track.path)

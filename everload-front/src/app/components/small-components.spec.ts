@@ -235,13 +235,13 @@ describe('Notices', () => {
   it('goes from a toast to its room or chat', () => {
     const service: any = { toasts$: new BehaviorSubject([{ id: 'a' }]), dismissToast: jasmine.createSpy() };
     const router: any = { navigate: jasmine.createSpy() };
-    const toast = new NotificationToastComponent(service, router);
+    const toast = new NotificationToastComponent(service, router, {} as any);
     toast.ngOnInit();
     expect(toast.toasts.length).toBe(1);
     toast.dismiss('a'); toast.enterRoom('r', 'a'); toast.replyToChat(3, 'a');
     expect(service.dismissToast).toHaveBeenCalledTimes(3);
     expect(router.navigate.calls.allArgs()).toEqual([[['/modern/rooms'], { queryParams: { room: 'r' } }], [['/chat'], { queryParams: { group: 3 } }]]);
-    expect(['success', 'error', 'warning', 'info', 'x'].map(t => toast.getIcon(t))).toEqual(['✅', '❌', '⚠️', 'ℹ️', '🔔']);
+    expect([{ type: 'success' }, { type: 'x' }, { type: 'info', chatGroupId: 1 }, { type: 'info', roomId: 'r' }].map(t => toast.icon(t as any))).toEqual(['check', 'notifications', 'chat_bubble', 'headphones']);
     toast.ngOnDestroy();
   });
 });

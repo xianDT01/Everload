@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { MusicService } from '../../services/music.service';
 import { NasService } from '../../services/nas.service';
@@ -20,7 +20,7 @@ function world() {
   const queue$ = new BehaviorSubject<any>({ tracks: [], index: -1 });
   const main = { state$, get state() { return state$.value; }, channelMode: 'stereo', ...jasmine.createSpyObj('player', { togglePlay: undefined, pause: undefined, seek: undefined, setPlaybackRate: undefined, resumeAudioContext: Promise.resolve(), getFrequencyData: null, getTimeDomainData: null }) };
   const music: any = {
-    mainPlayer: main, queue$, get queueSnapshot() { return queue$.value; }, shuffle$: of(false), repeat$: of('none'), shuffle: false, repeat: 'none',
+    mainPlayer: main, favoriteChanges$: new Subject(), queue$, get queueSnapshot() { return queue$.value; }, shuffle$: of(false), repeat$: of('none'), shuffle: false, repeat: 'none',
     ...jasmine.createSpyObj('music', {
       getFullLibraryOverview: of({ tracks: tracks() }), getRecentTracks: of([]), getAutoPlaylists: of([]), getPlaylists: of([{ id: 7, name: 'Coche', tracks: [{ trackPath: 'ágata/Cristal/01 Cuarzo.wav', nasPathId: 1 }, { trackPath: 'fuera.wav', title: 'Fuera', nasPathId: 1, available: false }] }]),
       setQueue: undefined, enqueue: undefined, playQueueIndex: undefined, toggleShuffle: undefined, toggleRepeat: undefined, playPrevMain: undefined, playNextMain: undefined, createPlaylist: of({}), addTrackToPlaylist: of({}),

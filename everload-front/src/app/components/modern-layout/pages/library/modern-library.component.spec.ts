@@ -18,7 +18,7 @@ describe('ModernLibraryComponent real virtual scrolling', () => {
       declarations: [ModernLibraryComponent],
       imports: [ModernTrackMenuDirective, CommonModule, ScrollingModule, TranslateModule.forRoot()],
       providers: [
-        { provide: MusicService, useValue: { getPlaylists: () => of([]) } },
+        { provide: MusicService, useValue: { favoriteChanges$: of(), getCoverUrlWithCache: () => '', getPlaylists: () => of([]) } },
         { provide: NasService, useValue: {} },
         { provide: AuthService, useValue: { canManageNas: () => false } },
         { provide: NotificationService, useValue: { showToast: () => {} } },

@@ -63,9 +63,9 @@ describe('AppComponent session', () => {
     chat.newMessageAlert$.next({ groupName: 'G', senderName: 'Leo', content: 'hola', senderAvatarUrl: 'https://img/leo.png', groupId: 2 });
     chat.newMessageAlert$.next({ groupName: 'G', content: 'hola', groupId: 2 });
     expect(notify.showToast.calls.allArgs()).toEqual([
-      ['info', '💬 Leo', 'hola', 6000, 'http://back/api/leo.png', 1],
-      ['info', '💬 G', 'Leo: hola', 6000, 'https://img/leo.png', 2],
-      ['info', '💬 G', 'hola', 6000, undefined, 2]]);
+      ['info', 'Leo', 'hola', 6000, 'http://back/api/leo.png', 1],
+      ['info', 'G', 'Leo: hola', 6000, 'https://img/leo.png', 2],
+      ['info', 'G', 'hola', 6000, undefined, 2]]);
     chat.desktopNotices = () => true;
     chat.newMessageAlert$.next({ groupName: 'G', content: 'x' });
     expect(notify.showToast).toHaveBeenCalledTimes(3);

@@ -105,8 +105,8 @@ export class AppComponent implements OnInit, OnDestroy {
           if (this.chatService.desktopNotices?.()) return;
           // For private chats show "sender_name" as title; for groups show "group: sender"
           const title = alert.isPrivate
-            ? `💬 ${alert.senderName}`
-            : `💬 ${alert.groupName}`;
+            ? alert.senderName
+            : alert.groupName;
           const message = alert.isPrivate
             ? alert.content
             : (alert.senderName ? `${alert.senderName}: ${alert.content}` : alert.content);

@@ -1,7 +1,7 @@
 <div class="corner" aria-live="polite">
   <div class="card toast" *ngFor="let toast of toasts.toasts$ | async; trackBy: byId" [ngClass]="toast.type">
-    <img *ngIf="toast.avatarUrl; else icon" class="avatar" [src]="toast.avatarUrl" alt="" />
-    <ng-template #icon><mat-icon class="mark" aria-hidden="true">{{ icons[toast.type] }}</mat-icon></ng-template>
+    <img *ngIf="toast.avatarUrl; else noAvatar" class="avatar" [src]="toast.avatarUrl" alt="" />
+    <ng-template #noAvatar><mat-icon class="mark" aria-hidden="true">{{ icon(toast) }}</mat-icon></ng-template>
     <span class="text"><strong>{{ toast.title }}</strong><small *ngIf="toast.message">{{ toast.message }}</small></span>
     <button type="button" class="main" *ngIf="toast.chatGroupId" (click)="replyToChat(toast)">{{ 'CHAT.REPLY_NOTIF' | translate }}</button>
     <button type="button" class="main" *ngIf="toast.roomId" (click)="enterRoom(toast)">{{ 'ROOMS.JOIN' | translate }}</button>

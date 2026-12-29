@@ -1,10 +1,8 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
-import { MusicService } from '../../../services/music.service';
 import { NotificationService, ToastNotification } from '../../../services/notification.service';
 import { ModernStateService } from '../modern-state.service';
-import { ModernNoticesService, Notice } from './modern-notices.service';
+import { ModernNoticesService, NOTICE_BADGES, toastIcon } from './modern-notices.service';
 
 /** The notice of the last action over the player bar, and those of rooms, chat and the server in the corner. */
 @Component({
@@ -12,17 +10,13 @@ import { ModernNoticesService, Notice } from './modern-notices.service';
   templateUrl: './modern-notices.component.html',
   styleUrls: ['./modern-notices.component.css']
 })
-export class ModernNoticesComponent implements OnInit, OnDestroy {
-  readonly badges: Record<Notice['kind'], string> = { playlist: '', queue: 'queue_music', heart: 'heart_broken', removed: 'remove', error: 'priority_high', done: 'undo' };
-  readonly icons: Record<ToastNotification['type'], string> = { success: 'check', error: 'priority_high', warning: 'priority_high', info: 'notifications' };
+export class ModernNoticesComponent {
+  readonly badges = NOTICE_BADGES;
+  readonly icon = toastIcon;
   brokenCover = '';
-  private sub?: Subscription;
 
-  constructor(public readonly notices: ModernNoticesService, public readonly toasts: NotificationService, private readonly music: MusicService,
+  constructor(public readonly notices: ModernNoticesService, public readonly toasts: NotificationService,
     private readonly state: ModernStateService, private readonly router: Router) {}
-
-  ngOnInit(): void { this.sub = this.music.favoriteChanges$.subscribe(change => this.notices.favorite(change)); }
-  ngOnDestroy(): void { this.sub?.unsubscribe(); }
 
   openList(id: number): void {
     this.notices.close();

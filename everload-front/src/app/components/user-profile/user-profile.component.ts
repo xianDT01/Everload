@@ -89,6 +89,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadProfile();
+    this.watchLikes();
     this.subscriptions.add(this.musicService.mainPlayer.state$.subscribe(state => {
       const changed = state.currentTrack?.path !== this.state?.currentTrack?.path || state.pathId !== this.state?.pathId;
       this.state = state;
@@ -171,6 +172,13 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   }
   seekPreview(event: Event): void { this.musicService.mainPlayer.seek(Number((event.target as HTMLInputElement).value)); }
   volumePreview(event: Event): void { this.musicService.mainPlayer.setVolume(Number((event.target as HTMLInputElement).value)); }
+
+  /** A like can also be undone from its notice. */
+  private watchLikes(): void {
+    this.subscriptions.add(this.musicService.favoriteChanges$.subscribe(change => {
+      if (this.state?.currentTrack?.path === change.trackPath && this.state?.pathId === change.nasPathId) this.previewLiked = change.isFavorite;
+    }));
+  }
 
   likePreview(): void {
     const track = this.state?.currentTrack;

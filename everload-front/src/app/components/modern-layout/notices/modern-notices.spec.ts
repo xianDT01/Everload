@@ -104,13 +104,13 @@ describe('Modern notices', () => {
 
   it('only speaks of a favourite when it is lost', () => {
     const change = (trackPath: string, isFavorite: boolean, nasPathId = 3) => ({ trackPath, nasPathId, isFavorite, title: trackPath, artist: 'Ana' });
-    notices.favorite(change('a', true));
+    music.favoriteChanges$.next(change('a', true));
     expect(now()).toBeNull();
-    notices.favorite(change('a', false));
+    music.favoriteChanges$.next(change('a', false));
     expect(now()!.cover).toBe('3/a');
-    notices.favorite(change('a', true));
+    music.favoriteChanges$.next(change('a', true));
     expect(now()).toBeNull();
-    notices.favorite(change('v', false, -20));
+    music.favoriteChanges$.next(change('v', false, -20));
     expect(now()!.cover).toContain('ytimg.com/vi/v/');
     music.toggleFavorite.and.returnValue(refused()); notices.undo();
     music.toggleFavorite.and.returnValue(of({})); notices.retry();
@@ -128,6 +128,8 @@ describe('Modern notices', () => {
     expect(done).toHaveBeenCalledTimes(1);
     notices.show({ kind: 'removed', title: 'x', done }); notices.show({ kind: 'removed', title: 'y' });
     expect(done).toHaveBeenCalledTimes(2);
+    notices.show({ kind: 'done', title: 'z' }, 2500); notices.hold(); tick(2500);
+    expect(now()).withContext('nothing left to do in it').toBeNull();
     notices.close();
   }));
 

@@ -2,6 +2,7 @@ import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { MusicMetadataDto } from '../../services/music.service';
+import { ModernNoticesService } from '../modern-layout/notices/modern-notices.service';
 import { NowPlayingPanelComponent } from './now-playing-panel.component';
 
 export function song(path: string, extra: Partial<MusicMetadataDto> = {}): MusicMetadataDto {
@@ -26,9 +27,9 @@ export function desktopHarness() {
   };
   const music: any = {
     mainPlayer: player, deckAPlayer: { setChannelMode: jasmine.createSpy() }, deckBPlayer: { setChannelMode: jasmine.createSpy() },
-    shuffle$: of(false), repeat$: of('off'), queue$, nowPlayingPanelOpen: true, BASE: 'http://back', coverOverrideMap: new Map(),
+    shuffle$: of(false), repeat$: of('off'), queue$, favoriteChanges$: new Subject<any>(), nowPlayingPanelOpen: true, BASE: 'http://back', coverOverrideMap: new Map(),
     ...jasmine.createSpyObj('music', {
-      getFavorites: of([]), setQueue: undefined, updateQueue: undefined, getPlaybackCoverUrl: 'cover.jpg', toggleFavorite: of({ isFavorite: true }),
+      getFavorites: of([]), setQueue: undefined, updateQueue: undefined, getPlaybackCoverUrl: 'cover.jpg', getCoverUrlWithCache: 'cover.jpg', toggleFavorite: of({ isFavorite: true }),
       getHistory: of([]), getListeningStats: of({ totalPlays: 3, topTracks: [] }), getPlaylists: of([]), getLibraryOverview: of({ tracks: [] }),
       fetchYoutubeMetadata: of({ found: false }), getArtistProfiles: of([]), getArtistImage: of({ found: false }), uploadArtistImageFromUrl: of({}),
       createArtistProfile: of({}), createPlaylist: of({}), deletePlaylist: of({}), renamePlaylist: of({}), addTrackToPlaylist: of({}),
@@ -54,10 +55,11 @@ export function desktopHarness() {
   const translate = { instant: (key: string, values?: object) => values ? `${key} ${JSON.stringify(values)}` : key };
   const sanitizer = { bypassSecurityTrustResourceUrl: (url: string) => url } as unknown as DomSanitizer;
   const host = document.createElement('div');
+  const notices = new ModernNoticesService(music);
   const desktop = new NowPlayingPanelComponent(music, nas, chat, auth, http, { detectChanges: jasmine.createSpy() } as unknown as ChangeDetectorRef,
-    { backendUrl: 'http://back' } as any, sanitizer, translate as any, new ElementRef(host));
+    { backendUrl: 'http://back' } as any, sanitizer, translate as any, new ElementRef(host), notices);
   const sound = spyOn<any>(desktop, 'playSound');
-  return { desktop, inside: desktop as any, player$, queue$, user$, groups$, alerts$, player, music, nas, chat, auth, http, host, sound };
+  return { desktop, inside: desktop as any, notices, player$, queue$, user$, groups$, alerts$, player, music, nas, chat, auth, http, host, sound };
 }
 
 export type DesktopHarness = ReturnType<typeof desktopHarness>;

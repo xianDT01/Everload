@@ -27,6 +27,11 @@
 .island-notification.with-music { border-top: 1px solid #30383c; margin-top: 7px; border-radius: 0 0 20px 20px; }
 [data-notice-type='error'] .island-art { background: #48292d; color: #ffb1b8; }
 [data-notice-type='warning'] .island-art { background: #3e351b; color: #ffe198; }
+.island-song { position: relative; flex: none; margin-right: 4px; }
+.island-song .island-art { border-radius: 11px; }
+.player-island .island-badge { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #080a0b; border-radius: 50%; background: #59636b; color: #fff; font-size: 13px; }
+[data-notice-type='error'] .island-badge { background: #d92d20; }
+.player-island .island-main { flex: none; padding: 9px 14px; border-radius: 999px; background: #7be0d3; color: #08201d; font-size: 13px; font-weight: 600; line-height: 1; }
 .island-notice-actions { display: flex; flex: 0 0 auto; align-items: center; }
 @keyframes island-notice-enter { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
 .player-island.floating-island { top: max(12px, env(safe-area-inset-top)); left: 50%; }

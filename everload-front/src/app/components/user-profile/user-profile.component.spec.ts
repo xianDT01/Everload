@@ -25,7 +25,7 @@ describe('UserProfileComponent', () => {
       declarations: [UserProfileComponent], imports: [FormsModule, MatIconModule, HttpClientTestingModule, RouterTestingModule, TranslateModule.forRoot()],
       providers: [{ provide: AuthService, useValue: auth }, { provide: ApiBaseService, useValue: { backendUrl: '' } },
         { provide: PlayerPreferencesService, useValue: preferences },
-        { provide: MusicService, useValue: { mainPlayer: { state$: of({ currentTrack: null, volume: 1, duration: 0, currentTime: 0 }) } } }]
+        { provide: MusicService, useValue: { favoriteChanges$: of(), mainPlayer: { state$: of({ currentTrack: null, volume: 1, duration: 0, currentTime: 0 }) } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });

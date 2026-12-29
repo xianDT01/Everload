@@ -185,7 +185,7 @@ describe('Windows desktop: music manager', () => {
   });
 
   it('adds each song once and refreshes the chosen playlist', () => {
-    h.music.getPlaylists.and.returnValue(of([{ id: 1, tracks: [] }, { id: 2, tracks: [{ trackPath: 'a.mp3', nasPathId: 1 }] }]));
+    h.music.getPlaylists.and.returnValue(of([{ id: 1, tracks: [{ id: 4, trackPath: 'd.mp3' }] }, { id: 2, tracks: [{ trackPath: 'a.mp3', nasPathId: 1 }] }]));
     h.desktop.loadPlaylists();
     expect(h.desktop.selectedPlaylist.id).toBe(1);
     expect(h.desktop.isCurrentTrackInPlaylist(h.desktop.playlists[1])).toBeTrue();
@@ -194,7 +194,7 @@ describe('Windows desktop: music manager', () => {
     h.desktop.addCurrentTrackToPlaylist(1);
     h.desktop.addTrackToSelectedPlaylist(song('b.mp3'), click());
     expect(h.music.addTrackToPlaylist).toHaveBeenCalledTimes(2);
-    h.desktop.removeSelectedPlaylistTrack(4, click());
+    h.desktop.removeSelectedPlaylistTrack(99); h.desktop.removeSelectedPlaylistTrack(4, click());
     expect(h.music.removeTrackFromPlaylist).toHaveBeenCalledOnceWith(1, 4);
     h.desktop.selectPlaylist(h.desktop.playlists[1]);
     h.desktop.addTrackToSelectedPlaylist(song('a.mp3'));
