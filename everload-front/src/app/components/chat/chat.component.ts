@@ -5,16 +5,20 @@ import { NotificationService } from '../../services/notification.service';
 import { AuthService } from '../../services/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { EMPTY, Subscription, timer } from 'rxjs';
-import { catchError, exhaustMap } from 'rxjs/operators';
+import { catchError, exhaustMap, switchMap } from 'rxjs/operators';
 import { MusicService } from '../../services/music.service';
 import { PlayerPreferencesService } from '../../services/player-preferences.service';
 import { chatSticker, ChatSticker } from './chat-expression-catalog';
 import { stickerPlayer } from './sticker-player';
+import { toRoomTrack } from '../../services/rooms.model';
+import { CHAT_REACTIONS, chatColor, personColor, sameMessages } from './chat-look';
+
+const PAGE = 100;
 
 @Component({
   selector: 'app-chat',
   templateUrl: './chat.component.html',
-  styleUrls: ['./chat.component.css', './chat-modern.css', './chat-dialog.css', './chat-confirm.css']
+  styleUrls: ['./chat.component.css', './chat-messages.css', './chat-modern.css', './chat-dialog.css', './chat-confirm.css']
 })
 export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChecked {
   @Input() embedded = false;
@@ -82,13 +86,10 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   // ── Themes ─────────────────────────────────────────────────────────────────
   currentTheme = 'everload';
-  showThemePicker = false;
-  readonly themes = [
-    { id: 'everload', label: 'EverLoad', color: '#6bd5c8' },
-    { id: 'whatsapp', label: 'WhatsApp', color: '#25d366' },
-    { id: 'telegram', label: 'Telegram', color: '#2aabee' },
-    { id: 'discord', label: 'Discord', color: '#5865f2' }
-  ];
+  get accent(): string { return chatColor(this.currentTheme).color; }
+  readonly personColor = personColor;
+  readonly reactions = CHAT_REACTIONS;
+  showNewMenu = false;
 
   // ── Mute UI ─────────────────────────────────────────────────────────────────
   showMutePicker = false;
@@ -103,6 +104,22 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   // ── Reply ──────────────────────────────────────────────────────────────────
   replyTo: ChatMessageDto | null = null;
+
+  // ── Edit, react and drafts ────────────────────────────────────────────────
+  editing: ChatMessageDto | null = null;
+  reactingTo: number | null = null;
+  menuFor: number | null = null;
+  /** What was left unsent in each conversation. */
+  private drafts: Record<string, string> = {};
+  private draftsKey = '';
+
+  // ── Older and newer messages ──────────────────────────────────────────────
+  hasOlder = false;
+  loadingOlder = false;
+  /** Messages that arrived below while reading further up. */
+  newBelow = 0;
+  songBusy = false;
+  private readStatusAt = 0;
 
   // ── Mentions ───────────────────────────────────────────────────────────────
   mentionSuggestions: MemberDto[] = [];
@@ -157,6 +174,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     this.authSub = this.authService.currentUser$.subscribe(user => {
       if (this.currentUsername !== (user?.username || '')) this.savedStickers.clear();
       this.currentUsername = user?.username || '';
+      this.loadDrafts();
       this.isAdmin = user?.role === 'ADMIN';
     });
 
@@ -202,19 +220,69 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
       exhaustMap(() => document.hidden ? EMPTY : this.chatService.getMessages(groupId).pipe(catchError(() => EMPTY)))
     ).subscribe(msgs => {
       if (this.selectedGroup?.id !== groupId) return;
-      const lastKnown = this.messages.length ? this.messages[this.messages.length - 1].id : -1;
-      const incomingBuzz = lastKnown >= 0 && msgs.find(msg => msg.id > lastKnown && msg.messageType === 'BUZZ' && !this.isOwnMessage(msg));
-      const changed = msgs.length !== this.messages.length || (msgs.length ? msgs[msgs.length - 1].id : -1) !== lastKnown;
-      this.messages = msgs;
-      if (this.searchMode) this.runSearch();
-      if (incomingBuzz) this.buzzReceived.emit(incomingBuzz);
-      if (!this.userScrolledUp && changed) {
-        this.shouldScrollToBottom = true;
-        this.chatService.markGroupRead(groupId);
-        this.chatService.markRead(groupId).subscribe({ error: () => {} });
-      }
-      if (changed) this.refreshReadStatus(groupId);
+      // The buzzes from before the window opened stay quiet.
+      this.receive(groupId, msgs, this.messages.length > 0);
     });
+  }
+
+  /** Puts the last page that the server gives after the older ones that were already loaded. */
+  private receive(groupId: number, msgs: ChatMessageDto[], buzzes = true): void {
+    const lastKnown = this.messages.length ? this.messages[this.messages.length - 1].id : -1;
+    if (lastKnown < 0) this.hasOlder = msgs.length >= PAGE;
+    const next = msgs.length < PAGE ? msgs : [...this.messages.filter(msg => msg.id < msgs[0].id), ...msgs];
+    if (sameMessages(next, this.messages)) {
+      this.watchTicks(groupId);
+      return;
+    }
+    const arrived = next.filter(msg => msg.id > lastKnown && !this.isOwnMessage(msg));
+    this.messages = next;
+    if (this.searchMode) this.runSearch();
+    const buzz = buzzes && arrived.find(msg => msg.messageType === 'BUZZ');
+    if (buzz) this.buzzReceived.emit(buzz);
+    if (this.userScrolledUp) {
+      this.newBelow += arrived.length;
+    } else {
+      // We're at the bottom = actively reading
+      this.shouldScrollToBottom = true;
+      this.markAsRead(groupId);
+    }
+    this.refreshReadStatus(groupId);
+  }
+
+  private markAsRead(groupId: number): void {
+    this.newBelow = 0;
+    this.chatService.markRead(groupId).subscribe({ error: () => {} });
+    this.chatService.markGroupRead(groupId);
+  }
+
+  /** The other person may read without answering. */
+  private watchTicks(groupId: number): void {
+    const last = this.messages[this.messages.length - 1];
+    if (last && this.getTickStatus(last) === 'sent' && Date.now() - this.readStatusAt > 6000) this.refreshReadStatus(groupId);
+  }
+
+  private loadOlder(): void {
+    const group = this.selectedGroup;
+    if (!group || !this.hasOlder || this.loadingOlder || this.searchMode || !this.messages.length) return;
+    this.loadingOlder = true;
+    this.chatService.getOlderMessages(group.id, this.messages[0].id).subscribe({
+      next: older => {
+        this.loadingOlder = false;
+        if (this.selectedGroup?.id !== group.id) return;
+        this.hasOlder = older.length >= PAGE;
+        const el: HTMLElement | undefined = this.messagesContainer?.nativeElement;
+        const fromEnd = el ? el.scrollHeight - el.scrollTop : 0;
+        this.messages = [...older, ...this.messages.filter(msg => !older.some(one => one.id === msg.id))];
+        // What was being read stays in its place.
+        setTimeout(() => { if (el) el.scrollTop = el.scrollHeight - fromEnd; });
+      },
+      error: () => this.loadingOlder = false
+    });
+  }
+
+  goToNewest(): void {
+    this.shouldScrollToBottom = true;
+    if (this.selectedGroup) this.markAsRead(this.selectedGroup.id);
   }
 
   sendDesktopBuzz(): void {
@@ -239,6 +307,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   ngOnDestroy(): void {
     stickerPlayer.stop();
+    this.keepDraft();
     this.groupsSub?.unsubscribe();
     this.authSub?.unsubscribe();
     this.routeSub?.unsubscribe();
@@ -272,6 +341,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     const el = event.target as HTMLElement;
     // If more than 100px from bottom, consider the user scrolled up
     this.userScrolledUp = (el.scrollHeight - el.scrollTop - el.clientHeight) > 100;
+    if (!this.userScrolledUp && this.newBelow && this.selectedGroup) this.markAsRead(this.selectedGroup.id);
+    if (el.scrollTop < 200) this.loadOlder();
   }
 
   get filteredGroups(): ChatGroupDto[] {
@@ -291,7 +362,12 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   selectGroup(group: ChatGroupDto): void {
     if (this.selectedGroup?.id === group.id && !this.sidebarVisible) return;
+    this.keepDraft();
     this.selectedGroup = group;
+    this.messageInput = this.drafts[group.id] ?? '';
+    this.hasOlder = this.loadingOlder = this.showNewMenu = false;
+    this.newBelow = 0;
+    this.reactingTo = this.menuFor = null;
     this.emojiPickerOpen = false;
     this.messages = [];
     this.sidebarVisible = false;
@@ -337,6 +413,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
       next: msgs => {
         if (this.selectedGroup?.id !== group.id) return;
         this.messages = msgs;
+        this.hasOlder = msgs.length >= PAGE;
         this.shouldScrollToBottom = true;
         this.refreshReadStatus(group.id);
       },
@@ -348,28 +425,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     });
 
     this.chatService.startPolling(group.id, (msgs) => {
-      if (this.selectedGroup?.id !== group.id) return;
-      const lastKnown = this.messages.length > 0 ? this.messages[this.messages.length - 1].id : -1;
-      const lastNew   = msgs.length > 0 ? msgs[msgs.length - 1].id : -1;
-      const changed = lastNew !== lastKnown || msgs.length !== this.messages.length
-        || msgs.some((msg, i) => msg.id !== this.messages[i]?.id || msg.replyToId !== this.messages[i]?.replyToId);
-      if (changed) {
-        const incomingBuzz = msgs.find(msg =>
-          msg.id > lastKnown &&
-          msg.messageType === 'BUZZ' &&
-          !this.isOwnMessage(msg)
-        );
-        this.messages = msgs;
-        if (this.searchMode) this.runSearch();
-        if (incomingBuzz) this.buzzReceived.emit(incomingBuzz);
-        if (!this.userScrolledUp) {
-          this.shouldScrollToBottom = true;
-          // We're at the bottom = actively reading, mark as read
-          this.chatService.markRead(this.selectedGroup!.id).subscribe({ error: () => {} });
-          this.chatService.markGroupRead(this.selectedGroup!.id);
-        }
-        this.refreshReadStatus(this.selectedGroup!.id);
-      }
+      if (this.selectedGroup?.id === group.id) this.receive(group.id, msgs);
     });
   }
 
@@ -419,6 +475,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   sendMessage(): void {
     if (!this.messageInput.trim() || !this.selectedGroup) return;
     this.showMentionDropdown = false;
+    if (this.editing) { this.saveEdit(this.editing); return; }
 
     const content = this.messageInput.trim();
     this.messageInput = '';
@@ -426,6 +483,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     this.replyTo = null;
 
     const groupId = this.selectedGroup.id;
+    this.keepDraft();
     this.chatService.sendMessage(groupId, content, replyId).subscribe({
       next: msg => {
         this.messageSent.emit();
@@ -450,7 +508,9 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
           this.translate.instant('CHAT.ERROR'),
           this.translate.instant('CHAT.ERROR_SEND_MESSAGE')
         );
-        this.messageInput = content; // restore
+        // Back to the box, or to the draft of its conversation if another one is open by now.
+        if (this.selectedGroup?.id === groupId) this.messageInput = content;
+        else this.setDraft(groupId, content);
       }
     });
   }
@@ -467,6 +527,17 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
         event.preventDefault();
         return;
       }
+    }
+    if (event.key === 'Escape' && this.editing) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancelEdit();
+      return;
+    }
+    if (event.key === 'ArrowUp' && !this.messageInput && !this.editing) {
+      const last = [...this.messages].reverse().find(msg => this.canEdit(msg));
+      if (last) { event.preventDefault(); this.startEdit(last); }
+      return;
     }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
@@ -509,11 +580,10 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     if (!dateStr) return '';
     const date = new Date(dateStr);
     const now = new Date();
-    const diff = now.getTime() - date.getTime();
     const locale = this.getDateLocale();
-    if (diff < 86400000) {
-      return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-    }
+    if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    now.setDate(now.getDate() - 1);
+    if (date.toDateString() === now.toDateString()) return this.translate.instant('CHAT.YESTERDAY');
     return date.toLocaleDateString(locale, { day: '2-digit', month: 'short' });
   }
 
@@ -585,6 +655,9 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (this.showNewMenu && !target.closest?.('.new-wrap')) this.showNewMenu = false;
+    if (!target.closest?.('.msg-tools')) this.reactingTo = this.menuFor = null;
     // Close emoji picker
     if (this.emojiPickerOpen) {
       const picker = this.emojiPickerRef?.nativeElement;
@@ -608,6 +681,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   }
 
   backToSidebar(): void {
+    this.keepDraft();
     this.sidebarVisible = true;
     this.chatService.stopPolling();
   }
@@ -647,6 +721,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     this.cancelChatAction();
     this.showChatOptions = false;
     this.showMutePicker = false;
+    this.showNewMenu = false;
+    this.reactingTo = this.menuFor = null;
   }
 
   get filteredActiveUsers(): ActiveUser[] {
@@ -703,6 +779,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   // ── Reply ──────────────────────────────────────────────────────────────────
 
   setReply(msg: ChatMessageDto): void {
+    if (this.editing) this.cancelEdit();
     this.replyTo = msg;
     // When the reply preview appears the input area grows, shrinking the messages area.
     // Scroll to bottom so the latest message stays visible instead of scrolling off.
@@ -714,7 +791,167 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     this.replyTo = null;
   }
 
+  // ── Edit ───────────────────────────────────────────────────────────────────
+
+  canEdit(msg: ChatMessageDto): boolean {
+    return this.isOwnMessage(msg) && msg.messageType === 'TEXT' && this.canSendMessage();
+  }
+
+  startEdit(msg: ChatMessageDto): void {
+    if (!this.canEdit(msg)) return;
+    if (!this.editing) this.keepDraft();
+    this.menuFor = null;
+    this.replyTo = null;
+    this.editing = msg;
+    this.messageInput = msg.content;
+    const box = this.messageTextarea?.nativeElement;
+    setTimeout(() => { box?.focus(); box?.setSelectionRange(msg.content.length, msg.content.length); });
+  }
+
+  cancelEdit(): void {
+    this.editing = null;
+    this.messageInput = this.drafts[this.selectedGroup?.id ?? ''] ?? '';
+  }
+
+  private saveEdit(msg: ChatMessageDto): void {
+    const content = this.messageInput.trim();
+    this.cancelEdit();
+    if (content === msg.content) return;
+    this.chatService.editMessage(msg.groupId, msg.id, content).subscribe({
+      next: saved => { this.replace(saved); this.chatService.refreshGroups(); },
+      error: () => {
+        this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.EDIT_ERROR'));
+        if (this.selectedGroup?.id !== msg.groupId || this.editing) return;
+        this.startEdit(msg);
+        this.messageInput = content;
+      }
+    });
+  }
+
+  private replace(saved: ChatMessageDto): void {
+    if (this.selectedGroup?.id !== saved.groupId) return;
+    this.messages = this.messages.map(msg => msg.id === saved.id ? saved : msg);
+    if (this.searchMode) this.runSearch();
+  }
+
+  // ── Reactions and actions of a message ─────────────────────────────────────
+
+  react(msg: ChatMessageDto, emoji: string): void {
+    this.reactingTo = null;
+    this.chatService.react(msg.groupId, msg.id, emoji).subscribe({
+      next: saved => {
+        this.replace(saved);
+        if (!this.userScrolledUp) this.shouldScrollToBottom = true;
+      },
+      error: () => this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.REACT_ERROR'))
+    });
+  }
+
+  hover(msg: ChatMessageDto): void {
+    if (this.hoveredMessageId === msg.id) return;
+    this.hoveredMessageId = msg.id;
+    if (this.reactingTo !== msg.id) this.reactingTo = null;
+    if (this.menuFor !== msg.id) this.menuFor = null;
+  }
+
+  showsTools(msg: ChatMessageDto): boolean {
+    return msg.messageType !== 'BUZZ' && [this.hoveredMessageId, this.reactingTo, this.menuFor].includes(msg.id);
+  }
+
+  toggleReactions(msg: ChatMessageDto): void {
+    this.menuFor = null;
+    this.reactingTo = this.reactingTo === msg.id ? null : msg.id;
+  }
+
+  toggleMenu(msg: ChatMessageDto): void {
+    this.reactingTo = null;
+    this.menuFor = this.menuFor === msg.id ? null : msg.id;
+  }
+
+  // ── The song that is playing ───────────────────────────────────────────────
+
+  get playingTitle(): string {
+    const track = this.musicService.mainPlayer?.state?.currentTrack;
+    return track ? track.title || track.name : '';
+  }
+
+  sendSong(): void {
+    const state = this.musicService.mainPlayer?.state;
+    const group = this.selectedGroup;
+    if (!group || !this.canSendMessage() || this.songBusy) return;
+    const song = state?.currentTrack && toRoomTrack(state.currentTrack, state.pathId ?? 0);
+    if (!song) {
+      this.notificationService.showToast('info', this.translate.instant('CHAT.SEND_SONG'), this.translate.instant(state?.currentTrack ? 'CHAT.SONG_LOCAL' : 'CHAT.SONG_NONE'));
+      return;
+    }
+    if (!song.duration) song.duration = state!.duration || 0;
+    const reply = this.replyTo;
+    this.songBusy = true;
+    this.chatService.sendSong(group.id, song, reply?.id).subscribe({
+      next: msg => {
+        this.songBusy = false;
+        this.messageSent.emit();
+        this.chatService.refreshGroups();
+        if (this.selectedGroup?.id !== group.id) return;
+        if (this.replyTo === reply) this.replyTo = null;
+        if (!this.messages.some(item => item.id === msg.id)) this.messages = [...this.messages, msg];
+        this.shouldScrollToBottom = true;
+      },
+      error: () => {
+        this.songBusy = false;
+        this.notificationService.showToast('error', this.translate.instant('CHAT.ERROR'), this.translate.instant('CHAT.ERROR_SEND_MESSAGE'));
+      }
+    });
+  }
+
+  // ── Drafts ─────────────────────────────────────────────────────────────────
+
+  draftOf(group: ChatGroupDto): string { return this.selectedGroup?.id === group.id && !this.sidebarVisible ? '' : this.drafts[group.id] ?? ''; }
+
+  private loadDrafts(): void {
+    this.draftsKey = this.currentUsername && `chat_drafts_${this.currentUsername}`;
+    try { this.drafts = JSON.parse(localStorage.getItem(this.draftsKey) || '{}') ?? {}; } catch { this.drafts = {}; }
+  }
+
+  /** Keeps what is written in the open conversation. The text of an edit is not a draft. */
+  keepDraft(): void {
+    if (this.editing) { this.cancelEdit(); return; }
+    if (this.selectedGroup) this.setDraft(this.selectedGroup.id, this.messageInput.trim() ? this.messageInput : '');
+  }
+
+  private setDraft(groupId: number, text: string): void {
+    if ((this.drafts[groupId] ?? '') === text) return;
+    // Another window of the messenger may have kept its own meanwhile.
+    this.loadDrafts();
+    if (text) this.drafts[groupId] = text; else delete this.drafts[groupId];
+    if (this.draftsKey) localStorage.setItem(this.draftsKey, JSON.stringify(this.drafts));
+  }
+
+  // ── List of conversations ──────────────────────────────────────────────────
+
+  unread(group: ChatGroupDto): number {
+    return this.selectedGroup?.id === group.id && !this.userScrolledUp || !this.chatService.isGroupUnread(group) ? 0 : group.unreadCount || 1;
+  }
+
+  get unreadTotal(): number { return this.groups.reduce((sum, group) => sum + this.unread(group), 0); }
+
+  /** In a private chat it is clear who writes. */
+  previewOf(group: ChatGroupDto): string {
+    const text = group.lastMessage ?? '', cut = text.indexOf(': '), sender = text.slice(0, cut), content = text.slice(cut + 2);
+    if (cut < 0) return text;
+    if (sender === this.currentUsername) return `${this.translate.instant('CHAT.YOU_SHORT')}: ${content}`;
+    return group.type === 'GROUP' ? text : content;
+  }
+
+  headerSubtitle(group: ChatGroupDto): string {
+    const others = this.groupMembers.filter(member => member.username !== this.currentUsername).map(member => member.username);
+    if (group.type !== 'GROUP' || !others.length || others.length > 5) return this.getPresenceSubtitle(group);
+    const names = this.translate.instant('CHAT.AND_YOU', { names: others.join(', ') });
+    return group.onlineCount ? `${names} · ${this.translate.instant('CHAT.ONLINE_COUNT', { count: group.onlineCount })}` : names;
+  }
+
   replyPreview(msg: ChatMessageDto): string {
+    if (msg.messageType === 'SONG') return '🎵 ' + msg.videoTitle;
     if (msg.messageType === 'STICKER') return this.translate.instant('CHAT.STICKER') + ': ' + (chatSticker(msg.content)?.label || this.translate.instant('CHAT.STICKER_UNAVAILABLE'));
     if (msg.messageType === 'YOUTUBE_SHARE') return '🎬 ' + (msg.videoTitle || 'YouTube');
     if (msg.messageType === 'BUZZ') return 'Zumbido';
@@ -732,7 +969,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   }
 
   runSearch(): void {
-    if (!this.searchQuery.trim() || !this.selectedGroup) return;
+    if (!this.searchQuery.trim() || !this.selectedGroup) { this.searchResults = null; return; }
     const q = this.searchQuery.toLowerCase();
     this.searchResults = this.messages.filter(m =>
       (m.messageType === 'STICKER' && (chatSticker(m.content)?.label || '').toLowerCase().includes(q)) ||
@@ -740,9 +977,25 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
       m.senderUsername.toLowerCase().includes(q) ||
       (m.videoTitle || '').toLowerCase().includes(q)
     );
+    if (this.hasOlder && q.trim().length > 1) this.searchOlder(this.selectedGroup.id, this.searchQuery);
   }
 
+  /** The messages that are not on screen yet are searched by the server. */
+  private searchOlder(groupId: number, query: string): void {
+    this.olderSearch?.unsubscribe();
+    this.olderSearch = timer(300).pipe(switchMap(() => this.chatService.searchMessages(groupId, query))).subscribe({
+      next: found => {
+        if (!this.searchResults || this.searchQuery !== query || this.selectedGroup?.id !== groupId) return;
+        const older = found.filter(msg => msg.id < this.messages[0]?.id).reverse();
+        this.searchResults = [...older, ...this.searchResults.filter(msg => !older.some(one => one.id === msg.id))];
+      },
+      error: () => undefined
+    });
+  }
+  private olderSearch?: Subscription;
+
   clearSearch(): void {
+    this.olderSearch?.unsubscribe();
     this.searchQuery = '';
     this.searchResults = null;
   }
@@ -756,7 +1009,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   copyMessage(msg: ChatMessageDto): void {
     const text = msg.messageType === 'YOUTUBE_SHARE'
       ? `${msg.videoTitle || ''} — https://www.youtube.com/watch?v=${msg.videoId}`
-      : msg.content;
+      : msg.messageType === 'SONG' ? [msg.videoTitle, msg.channelTitle].filter(Boolean).join(' — ') : msg.content;
+    this.menuFor = null;
 
     navigator.clipboard.writeText(text).then(() => {
       this.notificationService.showToast(
@@ -766,19 +1020,6 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
         2000
       );
     }).catch(() => {});
-  }
-
-  // ── Theme methods ─────────────────────────────────────────────────────────
-
-  applyTheme(themeId: string): void {
-    this.currentTheme = themeId;
-    localStorage.setItem('chat_theme', themeId);
-    this.showThemePicker = false;
-  }
-
-  toggleThemePicker(): void {
-    this.showThemePicker = !this.showThemePicker;
-    if (this.showThemePicker) this.showMutePicker = false;
   }
 
   // ── Presence helpers ─────────────────────────────────────────────────────
@@ -859,7 +1100,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
 
   toggleMutePicker(): void {
     this.showMutePicker = !this.showMutePicker;
-    if (this.showMutePicker) this.showThemePicker = false;
+    if (this.showMutePicker) this.showChatOptions = false;
   }
 
   trackByMessageId(index: number, msg: ChatMessageDto): number {
@@ -892,7 +1133,6 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     this.showChatOptions = !this.showChatOptions;
     if (this.showChatOptions) {
       this.showMutePicker = false;
-      this.showThemePicker = false;
     }
   }
 
@@ -932,8 +1172,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
     this.chatActionError = '';
   }
 
-  canDeleteAnnouncementMessage(): boolean {
-    return this.selectedGroup?.type === 'ANNOUNCEMENT' && this.canManageChat();
+  canDeleteMessage(message: ChatMessageDto): boolean {
+    return this.isOwnMessage(message) || this.selectedGroup?.type === 'ANNOUNCEMENT' && this.canManageChat();
   }
 
   get chatActionTitle(): string {
@@ -941,14 +1181,15 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   }
 
   confirmDeleteMessage(message: ChatMessageDto): void {
-    if (!this.canDeleteAnnouncementMessage() || this.chatActionBusy) return;
+    if (!this.canDeleteMessage(message) || this.chatActionBusy) return;
+    this.menuFor = null;
     this.messageToDelete = message;
     this.showClearConfirm = this.showDeleteConfirm = this.showChatOptions = false;
     this.chatActionError = '';
   }
 
   executeMessageDelete(): void {
-    if (!this.selectedGroup || !this.messageToDelete || !this.canDeleteAnnouncementMessage() || this.chatActionBusy) return;
+    if (!this.selectedGroup || !this.messageToDelete || !this.canDeleteMessage(this.messageToDelete) || this.chatActionBusy) return;
     const groupId = this.selectedGroup.id;
     const messageId = this.messageToDelete.id;
     this.chatActionBusy = true;
@@ -961,6 +1202,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
           this.messages = this.messages.filter(m => m.id !== messageId).map(m => m.replyToId === messageId
             ? { ...m, replyToId: undefined, replyToContent: undefined, replyToSender: undefined } : m);
           if (this.replyTo?.id === messageId) this.replyTo = null;
+          if (this.editing?.id === messageId) this.cancelEdit();
           this.clearSearch();
         }
         this.chatService.refreshGroups();
@@ -1081,6 +1323,7 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   // ── Read receipts ─────────────────────────────────────────────────────────
 
   private refreshReadStatus(groupId: number): void {
+    this.readStatusAt = Date.now();
     this.chatService.getReadStatus(groupId).subscribe({
       next: status => { if (this.selectedGroup?.id === groupId) this.readStatus = status; },
       error: () => {}

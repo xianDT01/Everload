@@ -1,0 +1,63 @@
+/* Shared by the chat page and the Windows Messenger. */
+.faces { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 100%; height: 100%; }
+.faces i { display: grid; place-items: center; overflow: hidden; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--person) 38%, #17181b); color: var(--person); font-style: normal; font-weight: 700; font-size: 11px; line-height: 1; }
+.faces i img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.faces[data-count='3'] i:first-child { grid-row: span 2; }
+.group-avatar, .chat-header-avatar { overflow: hidden; }
+.group-avatar > img, .chat-header-avatar > img { width: 100%; height: 100%; object-fit: cover; }
+
+.message-wrapper { outline: none; }
+.message-wrapper.with-menu { z-index: 5; }
+.message-content-col { position: relative; }
+.message-wrapper.own .message-content-col { align-items: flex-end; }
+.message-wrapper.other .message-content-col { align-items: flex-start; }
+.message-bubble .reply-quote { max-width: 100%; box-sizing: border-box; background: none; border-left-color: var(--person); border-radius: 0; padding: 1px 0 1px 9px; margin: 2px 0 6px; }
+.reply-quote-sender { color: var(--person); }
+.message-bubble .reply-quote-content { color: inherit; opacity: .75; max-width: 100%; }
+.msg-text ::ng-deep a { color: var(--link, inherit); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.msg-text ::ng-deep .mention { color: var(--link, inherit); font-weight: 650; }
+.song-message { display: flex; flex-direction: column; align-items: flex-end; width: 400px; max-width: 100%; }
+
+.msg-reactions { display: flex; flex-wrap: wrap; gap: 5px; margin: -7px 12px 3px; position: relative; z-index: 1; }
+.msg-reactions button { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 1px 9px; border: 2px solid var(--page, #fff); border-radius: 99px; background: #26272c; color: #e6e7ea; font: inherit; font-size: 12.5px; line-height: 1.4; cursor: pointer; box-shadow: none; }
+.msg-reactions button.mine { background: color-mix(in srgb, var(--cc-accent) 35%, #26272c); }
+.msg-reactions button:hover { filter: brightness(1.2); transform: none; box-shadow: none; }
+
+/* The padding keeps the pointer inside on its way from the bubble to the buttons. */
+.msg-tools { position: absolute; z-index: 6; top: 50%; translate: 0 -50%; padding: 6px 8px; color: #d3d5da; }
+.message-wrapper.own .msg-tools { right: 100%; }
+.message-wrapper.other .msg-tools { left: 100%; }
+.msg-tools-bar, .msg-pick, .msg-menu { display: flex; background: #26272c; border-radius: 13px; padding: 2px; box-shadow: 0 6px 20px #0005; }
+.msg-tools button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; box-shadow: none; }
+.msg-tools button:hover, .msg-tools button[aria-expanded='true'] { background: #ffffff1a; color: #fff; transform: none; box-shadow: none; filter: none; }
+.msg-tools mat-icon { width: 19px; height: 19px; font-size: 19px; }
+.msg-pick, .msg-menu { position: absolute; z-index: 7; top: calc(100% - 2px); padding: 4px; }
+.message-wrapper.own .msg-pick, .message-wrapper.own .msg-menu { right: 8px; }
+.message-wrapper.other .msg-pick, .message-wrapper.other .msg-menu { left: 8px; }
+.message-wrapper:nth-last-of-type(-n + 2) .msg-pick, .message-wrapper:nth-last-of-type(-n + 2) .msg-menu { top: auto; bottom: calc(100% - 2px); }
+.msg-pick button { font-size: 20px; }
+.msg-menu { flex-direction: column; width: max-content; }
+.msg-menu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 14px 0 10px; font-size: 14px; }
+.msg-menu .danger { color: #ff9a9a; }
+.song-btn.idle { opacity: .5; }
+.older { align-self: center; padding: 6px; font-size: 12px; opacity: .6; }
+
+@media (max-width: 768px) {
+  .msg-tools, .message-wrapper.own .msg-tools, .message-wrapper.other .msg-tools { top: auto; bottom: 100%; translate: none; padding: 4px 0; }
+  .message-wrapper.own .msg-tools { right: 0; } .message-wrapper.other .msg-tools { left: 0; }
+  .message-wrapper:first-of-type .msg-tools { bottom: auto; top: 100%; }
+  .msg-tools button { width: 38px; height: 38px; }
+  .msg-pick button { width: 36px; }
+}
+
+/* The Messenger windows are narrow and light. */
+.chat-xp { --link: #0b4f9e; }
+.chat-xp .msg-tools, .chat-xp .message-wrapper.own .msg-tools, .chat-xp .message-wrapper.other .msg-tools { top: auto; bottom: calc(100% - 9px); translate: none; padding: 2px 0; }
+.chat-xp .message-wrapper.own .msg-tools { right: 0; } .chat-xp .message-wrapper.other .msg-tools { left: 0; }
+.chat-xp .msg-tools-bar, .chat-xp .msg-pick, .chat-xp .msg-menu { background: #f7f9fc; border: 1px solid #7f9db9; border-radius: 3px; color: #244e80; box-shadow: 1px 2px 5px #0004; }
+.chat-xp .msg-tools button { width: 24px; height: 24px; border-radius: 2px; } .chat-xp .msg-tools button:hover { background: #d4e5fc; color: #173d71; }
+.chat-xp .msg-menu button { width: 100%; font: 11px Tahoma, Verdana, sans-serif; } .chat-xp .msg-menu .danger { color: #9b3024; }
+.chat-xp .msg-tools mat-icon { width: 16px; height: 16px; font-size: 16px; }
+.chat-xp .msg-pick button { font-size: 15px; }
+.chat-xp .msg-reactions { margin-top: -3px; } .chat-xp .msg-reactions button { min-height: 18px; padding: 0 6px; border: 1px solid #9db7d8; background: #fff; color: #233344; font-size: 11px; } .chat-xp .msg-reactions button.mine { background: #d4e5fc; }
+.chat-xp .reply-quote-sender { color: color-mix(in srgb, var(--person) 55%, #10243d); }

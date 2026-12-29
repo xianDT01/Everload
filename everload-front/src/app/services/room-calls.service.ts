@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
+import { wantsNotice } from './notice-preferences';
 import { NotificationDto, NotificationService } from './notification.service';
 
 const EVERY_MS = 60_000;
@@ -23,6 +24,7 @@ export class RoomCallsService {
   stop(): void { clearInterval(this.timer); this.seen.clear(); }
 
   check(): void {
+    if (!wantsNotice('rooms')) return;
     this.notifications.getNotifications().subscribe({
       next: list => list.filter(call => call.type === 'ROOM' && !call.read && !this.seen.has(call.id)).forEach(call => this.tell(call)),
       error: () => undefined,

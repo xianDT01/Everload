@@ -4,7 +4,7 @@
   backdrop-filter: blur(8px);
   color: #eff2f3;
   color-scheme: dark;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', Inter, sans-serif;
   letter-spacing: 0;
 }
 .chat-dialog *, .chat-dialog *::before, .chat-dialog *::after { box-sizing: border-box; }
@@ -16,8 +16,8 @@
   max-height: calc(100dvh - 40px);
   min-height: 0;
   overflow: hidden;
-  border: 1px solid #43494d;
-  border-radius: 8px;
+  border: 1px solid #ffffff14;
+  border-radius: 22px;
   background: var(--cc-bg, #202224);
   box-shadow: 0 24px 72px #0008;
   color: #eff2f3;
@@ -32,7 +32,7 @@
 .chat-dialog :is(button, input, textarea, label) { font-family: inherit; letter-spacing: 0; }
 .chat-dialog button { box-shadow: none; }
 .chat-dialog button:hover { transform: none; filter: none; box-shadow: none; }
-.chat-dialog :is(input[type='text'], textarea) { min-height: 42px; background: var(--cc-input-bg, #2b2e30); border: 1px solid var(--cc-input-border, #44484b); border-radius: 6px; color: #eef2f4; font-size: 14px; padding: 10px 12px; box-shadow: none; }
+.chat-dialog :is(input[type='text'], textarea) { min-height: 42px; background: var(--cc-input-bg, #2b2e30); border: 1px solid var(--cc-input-border, #44484b); border-radius: 13px; color: #eef2f4; font-size: 14px; padding: 10px 12px; box-shadow: none; }
 .chat-dialog :is(input, textarea)::placeholder { color: #9da8ae; }
 .chat-dialog :is(input[type='text'], textarea):focus { border-color: var(--cc-accent, #6bd5c8); outline: none; background: var(--cc-input-bg, #2b2e30); }
 .chat-dialog .form-group label, .chat-dialog .members-title { color: #bac4c9; font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; }
@@ -57,11 +57,11 @@
 .chat-dialog .private-user-status { color: #a6b1b7; margin-top: 4px; }
 .chat-dialog .private-user-status.status-online { color: #69d7a1; }
 .chat-dialog .no-users, .chat-dialog .no-users-msg, .chat-dialog .spinner { padding: 24px 16px; color: #a8b4bb; font-size: 13px; }
-.chat-dialog .btn-cancel, .chat-dialog .confirm-btn-cancel { background: #2c3236; border: 1px solid #464e54; color: #dce4e8; border-radius: 6px; }
-.chat-dialog .btn-create, .chat-dialog .btn-save { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--cc-accent, #6bd5c8); color: #102c29; border: 1px solid transparent; border-radius: 6px; box-shadow: none; }
+.chat-dialog .btn-cancel, .chat-dialog .confirm-btn-cancel { background: #2c3236; border: 1px solid #464e54; color: #dce4e8; border-radius: 99px; }
+.chat-dialog .btn-create, .chat-dialog .btn-save { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--cc-accent, #6bd5c8); color: #102c29; border: 1px solid transparent; border-radius: 99px; box-shadow: none; }
 .chat-dialog .btn-create:hover:not(:disabled), .chat-dialog .btn-save:hover:not(:disabled) { background: color-mix(in srgb, var(--cc-accent, #6bd5c8) 85%, white); box-shadow: none; transform: none; filter: none; }
 .chat-dialog .btn-create:disabled, .chat-dialog .btn-save:disabled { background: #353e42; color: #9da9b0; opacity: 1; }
-.chat-dialog .confirm-btn-danger { background: #ad3f4b; border-radius: 6px; box-shadow: none; }
+.chat-dialog .confirm-btn-danger { background: #ad3f4b; border-radius: 99px; box-shadow: none; }
 .chat-dialog .confirm-modal { width: 400px; }
 .chat-dialog .confirm-actions { flex-wrap: wrap; }
 .chat-dialog .group-hero { background: #242b2e; padding: 24px 22px; border-color: #393e42; flex-shrink: 0; }

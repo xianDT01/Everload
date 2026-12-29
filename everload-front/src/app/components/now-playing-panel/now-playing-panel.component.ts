@@ -6,6 +6,7 @@ import { catchError, exhaustMap, map, takeWhile } from 'rxjs/operators';
 import { ArtistProfileDto, MusicMetadataDto, MusicService, PlayerState } from '../../services/music.service';
 import { NasService } from '../../services/nas.service';
 import { ChatGroupDto, ChatMessageDto, ChatService } from '../../services/chat.service';
+import { wantsNotice } from '../../services/notice-preferences';
 import { AuthService } from '../../services/auth.service';
 import { ApiBaseService } from '../../services/api-base.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -687,7 +688,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.clockTimer = window.setInterval(() => this.updateTaskbarClock(), 30000);
     this.inactivityTimer = window.setInterval(() => this.checkInactivity(), 10000);
     this.subs.push(this.chatService.newMessageAlert$.subscribe(alert => {
-      if (!this.canPlayWindowsChatSound()) return;
+      if (!this.canPlayWindowsChatSound() || !wantsNotice('chat')) return;
       if (alert.content === 'Zumbido') {
         const conversation = this.messengerConversations.find(item => item.group.id === alert.groupId);
         if (conversation) {

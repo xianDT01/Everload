@@ -38,7 +38,7 @@ describe('Chat messages', () => {
     chat.ngOnInit();
   });
 
-  afterEach(() => { chat.ngOnDestroy(); localStorage.removeItem('chat_theme'); });
+  afterEach(() => { chat.ngOnDestroy(); localStorage.removeItem('chat_theme'); localStorage.removeItem('chat_drafts_Demo'); });
 
   /** A real text box with the caret at the end, as the template gives it. */
   const textarea = (value: string) => {
@@ -137,13 +137,33 @@ describe('Chat messages', () => {
     expect(chat.emojiPickerOpen).toBeFalse();
   });
 
-  it('opens only one of the menus at a time and remembers the theme', () => {
-    chat.toggleThemePicker(); chat.toggleMutePicker();
-    expect([chat.showThemePicker, chat.showMutePicker]).toEqual([false, true]);
-    chat.toggleThemePicker(); chat.toggleChatOptions();
-    expect([chat.showThemePicker, chat.showMutePicker, chat.showChatOptions]).toEqual([false, false, true]);
-    chat.applyTheme('discord');
-    expect(localStorage.getItem('chat_theme')).toBe('discord');
+  it('opens only one of the menus at a time', () => {
+    chat.toggleMutePicker(); chat.toggleChatOptions();
+    expect([chat.showMutePicker, chat.showChatOptions]).toEqual([false, true]);
+    chat.toggleMutePicker();
+    expect([chat.showMutePicker, chat.showChatOptions]).toEqual([true, false]);
+  });
+
+  it('keeps what was being written in each conversation', () => {
+    chat.selectGroup(groups.value[0]); chat.messageInput = 'a medias';
+    chat.selectGroup(groups.value[1]);
+    expect(chat.messageInput).toBe('');
+    expect(Object.values(JSON.parse(localStorage.getItem('chat_drafts_Demo')!))).toEqual(['a medias']);
+    chat.selectGroup(groups.value[0]);
+    expect(chat.messageInput).toBe('a medias');
+  });
+
+  it('brings the older messages when going up, only once', () => {
+    const page = Array.from({ length: 100 }, (_, i) => message(101 + i));
+    service.getOlderMessages = jasmine.createSpy('older').and.returnValue(of([message(1), message(2)]));
+    chat.selectGroup(groups.value[0]);
+    service.startPolling.calls.mostRecent().args[1](page);
+    const top = { target: { scrollTop: 0, scrollHeight: 900, clientHeight: 300 } } as any;
+    chat.onMessagesScroll(top); chat.onMessagesScroll(top);
+    expect(service.getOlderMessages).toHaveBeenCalledOnceWith(3, 101);
+    expect([chat.messages.length, chat.messages[0].id]).toEqual([102, 1]);
+    service.startPolling.calls.mostRecent().args[1]([...page.slice(1), message(201)]);
+    expect([chat.messages.length, chat.newBelow]).toEqual([103, 1]);
   });
 
   it('mutes the open conversation', () => {
@@ -275,6 +295,48 @@ describe('Chat messages', () => {
     expect([chat.selectedGroup, chat.sidebarVisible, chat.showGroupInfoModal]).toEqual([null, true, false]);
   });
 
+  it('corrects a message of one\'s own, and gives the text back if that fails', fakeAsync(() => {
+    chat.selectGroup(groups.value[0]);
+    const own = message(7, { senderUsername: 'Demo', content: 'Ola' });
+    chat.messages = [message(6), own];
+    chat.startEdit(message(6));
+    expect(chat.editing).toBeNull();
+    chat.startEdit(own); tick();
+    expect(chat.messageInput).toBe('Ola');
+    service.editMessage = jasmine.createSpy('edit').and.returnValue(throwError(() => 0));
+    chat.messageInput = 'Hola a todos'; chat.sendMessage(); tick();
+    expect([chat.editing?.id, chat.messageInput]).toEqual([7, 'Hola a todos']);
+    service.editMessage.and.returnValue(of({ ...own, content: 'Hola a todos', edited: true }));
+    chat.sendMessage();
+    expect(service.editMessage).toHaveBeenCalledWith(3, 7, 'Hola a todos');
+    expect([chat.messages[1].content, chat.editing, chat.messageInput] as any[]).toEqual(['Hola a todos', null, '']);
+    expect(service.sendMessage).not.toHaveBeenCalled();
+  }));
+
+  it('reacts to a message', () => {
+    chat.selectGroup(groups.value[0]);
+    chat.messages = [message(6)];
+    service.react = jasmine.createSpy('react').and.returnValue(of(message(6, { reactions: [{ emoji: '🔥', users: ['Demo'], mine: true }] })));
+    chat.react(chat.messages[0], '🔥');
+    expect(service.react).toHaveBeenCalledOnceWith(3, 6, '🔥');
+    expect(chat.messages[0].reactions?.[0].users).toEqual(['Demo']);
+    service.react.and.returnValue(throwError(() => 0));
+    chat.react(chat.messages[0], '🔥');
+    expect(toast).toHaveBeenCalledOnceWith('error', 'CHAT.ERROR', 'CHAT.REACT_ERROR');
+  });
+
+  it('sends the song that is playing, not the files of this device', () => {
+    chat.selectGroup(groups.value[0]);
+    chat.sendSong();
+    expect(toast).toHaveBeenCalledOnceWith('info', 'CHAT.SEND_SONG', 'CHAT.SONG_NONE');
+    chat.musicService = { mainPlayer: { state: { currentTrack: { name: 'a.mp3', path: 'a.mp3', title: 'A', artist: 'B' }, pathId: 2, duration: 61 } } } as any;
+    service.sendSong = jasmine.createSpy('song').and.returnValue(of(message(60, { senderUsername: 'Demo', messageType: 'SONG' })));
+    chat.sendSong();
+    const [group, song] = service.sendSong.calls.mostRecent().args;
+    expect([group, song.path, song.nasPathId, song.duration]).toEqual([3, 'a.mp3', 2, 61]);
+    expect(chat.messages.map(item => item.id)).toEqual([60]);
+  });
+
   it('stays where the person is reading, and goes down when they are at the end', () => {
     const el = { scrollTop: 0, scrollHeight: 900, clientHeight: 300 };
     chat.messagesContainer = { nativeElement: el };
@@ -288,7 +350,7 @@ describe('Chat messages', () => {
     expect([el.scrollTop, service.markRead.calls.count(), buzz.calls.count()]).toEqual([0, 0, 1]);
     el.scrollTop = 600; chat.onMessagesScroll({ target: el } as any);
     poll([message(1), message(2)]); chat.ngAfterViewChecked();
-    expect([el.scrollTop, service.markRead.calls.count()]).toEqual([900, 1]);
+    expect([el.scrollTop, service.markRead.calls.count()]).toEqual([900, 2]);
     chat.backToSidebar();
     expect(chat.sidebarVisible).toBeTrue();
   });

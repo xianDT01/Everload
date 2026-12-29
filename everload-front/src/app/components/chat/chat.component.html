@@ -12,36 +12,44 @@
       <mat-icon aria-hidden="true">expand_more</mat-icon>
     </a>
   </header>
-<div class="chat-container" [class.chat-modern]="!embedded" [class.chat-xp]="embedded && !!desktopConversation" [ngClass]="'theme-' + currentTheme">
+<div class="chat-container" [class.chat-modern]="!embedded" [class.chat-xp]="embedded && !!desktopConversation" [ngClass]="embedded ? 'theme-' + currentTheme : ''" [style.--cc-accent]="embedded ? null : accent">
+
+  <!-- Picture of a conversation: its own, the faces of its members or an initial -->
+  <ng-template #face let-group>
+    <img *ngIf="getGroupAvatarUrl(group) as picture; else drawn" [src]="picture" [alt]="getGroupDisplayName(group)" />
+    <ng-template #drawn>
+      <span class="faces" *ngIf="group.type === 'GROUP' && (group.faces?.length ?? 0) > 1; else single" [attr.data-count]="group.faces!.length">
+        <i *ngFor="let one of group.faces" [style.--person]="personColor(one.username)"><img *ngIf="one.avatarUrl; else letter" [src]="resolveAvatarUrl(one.avatarUrl)" alt="" /><ng-template #letter>{{ getInitials(one.username) }}</ng-template></i>
+      </span>
+      <ng-template #single>
+        <mat-icon *ngIf="isAnnouncementGroup(group); else initial" aria-hidden="true">campaign</mat-icon>
+        <ng-template #initial><span class="initial">{{ getInitials(getGroupDisplayName(group)) }}</span></ng-template>
+      </ng-template>
+    </ng-template>
+  </ng-template>
 
   <!-- ═══ SIDEBAR ═══════════════════════════════════════════════════════ -->
   <aside class="chat-sidebar" *ngIf="!desktopConversation" [class.hidden]="!sidebarVisible">
     <div class="sidebar-header">
       <button *ngIf="embedded" class="back-btn" (click)="goHome()" [title]="'CHAT.BACK_TO_HOME' | translate"><mat-icon>arrow_back</mat-icon></button>
       <span class="sidebar-title">{{ 'CHAT.MESSAGES_TITLE' | translate }}</span>
-      <button *ngIf="!embedded" class="chat-icon-btn compose-chat" (click)="openPrivateChatModal()" [title]="'CHAT.PRIVATE_CHAT' | translate" [attr.aria-label]="'CHAT.PRIVATE_CHAT' | translate"><mat-icon>edit_square</mat-icon></button>
-      <div class="theme-picker-wrap">
-        <button class="theme-toggle-btn" (click)="toggleThemePicker()" [title]="'CHAT.APPEARANCE' | translate" [attr.aria-label]="'CHAT.APPEARANCE' | translate" [attr.aria-expanded]="showThemePicker"><mat-icon>palette</mat-icon></button>
-        <div class="theme-picker-panel" *ngIf="showThemePicker">
-          <button type="button" *ngFor="let t of themes"
-               class="theme-dot"
-               [class.active]="currentTheme === t.id"
-               [style.background]="t.color"
-               (click)="applyTheme(t.id)"
-               [title]="t.label" [attr.aria-label]="t.label" [attr.aria-pressed]="currentTheme === t.id">
-          </button>
+      <div class="new-wrap">
+        <button type="button" class="new-chat" (click)="showNewMenu = !showNewMenu" [attr.aria-expanded]="showNewMenu" aria-haspopup="true"><mat-icon aria-hidden="true">add</mat-icon>{{ 'CHAT.NEW' | translate }}</button>
+        <div class="new-menu" *ngIf="showNewMenu">
+          <button type="button" class="btn-new-private" (click)="showNewMenu = false; openPrivateChatModal()"><mat-icon aria-hidden="true">chat_bubble_outline</mat-icon>{{ 'CHAT.PRIVATE_CHAT' | translate }}</button>
+          <button type="button" class="btn-new-group" (click)="showNewMenu = false; openCreateGroup()"><mat-icon aria-hidden="true">group_add</mat-icon>{{ 'CHAT.NEW_GROUP' | translate }}</button>
         </div>
       </div>
     </div>
 
     <div class="sidebar-search">
-      <mat-icon *ngIf="!embedded" aria-hidden="true">search</mat-icon>
+      <mat-icon aria-hidden="true">search</mat-icon>
       <input type="search" [(ngModel)]="groupSearch" [placeholder]="'CHAT.SEARCH_CONVERSATIONS' | translate" [attr.aria-label]="'CHAT.SEARCH_CONVERSATIONS' | translate" />
     </div>
-    <div class="conversation-filters" *ngIf="!embedded" role="group" [attr.aria-label]="'CHAT.FILTER_CONVERSATIONS' | translate">
+    <div class="conversation-filters" role="group" [attr.aria-label]="'CHAT.FILTER_CONVERSATIONS' | translate">
       <button type="button" [class.selected]="conversationFilter === 'all'" [attr.aria-pressed]="conversationFilter === 'all'" (click)="conversationFilter = 'all'">{{ 'CHAT.FILTER_ALL' | translate }}</button>
-      <button type="button" [class.selected]="conversationFilter === 'online'" [attr.aria-pressed]="conversationFilter === 'online'" (click)="conversationFilter = 'online'"><span class="filter-online-dot"></span>{{ 'CHAT.ONLINE' | translate }}</button>
-      <button type="button" [class.selected]="conversationFilter === 'unread'" [attr.aria-pressed]="conversationFilter === 'unread'" (click)="conversationFilter = 'unread'">{{ 'CHAT.UNREAD' | translate }}</button>
+      <button type="button" [class.selected]="conversationFilter === 'online'" [attr.aria-pressed]="conversationFilter === 'online'" (click)="conversationFilter = 'online'">{{ 'CHAT.ONLINE' | translate }}</button>
+      <button type="button" [class.selected]="conversationFilter === 'unread'" [attr.aria-pressed]="conversationFilter === 'unread'" (click)="conversationFilter = 'unread'">{{ 'CHAT.UNREAD' | translate }}<ng-container *ngIf="unreadTotal"> · {{ unreadTotal > 99 ? '99+' : unreadTotal }}</ng-container></button>
     </div>
 
     <div class="group-list">
@@ -55,48 +63,34 @@
         *ngFor="let group of filteredGroups; trackBy: trackByGroupId"
         class="group-item"
         [class.active]="selectedGroup?.id === group.id"
+        [class.unread]="unread(group)"
         [class.announcement]="isAnnouncementGroup(group)"
         role="button" tabindex="0"
         [attr.aria-pressed]="selectedGroup?.id === group.id"
         (keydown.enter)="selectGroup(group)" (keydown.space)="$event.preventDefault(); selectGroup(group)"
         (click)="selectGroup(group)">
         <div class="group-avatar-wrap">
-          <div class="group-avatar" [class.announcement-avatar]="isAnnouncementGroup(group)">
-            <img *ngIf="getGroupAvatarUrl(group)" [src]="getGroupAvatarUrl(group)!" class="group-avatar-img" [alt]="getGroupDisplayName(group)" />
-            <span *ngIf="!getGroupAvatarUrl(group)">{{ group.type === 'PRIVATE' ? getInitials(getGroupDisplayName(group)) : getGroupIcon(group) }}</span>
+          <div class="group-avatar" [class.announcement-avatar]="isAnnouncementGroup(group)" [class.squared]="group.type !== 'PRIVATE'" [style.--person]="personColor(getGroupDisplayName(group))">
+            <ng-container *ngTemplateOutlet="face; context: { $implicit: group }"></ng-container>
           </div>
           <!-- Online dot for private chats -->
-          <span *ngIf="group.type === 'PRIVATE'"
-                class="presence-dot"
-                [class.presence-dot--online]="isPartnerOnline(group)"
-                [class.presence-dot--offline]="!isPartnerOnline(group)"
-                [title]="(isPartnerOnline(group) ? 'CHAT.ONLINE' : 'CHAT.OFFLINE') | translate">
-          </span>
+          <span *ngIf="isPartnerOnline(group)" class="presence-dot presence-dot--online" [title]="'CHAT.ONLINE' | translate"></span>
         </div>
         <div class="group-info">
           <div class="group-name-row">
-            <span class="group-name" [class.group-name-unread]="chatService.isGroupUnread(group) && selectedGroup?.id !== group.id">{{ getGroupDisplayName(group) }}</span>
-            <span class="group-time" [class.group-time-unread]="chatService.isGroupUnread(group) && selectedGroup?.id !== group.id" *ngIf="group.lastMessageTime">{{ formatTime(group.lastMessageTime) }}</span>
+            <span class="group-name">{{ getGroupDisplayName(group) }}</span>
+            <mat-icon *ngIf="isGroupMuted(group)" class="muted-mark" [title]="'CHAT.MUTED' | translate">notifications_off</mat-icon>
+            <span class="group-time" *ngIf="group.lastMessageTime">{{ formatTime(group.lastMessageTime) }}</span>
           </div>
           <div class="group-preview">
-            <span class="last-message" *ngIf="group.lastMessage">{{ group.lastMessage }}</span>
-            <span class="no-messages" *ngIf="!group.lastMessage">{{ 'CHAT.NO_MESSAGES_YET' | translate }}</span>
-            <span class="unread-dot" *ngIf="chatService.isGroupUnread(group) && selectedGroup?.id !== group.id"></span>
+            <span class="last-message" *ngIf="draftOf(group) as draft; else lastMessage"><em>{{ 'CHAT.DRAFT' | translate }}</em> {{ draft }}</span>
+            <ng-template #lastMessage><span class="last-message">{{ group.lastMessage ? previewOf(group) : ('CHAT.NO_MESSAGES_YET' | translate) }}</span></ng-template>
+            <b class="unread-count" *ngIf="unread(group) as count" [attr.aria-label]="count + ' ' + ('CHAT.UNREAD' | translate)">{{ count > 99 ? '99+' : count }}</b>
           </div>
-          <span *ngIf="isAnnouncementGroup(group)" class="official-badge">{{ 'CHAT.OFFICIAL' | translate }}</span>
-          <span *ngIf="isGroupMuted(group)" class="muted-badge" title="Silenciado">🔕</span>
         </div>
       </div>
     </div>
 
-    <div class="sidebar-actions">
-      <button class="btn-new-group" (click)="openCreateGroup()">
-        <mat-icon aria-hidden="true">group_add</mat-icon> {{ 'CHAT.NEW_GROUP' | translate }}
-      </button>
-      <button class="btn-new-private" (click)="openPrivateChatModal()">
-        <mat-icon aria-hidden="true">chat_bubble_outline</mat-icon> {{ 'CHAT.PRIVATE_CHAT' | translate }}
-      </button>
-    </div>
     <a class="sidebar-account" routerLink="/profile" *ngIf="!embedded" [title]="'PROFILE.SETTINGS' | translate">
       <span class="account-avatar"><img *ngIf="authService.getAvatarUrl() as avatar; else accountInitial" [src]="avatar" [alt]="currentUsername" /><ng-template #accountInitial>{{ getInitials(currentUsername) }}</ng-template><i></i></span>
       <span class="account-copy"><strong>{{ currentUsername }}</strong><small>{{ 'CHAT.ONLINE' | translate }}</small></span>
@@ -109,8 +103,8 @@
 
     <!-- Empty state -->
     <div class="empty-chat" *ngIf="!selectedGroup">
-      <div class="empty-icon">💬</div>
-      <h2>EverLoad Chat</h2>
+      <mat-icon class="empty-icon" aria-hidden="true">forum</mat-icon>
+      <h2>{{ 'CHAT.MESSAGES_TITLE' | translate }}</h2>
       <p>{{ 'CHAT.SELECT_CONVERSATION' | translate }}</p>
     </div>
 
@@ -120,9 +114,8 @@
       <div class="chat-header">
         <button *ngIf="!desktopConversation" class="mobile-back" (click)="backToSidebar()" [attr.aria-label]="'CHAT.MESSAGES_TITLE' | translate"><mat-icon>arrow_back</mat-icon></button>
         <div class="chat-header-avatar-wrap">
-          <div class="chat-header-avatar" [class.announcement-avatar]="isAnnouncementGroup(selectedGroup)">
-            <img *ngIf="getGroupAvatarUrl(selectedGroup)" [src]="getGroupAvatarUrl(selectedGroup)!" class="header-avatar-img" [alt]="getGroupDisplayName(selectedGroup)" />
-            <span *ngIf="!getGroupAvatarUrl(selectedGroup)">{{ selectedGroup.type === 'PRIVATE' ? getInitials(getGroupDisplayName(selectedGroup)) : getGroupIcon(selectedGroup) }}</span>
+          <div class="chat-header-avatar" [class.announcement-avatar]="isAnnouncementGroup(selectedGroup)" [class.squared]="selectedGroup.type !== 'PRIVATE'" [style.--person]="personColor(getGroupDisplayName(selectedGroup))">
+            <ng-container *ngTemplateOutlet="face; context: { $implicit: selectedGroup }"></ng-container>
           </div>
           <!-- Online dot in header for private chats -->
           <span *ngIf="selectedGroup.type === 'PRIVATE'"
@@ -134,10 +127,14 @@
         <div class="chat-header-info" (click)="openGroupInfo()" (keydown.enter)="openGroupInfo()" (keydown.space)="$event.preventDefault(); openGroupInfo()" [attr.role]="selectedGroup.type !== 'PRIVATE' ? 'button' : null" [attr.tabindex]="selectedGroup.type !== 'PRIVATE' ? 0 : null" [style.cursor]="selectedGroup.type !== 'PRIVATE' ? 'pointer' : 'default'" [title]="selectedGroup.type !== 'PRIVATE' ? ('CHAT.GROUP_INFO' | translate) : ''">
           <span class="chat-header-name">{{ getGroupDisplayName(selectedGroup) }}</span>
           <span class="chat-header-sub">
-            <span class="chat-header-presence">{{ getPresenceSubtitle(selectedGroup) }}</span>
+            <span class="chat-header-presence">{{ headerSubtitle(selectedGroup) }}</span>
             <span *ngIf="isAnnouncementGroup(selectedGroup)" class="official-badge-sm">{{ 'CHAT.OFFICIAL_CHANNEL' | translate }}</span>
           </span>
         </div>
+        <button class="chat-search-toggle-btn"
+                (click)="toggleSearch()"
+                [class.active]="searchMode"
+                [title]="'CHAT.SEARCH_TOGGLE' | translate" [attr.aria-label]="'CHAT.SEARCH_TOGGLE' | translate"><mat-icon>search</mat-icon></button>
         <div class="mute-wrap" *ngIf="selectedGroup && selectedGroup.type !== 'ANNOUNCEMENT'">
           <button class="chat-mute-btn"
                   (click)="toggleMutePicker()"
@@ -147,7 +144,7 @@
           </button>
           <div class="mute-picker" *ngIf="showMutePicker">
             <div role="button" tabindex="0" class="mute-option" *ngIf="selectedGroup && isGroupMuted(selectedGroup)" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="unmuteGroup()">
-              ✅ {{ 'CHAT.UNMUTE' | translate }}
+              {{ 'CHAT.UNMUTE' | translate }}
             </div>
             <div role="button" tabindex="0" class="mute-option" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="muteGroup(3600000)">{{ 'CHAT.MUTE_1H' | translate }}</div>
             <div role="button" tabindex="0" class="mute-option" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="muteGroup(28800000)">{{ 'CHAT.MUTE_8H' | translate }}</div>
@@ -155,10 +152,6 @@
             <div role="button" tabindex="0" class="mute-option" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="muteGroup('forever')">{{ 'CHAT.MUTE_FOREVER' | translate }}</div>
           </div>
         </div>
-        <button class="chat-search-toggle-btn"
-                (click)="toggleSearch()"
-                [class.active]="searchMode"
-                [title]="'CHAT.SEARCH_TOGGLE' | translate" [attr.aria-label]="'CHAT.SEARCH_TOGGLE' | translate"><mat-icon>search</mat-icon></button>
         <button *ngIf="desktopConversation && canSendMessage()" type="button" class="chat-search-toggle-btn" [disabled]="buzzBusy" (click)="sendDesktopBuzz()" [title]="'WINDOWS.MSN_BUZZ_TOOLTIP' | translate" [attr.aria-label]="'WINDOWS.MSN_BUZZ_TOOLTIP' | translate"><mat-icon>vibration</mat-icon></button>
 
         <!-- Chat options menu -->
@@ -166,7 +159,7 @@
           <button class="chat-options-btn"
                   #chatOptionsBtnRef
                   (click)="toggleChatOptions()"
-                  [title]="'CHAT.OPTIONS' | translate" [attr.aria-label]="'CHAT.OPTIONS' | translate"><mat-icon>more_vert</mat-icon></button>
+                  [title]="'CHAT.OPTIONS' | translate" [attr.aria-label]="'CHAT.OPTIONS' | translate"><mat-icon>more_horiz</mat-icon></button>
           <div class="chat-options-panel" *ngIf="showChatOptions" #chatOptionsPanelRef>
             <button class="chat-option-item" (click)="confirmClear()">
               <mat-icon aria-hidden="true">delete_sweep</mat-icon>{{ 'CHAT.CLEAR_MESSAGES' | translate }}
@@ -187,7 +180,7 @@
           [placeholder]="'CHAT.SEARCH_MESSAGES' | translate"
           class="chat-search-input" />
         <span class="search-count" *ngIf="searchResults !== null">{{ searchResults.length }}</span>
-        <button class="search-clear-btn" *ngIf="searchQuery" (click)="clearSearch()">✕</button>
+        <button class="search-clear-btn" *ngIf="searchQuery" (click)="clearSearch()" [attr.aria-label]="'COMMON.CLOSE' | translate"><mat-icon>close</mat-icon></button>
       </div>
 
       <!-- Messages -->
@@ -202,6 +195,8 @@
             <p>{{ 'CHAT.SEARCH_NO_RESULTS' | translate }}</p>
           </div>
 
+          <div class="older" *ngIf="hasOlder && !searchMode" role="status">{{ (loadingOlder ? 'COMMON.LOADING' : 'CHAT.OLDER_HINT') | translate }}</div>
+
           <ng-container *ngFor="let msg of displayMessages; let i = index; trackBy: trackByMessageId">
 
           <!-- Date separator -->
@@ -215,7 +210,11 @@
             [class.other]="!isOwnMessage(msg)"
             [class.group-first]="isFirstInGroup(i)"
             [class.group-last]="isLastInGroup(i)"
-            (mouseenter)="hoveredMessageId = msg.id"
+            [class.with-menu]="reactingTo === msg.id || menuFor === msg.id"
+            [style.--person]="personColor(msg.senderUsername)"
+            tabindex="0"
+            (focusin)="hover(msg)"
+            (mouseenter)="hover(msg)"
             (mouseleave)="hoveredMessageId = null">
 
             <!-- Avatar for others — space always reserved, only shown on last message in group -->
@@ -228,27 +227,26 @@
               <span class="msg-sender" *ngIf="!isOwnMessage(msg) && isFirstInGroup(i)">{{ msg.senderUsername }}</span>
 
               <!-- Quoted reply (only shown on messages that ARE a reply) -->
-              <div class="reply-quote" *ngIf="msg.replyToId">
+              <div class="reply-quote" *ngIf="msg.replyToId && msg.messageType !== 'TEXT'" [style.--person]="personColor(msg.replyToSender)">
                 <span class="reply-quote-sender">{{ msg.replyToSender }}</span>
                 <span class="reply-quote-content">{{ msg.replyToContent }}</span>
               </div>
 
               <!-- Mensaje de texto normal -->
-              <div *ngIf="!isYoutubeShare(msg) && !isBuzz(msg) && msg.messageType !== 'STICKER' && msg.messageType !== 'ROOM'"
+              <div *ngIf="msg.messageType === 'TEXT'"
                 class="message-bubble"
                 [class.own-bubble]="isOwnMessage(msg)"
                 [class.other-bubble]="!isOwnMessage(msg)">
+                <div class="reply-quote" *ngIf="msg.replyToId" [style.--person]="personColor(msg.replyToSender)">
+                  <span class="reply-quote-sender">{{ msg.replyToSender }}</span>
+                  <span class="reply-quote-content">{{ msg.replyToContent }}</span>
+                </div>
                 <span class="msg-text" [innerHTML]="msg.content | mentionHighlight:currentUsername"></span>
                 <div class="msg-footer">
                   <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
                   <span class="msg-edited" *ngIf="msg.edited"> · {{ 'CHAT.EDITED' | translate }}</span>
                   <span class="msg-ticks" *ngIf="getTickStatus(msg) as tick" [class.ticks-read]="tick === 'read'">
                     {{ tick === 'read' ? '✓✓' : '✓' }}
-                  </span>
-                  <!-- Inline action buttons — appear in the footer on hover, always clickable -->
-                  <span class="msg-inline-actions" *ngIf="hoveredMessageId === msg.id && canSendMessage()">
-                    <button class="msg-inline-btn" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate">↩</button>
-                    <button class="msg-inline-btn" (click)="copyMessage(msg)" [title]="'CHAT.COPY_MESSAGE' | translate">⎘</button>
                   </span>
                 </div>
               </div>
@@ -265,7 +263,6 @@
                   <button *ngIf="packOffer?.messageId === msg.id" type="button" class="msg-inline-btn sticker-pack-offer" [disabled]="savingSticker !== null" (click)="savePack(msg)">{{ 'CHAT.STICKER_PACK_SAVE' | translate:packOffer }}</button>
                   <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
                   <span class="msg-ticks" *ngIf="getTickStatus(msg) as tick" [class.ticks-read]="tick === 'read'">{{ tick === 'read' ? '✓✓' : '✓' }}</span>
-                  <button *ngIf="canSendMessage()" type="button" class="msg-inline-btn" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate" [attr.aria-label]="'CHAT.REPLY' | translate"><mat-icon>reply</mat-icon></button>
                 </div>
               </div>
 
@@ -274,8 +271,16 @@
                 <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
               </div>
 
+              <div *ngIf="msg.messageType === 'SONG'" class="song-message">
+                <app-chat-song [message]="msg"></app-chat-song>
+                <div class="msg-footer">
+                  <span class="msg-time">{{ formatMessageTime(msg.sentAt) }}</span>
+                  <span class="msg-ticks" *ngIf="getTickStatus(msg) as tick" [class.ticks-read]="tick === 'read'">{{ tick === 'read' ? '✓✓' : '✓' }}</span>
+                </div>
+              </div>
+
               <div *ngIf="isBuzz(msg)" class="buzz-message" [class.own-buzz]="isOwnMessage(msg)">
-                <span>{{ isOwnMessage(msg) ? 'Has enviado un zumbido' : msg.senderUsername + ' te ha enviado un zumbido' }}</span>
+                <span>{{ (isOwnMessage(msg) ? 'CHAT.BUZZ_SENT' : 'CHAT.BUZZ_RECEIVED') | translate:{ name: msg.senderUsername } }}</span>
                 <small>{{ formatMessageTime(msg.sentAt) }}</small>
               </div>
 
@@ -290,19 +295,15 @@
                   <p class="yt-card-title">{{ msg.videoTitle || msg.videoId }}</p>
                   <p class="yt-card-channel" *ngIf="msg.channelTitle">{{ msg.channelTitle }}</p>
                   <div class="yt-card-actions">
-                    <button class="yt-btn yt-btn-video" (click)="downloadFromChat(msg.videoId!, 'video')" title="Descargar vídeo">
-                      🎬 Vídeo
+                    <button class="yt-btn yt-btn-video" (click)="downloadFromChat(msg.videoId!, 'video')" [title]="'CHAT.DOWNLOAD_VIDEO' | translate">
+                      🎬 {{ 'CHAT.VIDEO' | translate }}
                     </button>
-                    <button class="yt-btn yt-btn-music" (click)="downloadFromChat(msg.videoId!, 'music')" title="Descargar audio">
+                    <button class="yt-btn yt-btn-music" (click)="downloadFromChat(msg.videoId!, 'music')" [title]="'CHAT.DOWNLOAD_AUDIO' | translate">
                       🎵 Audio
                     </button>
                     <button class="yt-btn yt-btn-yt" (click)="openInYoutube(msg.videoId!)" [title]="'OPEN_IN_YOUTUBE' | translate">
                       🔗
                     </button>
-                    <span class="msg-inline-actions yt-inline-actions" *ngIf="hoveredMessageId === msg.id && canSendMessage()">
-                      <button class="msg-inline-btn" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate">↩</button>
-                      <button class="msg-inline-btn" (click)="copyMessage(msg)" [title]="'CHAT.COPY_MESSAGE' | translate">⎘</button>
-                    </span>
                   </div>
                 </div>
                 <div class="yt-card-footer">
@@ -313,7 +314,23 @@
                 </div>
               </div>
 
-              <button *ngIf="canDeleteAnnouncementMessage()" type="button" class="message-delete-btn" (click)="confirmDeleteMessage(msg)" [title]="'CHAT.DELETE_MESSAGE' | translate" [attr.aria-label]="'CHAT.DELETE_MESSAGE' | translate"><mat-icon>delete_outline</mat-icon></button>
+              <div class="msg-reactions" *ngIf="msg.reactions?.length">
+                <button type="button" *ngFor="let one of msg.reactions" [class.mine]="one.mine" (click)="react(msg, one.emoji)" [title]="one.users.join(', ')" [attr.aria-pressed]="one.mine" [attr.aria-label]="one.emoji + ' ' + one.users.join(', ')">{{ one.emoji }} <span>{{ one.users.length }}</span></button>
+              </div>
+
+              <div class="msg-tools" *ngIf="showsTools(msg)">
+                <div class="msg-tools-bar">
+                  <button type="button" (click)="toggleReactions(msg)" [attr.aria-expanded]="reactingTo === msg.id" [title]="'CHAT.REACT' | translate" [attr.aria-label]="'CHAT.REACT' | translate"><mat-icon>add_reaction</mat-icon></button>
+                  <button type="button" *ngIf="canSendMessage()" (click)="setReply(msg)" [title]="'CHAT.REPLY' | translate" [attr.aria-label]="'CHAT.REPLY' | translate"><mat-icon>reply</mat-icon></button>
+                  <button type="button" *ngIf="canEdit(msg)" (click)="startEdit(msg)" [title]="'CHAT.EDIT_MESSAGE' | translate" [attr.aria-label]="'CHAT.EDIT_MESSAGE' | translate"><mat-icon>edit</mat-icon></button>
+                  <button type="button" (click)="toggleMenu(msg)" [attr.aria-expanded]="menuFor === msg.id" [title]="'CHAT.MORE' | translate" [attr.aria-label]="'CHAT.MORE' | translate"><mat-icon>more_horiz</mat-icon></button>
+                </div>
+                <div class="msg-pick" *ngIf="reactingTo === msg.id"><button type="button" *ngFor="let emoji of reactions" (click)="react(msg, emoji)" [attr.aria-label]="emoji">{{ emoji }}</button></div>
+                <div class="msg-menu" *ngIf="menuFor === msg.id">
+                  <button type="button" (click)="copyMessage(msg)"><mat-icon aria-hidden="true">content_copy</mat-icon>{{ 'CHAT.COPY_MESSAGE' | translate }}</button>
+                  <button type="button" class="danger" *ngIf="canDeleteMessage(msg)" (click)="confirmDeleteMessage(msg)"><mat-icon aria-hidden="true">delete_outline</mat-icon>{{ 'CHAT.DELETE_MESSAGE' | translate }}</button>
+                </div>
+              </div>
             </div>
           </div>
           </ng-container>
@@ -322,12 +339,20 @@
 
       <!-- Input area -->
       <div class="chat-input-area">
+        <button type="button" class="jump-newest" *ngIf="newBelow" (click)="goToNewest()"><mat-icon aria-hidden="true">arrow_downward</mat-icon>{{ (newBelow === 1 ? 'CHAT.NEW_MESSAGE' : 'CHAT.NEW_MESSAGES') | translate:{ count: newBelow } }}</button>
         <div *ngIf="!canSendMessage()" class="readonly-notice">
-          🔇 {{ 'CHAT.ANNOUNCEMENT_READONLY' | translate }}
+          {{ 'CHAT.ANNOUNCEMENT_READONLY' | translate }}
         </div>
         <div *ngIf="canSendMessage()" class="input-wrapper">
           <!-- Reply preview -->
-          <div class="reply-preview" *ngIf="replyTo">
+          <div class="reply-preview" *ngIf="editing">
+            <div class="reply-preview-body">
+              <span class="reply-preview-label">{{ 'CHAT.EDITING' | translate }}</span>
+              <span class="reply-preview-content">{{ replyPreview(editing) }}</span>
+            </div>
+            <button class="reply-cancel-btn" (click)="cancelEdit()" [title]="'CHAT.CANCEL_EDIT' | translate" [attr.aria-label]="'CHAT.CANCEL_EDIT' | translate">✕</button>
+          </div>
+          <div class="reply-preview" *ngIf="replyTo" [style.--person]="personColor(replyTo.senderUsername)">
             <div class="reply-preview-body">
               <span class="reply-preview-label">{{ 'CHAT.REPLY_TO' | translate }}</span>
               <span class="reply-preview-sender">{{ replyTo.senderUsername }}</span>
@@ -362,13 +387,15 @@
               #emojiBtnRef
               (click)="toggleEmojiPicker()"
               [attr.aria-expanded]="emojiPickerOpen" [title]="'CHAT.EXPRESSIONS' | translate" [attr.aria-label]="'CHAT.EXPRESSIONS' | translate"><mat-icon>sentiment_satisfied_alt</mat-icon></button>
+            <button *ngIf="!editing" class="emoji-trigger-btn song-btn" type="button" [disabled]="songBusy" [class.idle]="!playingTitle" (click)="sendSong()"
+              [title]="('CHAT.SEND_SONG' | translate) + (playingTitle ? ': ' + playingTitle : '')" [attr.aria-label]="'CHAT.SEND_SONG' | translate"><mat-icon>music_note</mat-icon></button>
             <textarea
               #messageTextarea
               [(ngModel)]="messageInput"
               (keydown)="onKeyDown($event)"
               (input)="onInput($event)"
               (blur)="onTextareaBlur()"
-              [placeholder]="'CHAT.MESSAGE_PLACEHOLDER' | translate"
+              [placeholder]="embedded ? ('CHAT.MESSAGE_PLACEHOLDER' | translate) : ('CHAT.WRITE_TO' | translate:{ name: getGroupDisplayName(selectedGroup) })"
               [attr.aria-label]="'CHAT.MESSAGE_PLACEHOLDER' | translate"
               rows="1"
               class="message-input"
@@ -379,7 +406,7 @@
               (click)="sendMessage()"
               [disabled]="!messageInput.trim()"
               [title]="'CHAT.SEND' | translate" [attr.aria-label]="'CHAT.SEND' | translate">
-              <mat-icon>arrow_upward</mat-icon>
+              <mat-icon>{{ editing ? 'check' : 'arrow_upward' }}</mat-icon>
             </button>
           </div>
         </div>

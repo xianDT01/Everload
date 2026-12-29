@@ -9,6 +9,7 @@ import { NotificationService } from './services/notification.service';
 import { MaintenanceService, MaintenanceState } from './services/maintenance.service';
 import { PwaUpdateService } from './services/pwa-update.service';
 import { ApiBaseService } from './services/api-base.service';
+import { playNoticeSound, wantsNotice } from './services/notice-preferences';
 import { RoomCallsService } from './services/room-calls.service';
 import { PlayerPreferencesService, floatingPlayerMode, FloatingPlayerMode } from './services/player-preferences.service';
 
@@ -102,7 +103,8 @@ export class AppComponent implements OnInit, OnDestroy {
         // Subscribe to new message alerts for toast notifications (global)
         this.alertSub?.unsubscribe();
         this.alertSub = this.chatService.newMessageAlert$.subscribe(alert => {
-          if (this.chatService.desktopNotices?.()) return;
+          if (this.chatService.desktopNotices?.() || !wantsNotice('chat')) return;
+          if (wantsNotice('sound')) playNoticeSound();
           // For private chats show "sender_name" as title; for groups show "group: sender"
           const title = alert.isPrivate
             ? alert.senderName

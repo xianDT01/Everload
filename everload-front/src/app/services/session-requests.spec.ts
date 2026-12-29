@@ -201,6 +201,14 @@ describe('Session', () => {
     notices.markRead(3).subscribe(); expect(http.expectOne('http://back/api/notifications/3/read').request.method).toBe('POST');
   });
 
+  it('opens the addresses of a message without the punctuation around them', () => {
+    const sanitizer = TestBed.inject(DomSanitizer);
+    const html = sanitizer.sanitize(1, new MentionHighlightPipe(sanitizer).transform('mira (https://www.a.test/x?a=1&b="><b>), @leo', 'ana'))!;
+    expect(html).toContain('<a href="https://www.a.test/x?a=1&amp;b=" target="_blank" rel="noopener noreferrer">a.test/x?a=1&amp;b=</a>&quot;&gt;&lt;b&gt;)');
+    expect(html).toContain('<span class="mention">@leo</span>');
+    expect(new MentionHighlightPipe(sanitizer).transform('javascript:alert(1)').toString()).not.toContain('<a ');
+  });
+
   it('highlights mentions without letting a message write HTML', () => {
     const sanitizer = TestBed.inject(DomSanitizer);
     const html = new MentionHighlightPipe(sanitizer).transform('<img onerror=x> & @ana @leo', 'ana');

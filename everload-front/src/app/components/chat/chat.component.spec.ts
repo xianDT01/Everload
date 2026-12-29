@@ -137,11 +137,11 @@ describe('ChatComponent conversations', () => {
     users.next({ username: 'Demo', role: 'ADMIN' });
     chat.selectedGroup = { ...group, type: 'ANNOUNCEMENT', currentUserRole: 'ADMIN' };
     expect(chat.canManageChat()).toBeTrue();
-    expect(chat.canDeleteAnnouncementMessage()).toBeTrue();
+    expect(chat.canDeleteMessage({ senderUsername: "Other" } as any)).toBeTrue();
     expect(chat.canDeleteChat()).toBeFalse();
     users.next({ username: 'Demo', role: 'NAS_USER' });
     expect(chat.canManageChat()).toBeFalse();
-    expect(chat.canDeleteAnnouncementMessage()).toBeFalse();
+    expect(chat.canDeleteMessage({ senderUsername: "Other" } as any)).toBeFalse();
   });
 
   it('deletes only the confirmed announcement and keeps replies without the removed quote', () => {

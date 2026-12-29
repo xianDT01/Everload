@@ -9,54 +9,81 @@ describe('UserProfileComponent actions', () => {
   const down = () => throwError(() => new Error('down'));
   const data = (extra: object = {}) => ({ id: 1, username: 'ana maria', email: 'a@example.com', role: 'ADMIN', avatarUrl: '/api/a.png', ...extra });
 
+  const session = (id: number, current = false) => ({ id, device: 'okhttp/4', createdAt: '', lastUsedAt: new Date().toISOString(), current });
+  let sessions: any[];
+  let translate: any;
+
   beforeEach(() => {
-    http = { get: jasmine.createSpy().and.returnValue(of(data())), put: jasmine.createSpy() };
+    localStorage.removeItem('everload_notices');
+    sessions = [session(2), session(1, true), session(3)];
+    http = { get: jasmine.createSpy().and.callFake((url: string) => of(url.endsWith('/sessions') ? sessions : data())), put: jasmine.createSpy(), delete: jasmine.createSpy() };
     auth = { uploadAvatar: jasmine.createSpy(), removeAvatar: jasmine.createSpy(), updateStoredUser: jasmine.createSpy(), updateToken: jasmine.createSpy() };
-    music = { favoriteChanges$: new Subject(), mainPlayer: { state$: new BehaviorSubject<any>({ currentTrack: null, pathId: null }), seek: jasmine.createSpy(), setVolume: jasmine.createSpy() },
-      checkFavorite: jasmine.createSpy().and.returnValue(of({ isFavorite: true })), toggleFavorite: jasmine.createSpy(),
-      hasCoverToShow: () => true, getCoverUrlWithCache: (id: number, path: string) => `${id}/${path}` };
-    page = new UserProfileComponent(http, auth, { backendUrl: 'http://back' } as any, { navigate: jasmine.createSpy() } as any, { instant: (k: string) => k } as any,
-      { accept: () => undefined, style$: { value: null } } as any, music);
+    music = { mainPlayer: { state$: new BehaviorSubject<any>({ currentTrack: null, pathId: null }) }, hasCoverToShow: () => true, getCoverUrlWithCache: (id: number, path: string) => `${id}/${path}` };
+    translate = { instant: (k: string) => k, use: jasmine.createSpy() };
+    page = new UserProfileComponent(http, auth, { backendUrl: 'http://back' } as any, translate, { accept: () => undefined, style$: { value: null } } as any, music);
     page.ngOnInit();
   });
-  afterEach(() => page.ngOnDestroy());
+  afterEach(() => { page.ngOnDestroy(); localStorage.removeItem('everload_notices'); localStorage.removeItem('chat_theme'); localStorage.removeItem('language'); });
 
-  it('draws the initials, the picture and the badge', () => {
-    expect([page.initials, page.avatarUrl, page.getRoleBadge()] as any[]).toEqual(['AM', 'http://back/api/a.png', 'badge-admin']);
-    page.profile = data({ username: 'leo', avatarUrl: 'https://img/x.png', role: 'NAS_USER' }) as any;
-    expect([page.initials, page.avatarUrl, page.getRoleBadge()] as any[]).toEqual(['LE', 'https://img/x.png', 'badge-nas']);
+  it('draws the initials, the picture, the role and since when', () => {
+    expect([page.initials, page.avatarUrl, page.roleLabel, page.since] as any[]).toEqual(['AM', 'http://back/api/a.png', 'PROFILE.ROLE_ADMIN', '']);
+    page.language = 'es';
+    page.profile = data({ username: 'leo', avatarUrl: 'https://img/x.png', role: 'NAS_USER', createdAt: '2026-03-04T10:00:00' }) as any;
+    expect([page.initials, page.avatarUrl, page.roleLabel, page.since] as any[]).toEqual(['LE', 'https://img/x.png', 'PROFILE.ROLE_NAS', 'marzo de 2026']);
     page.profile = null;
-    expect([page.initials, page.avatarUrl, page.getRoleBadge()] as any[]).toEqual(['?', null, 'badge-basic']);
+    expect([page.initials, page.avatarUrl, page.roleLabel] as any[]).toEqual(['?', null, 'PROFILE.ROLE_BASIC']);
     http.get.and.returnValue(down());
     page.loadProfile();
     expect(page.profileError).toBe('PROFILE.ERROR_LOAD');
-    page.scrollTo('datos');
-    expect(page.activeSection).toBe('datos');
-    page.goBack();
-    expect((page as any).router.navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('previews the song that plays and marks it, not the next one', () => {
+  it('shows the song that plays', () => {
     expect([page.trackTitle, page.trackArtist, page.coverUrl] as any[]).toEqual(['Everload', 'PROFILE.NO_PLAYBACK', null]);
-    page.likePreview();
-    expect(music.toggleFavorite).not.toHaveBeenCalled();
+    page.coverFailed = true;
     music.mainPlayer.state$.next({ currentTrack: { path: 'a', name: 'A' }, pathId: 2 });
-    expect([page.trackTitle, page.trackArtist, page.coverUrl, page.previewLiked] as any[]).toEqual(['A', 'MUSIC.UNKNOWN_ARTIST', '2/a', true]);
+    expect([page.trackTitle, page.trackArtist, page.coverUrl] as any[]).toEqual(['A', 'MUSIC.UNKNOWN_ARTIST', '2/a']);
+  });
+
+  it('lists the open sessions, this one first, and closes them', () => {
+    expect(page.sessions!.map(one => one.id)).toEqual([1, 2, 3]);
     const answer = new Subject<any>();
-    music.toggleFavorite.and.returnValue(answer);
-    page.likePreview(); page.likePreview();
-    expect(music.toggleFavorite).toHaveBeenCalledOnceWith('a', 'A', '', '', 2);
-    music.checkFavorite.and.returnValue(down());
-    music.mainPlayer.state$.next({ currentTrack: { path: 'b' }, pathId: 2 });
-    answer.next({ isFavorite: true });
-    expect([page.previewLiked, page.liking]).toEqual([false, false]);
-    music.toggleFavorite.and.returnValue(down());
-    page.likePreview();
-    expect(page.playbackError).toBe('PROFILE.PLAYBACK_ERROR');
-    page.seekPreview({ target: { value: '9' } } as any); page.volumePreview({ target: { value: '0.2' } } as any);
-    expect(music.mainPlayer.seek).toHaveBeenCalledWith(9);
-    expect(music.mainPlayer.setVolume).toHaveBeenCalledWith(0.2);
-    expect(page.previewTime(65)).toBe('1:05');
+    http.delete.and.returnValue(answer);
+    page.closeSession(page.sessions![1]); page.closeSession(page.sessions![2]);
+    expect(http.delete).toHaveBeenCalledOnceWith('http://back/api/user/profile/sessions/2');
+    answer.next(null);
+    expect(page.sessions!.map(one => one.id)).toEqual([1, 3]);
+    http.delete.and.returnValue(of(null));
+    page.closeSession();
+    expect(http.delete).toHaveBeenCalledWith('http://back/api/user/profile/sessions');
+    expect([page.sessions!.length, page.hasOthers]).toEqual([1, false]);
+    http.delete.and.returnValue(down());
+    page.closeSession();
+    expect([page.sessionsError, page.closing, page.sessions!.length] as any[]).toEqual([true, false, 3]);
+    http.get.and.returnValue(down()); page.loadSessions();
+    expect(page.sessions).toEqual([]);
+  });
+
+  it('describes each session', () => {
+    page.language = 'es';
+    const ago = (minutes: number) => page.lastUsed({ ...session(1), lastUsedAt: new Date(Date.now() - minutes * 60_000).toISOString() });
+    expect([ago(3), ago(20), ago(130), ago(2900)]).toEqual(['PROFILE.JUST_NOW', 'hace 20 minutos', 'hace 2 horas', 'hace 2 días']);
+    expect([page.deviceName(session(1)), page.deviceIcon(session(1))]).toEqual(['PROFILE.DEVICE_APP', 'smartphone']);
+    expect([page.deviceName({ ...session(1), device: 'Windows Chrome/1' }), page.deviceName({ ...session(1), device: null }), page.deviceIcon({ ...session(1), device: null })])
+      .toEqual(['PROFILE.DEVICE_ON', 'PROFILE.DEVICE_UNKNOWN', 'desktop_windows']);
+  });
+
+  it('keeps the language, the colour of the chat and the notices of this device', () => {
+    page.setLanguage('gl'); page.setColor('discord'); page.toggleNotice('chat', false); page.setNotice({ from: '22:00' });
+    expect(translate.use).toHaveBeenCalledOnceWith('gl');
+    expect([localStorage.getItem('language'), localStorage.getItem('chat_theme'), page.color.id]).toEqual(['gl', 'discord', 'discord']);
+    expect(JSON.parse(localStorage.getItem('everload_notices')!)).toEqual(jasmine.objectContaining({ chat: false, rooms: true, from: '22:00' }));
+  });
+
+  it('leaves the changes that were not saved', () => {
+    page.edit(); page.editUsername = 'x'; page.edit(); page.edit();
+    expect([page.editing, page.editUsername] as any[]).toEqual([true, 'ana maria']);
+    page.open('seguridad');
+    expect([page.editing, page.activeSection] as any[]).toEqual([false, 'seguridad']);
   });
 
   it('checks the details before saving them', () => {

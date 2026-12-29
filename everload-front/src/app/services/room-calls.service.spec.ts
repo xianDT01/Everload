@@ -19,6 +19,16 @@ describe('RoomCallsService', () => {
     expect(notifications.markRead).toHaveBeenCalledOnceWith(1);
   });
 
+  it('waits while the person does not want invitations', () => {
+    list = [call()];
+    localStorage.setItem('everload_notices', '{"rooms":false}');
+    calls.check();
+    expect(notifications.markRead).not.toHaveBeenCalled();
+    localStorage.removeItem('everload_notices');
+    calls.check();
+    expect(notifications.showToast).toHaveBeenCalledTimes(1);
+  });
+
   it('forgets in silence an appointment that is long gone', () => {
     list = [call({ createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString() })];
     calls.check();

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ApiBaseService } from './api-base.service';
 import { AuthService } from './auth.service';
+import { RoomTrack } from './rooms.model';
 
 export interface ChatGroupDto {
   id: number;
@@ -25,7 +26,13 @@ export interface ChatGroupDto {
   onlineCount?: number;
   /** Role of the current user in this group (ADMIN, MEMBER, READONLY) */
   currentUserRole?: string;
+  /** Messages of other people since this account last opened the conversation, on any device. */
+  unreadCount?: number;
+  /** First members of a group without a picture. */
+  faces?: { username: string; avatarUrl?: string }[];
 }
+
+export interface ChatReactionDto { emoji: string; users: string[]; mine: boolean; }
 
 export interface ChatMessageDto {
   id: number;
@@ -33,16 +40,18 @@ export interface ChatMessageDto {
   senderUsername: string;
   senderAvatarUrl?: string;
   content: string;
-  messageType: 'TEXT' | 'YOUTUBE_SHARE' | 'BUZZ' | 'STICKER' | 'ROOM';
+  messageType: 'TEXT' | 'YOUTUBE_SHARE' | 'BUZZ' | 'STICKER' | 'ROOM' | 'SONG';
   videoId?: string;
   videoTitle?: string;
   thumbnailUrl?: string;
   channelTitle?: string;
+  durationSeconds?: number;
   sentAt: string;
   edited: boolean;
   replyToId?: number;
   replyToContent?: string;
   replyToSender?: string;
+  reactions?: ChatReactionDto[];
 }
 
 export interface YoutubeSharePayload {
@@ -177,6 +186,26 @@ export class ChatService implements OnDestroy {
 
   getMessages(groupId: number): Observable<ChatMessageDto[]> {
     return this.http.get<ChatMessageDto[]>(`${this.BASE}/api/chat/groups/${groupId}/messages`);
+  }
+
+  /** The hundred messages before one that is already on screen. */
+  getOlderMessages(groupId: number, before: number): Observable<ChatMessageDto[]> {
+    return this.http.get<ChatMessageDto[]>(`${this.BASE}/api/chat/groups/${groupId}/messages`, { params: { before } });
+  }
+
+  editMessage(groupId: number, messageId: number, content: string): Observable<ChatMessageDto> {
+    return this.http.put<ChatMessageDto>(`${this.BASE}/api/chat/groups/${groupId}/messages/${messageId}`, { content });
+  }
+
+  react(groupId: number, messageId: number, emoji: string): Observable<ChatMessageDto> {
+    return this.http.post<ChatMessageDto>(`${this.BASE}/api/chat/groups/${groupId}/messages/${messageId}/reactions`, { emoji });
+  }
+
+  sendSong(groupId: number, song: RoomTrack, replyToMessageId?: number): Observable<ChatMessageDto> {
+    return this.http.post<ChatMessageDto>(`${this.BASE}/api/chat/groups/${groupId}/messages`, {
+      messageType: 'SONG', content: song.path, videoId: song.source === 'nas' ? String(song.nasPathId) : song.source, videoTitle: song.title,
+      channelTitle: song.artist, thumbnailUrl: song.coverUrl, durationSeconds: Math.round(song.duration) || null, replyToMessageId
+    });
   }
 
   sendMessage(groupId: number, content: string, replyToMessageId?: number): Observable<ChatMessageDto> {
@@ -320,9 +349,7 @@ export class ChatService implements OnDestroy {
         localStorage.setItem(`chat_seen_${g.id}`, lastMsgTime);
       }
 
-      const lastSeen = localStorage.getItem(`chat_seen_${g.id}`);
-      const isUnread = !lastSeen || lastMsgTime > lastSeen;
-      if (isUnread) unread++;
+      if (this.isGroupUnread(g)) unread += g.unreadCount ?? 1;
 
       // Detect new message since last poll (only for non-active groups)
       if (this.globalPollInitialized && g.id !== this.currentPollGroupId && !ownMessage) {
@@ -438,7 +465,7 @@ export class ChatService implements OnDestroy {
   }
 
   isGroupUnread(group: ChatGroupDto): boolean {
-    if (!group.lastMessageTime) return false;
+    if (!group.lastMessageTime || group.unreadCount === 0) return false;
     const lastSeen = localStorage.getItem(`chat_seen_${group.id}`);
     return !lastSeen || group.lastMessageTime > lastSeen;
   }

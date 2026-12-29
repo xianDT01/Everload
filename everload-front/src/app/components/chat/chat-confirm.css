@@ -25,7 +25,10 @@
 .chat-xp .chat-options-btn, .chat-xp .chat-option-item { color: #233344; }
 .chat-xp .chat-options-btn:hover, .chat-xp .chat-option-item:hover, .chat-xp .chat-option-item:focus-visible { background: #d4e5fc; color: #173d71; }
 .chat-xp .chat-option-item.danger { color: #9b3024; }
-.message-delete-btn { display: grid; place-items: center; align-self: flex-end; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: #c65a65; cursor: pointer; }
-.message-delete-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
-.chat-xp .message-delete-btn { color: #9b3024; }
 .delete-message-preview { margin: 12px 0 0; max-height: 80px; overflow: auto; overflow-wrap: anywhere; border-left: 3px solid #879bb0; padding-left: 10px; font-size: 12px; }
+
+.chat-dialog.action-confirm .modal-header { border-bottom: 0; padding-bottom: 6px; }
+.chat-dialog.action-confirm .confirm-body { color: #a3a5ab; font-size: 14px; }
+.chat-dialog.action-confirm .confirm-actions { padding: 14px 20px 20px; border-top: 0; }
+.chat-dialog.action-confirm .confirm-actions button { min-height: 38px; padding: 0 18px; border: 0; border-radius: 99px; background: #ffffff14; color: #f0f0f0; font: inherit; font-size: 14px; font-weight: 600; }
+.chat-dialog.action-confirm .confirm-actions .confirm-btn-danger { background: #ff8f8f; color: #2b0c0c; }
