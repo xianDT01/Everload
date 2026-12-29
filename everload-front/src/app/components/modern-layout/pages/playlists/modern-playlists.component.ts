@@ -7,6 +7,7 @@ import { filter } from 'rxjs/operators';
 import { MusicService, MusicMetadataDto } from '../../../../services/music.service';
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
+import { autoPlaylistView, playlistQueue } from './playlist-queue';
 
 const UNDO_MS = 8000;
 
@@ -82,6 +83,8 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     // Songs can also be deleted from the queue.
     this.removedSub = this.music.playlistTrackRemoved$.subscribe(id => this.forgetTrack(id));
     this.linkSub = this.route.queryParamMap.subscribe(params => {
+      const auto = params.get('auto');
+      if (auto) { this.showTab('auto', auto); return; }
       const id = Number(params.get('playlist') || sessionStorage.getItem('everload_playlist_link'));
       sessionStorage.removeItem('everload_playlist_link');
       if (!Number.isSafeInteger(id) || id <= 0) return;
@@ -145,13 +148,14 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadAuto() {
+  loadAuto(open?: string) {
     this.loadingAuto = !this.autoPlaylists.length;
     this.music.getAutoPlaylists().subscribe({
       next: lists => {
         this.loadingAuto = false;
-        this.autoPlaylists = lists.map(list => ({ id: `auto:${list.id}:${list.detail ?? ''}`, auto: true, tracks: list.tracks,
-          name: this.translate.instant('AUTO.' + list.id.toUpperCase(), { artist: list.detail }) }));
+        this.autoPlaylists = lists.map(list => autoPlaylistView(list, this.translate));
+        const wanted = open && this.autoPlaylists.find(list => list.id === open);
+        if (wanted) this.openPlaylist(wanted);
       },
       error: () => { this.loadingAuto = false; }
     });
@@ -178,12 +182,18 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   }
 
   switchTab(t: 'mine' | 'auto' | 'community' | 'shared') {
+    // Otherwise the same link would do nothing the next time.
+    if (this.tab === 'auto') this.clearLink();
+    this.showTab(t);
+  }
+
+  private showTab(t: 'mine' | 'auto' | 'community' | 'shared', open?: string) {
     this.tab = t;
     this.view = 'list';
     this.selectedPlaylist = null;
     if (t === 'community' && !this.publicPlaylists.length) this.loadPublic();
     if (t === 'shared' && !this.sharedPlaylists.length) this.loadShared();
-    if (t === 'auto') this.loadAuto();
+    if (t === 'auto') this.loadAuto(open);
   }
 
   create() {
@@ -242,7 +252,11 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     this.cancelTrackSearch();
     this.view = 'list';
     this.selectedPlaylist = null;
-    this.router.navigate([], { relativeTo: this.route, queryParams: { playlist: null }, queryParamsHandling: 'merge' });
+    this.clearLink();
+  }
+
+  private clearLink() {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { playlist: null, auto: null }, queryParamsHandling: 'merge' });
   }
 
   importPlaylist() {
@@ -399,24 +413,8 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   }
 
   private playFromPlaylist(pl: any, index: number) {
-    if (!pl?.tracks?.length) return;
-    const playable = pl.tracks
-      .map((track: any, originalIndex: number) => ({ track, originalIndex }))
-      .filter(({ track }: any) => track.available !== false);
-    if (!playable.length) return;
-    const nextIndex = playable.findIndex(({ originalIndex }: any) => originalIndex >= index);
-    const startIndex = nextIndex < 0 ? playable.length - 1 : nextIndex;
-    const selectedTrack = playable[startIndex].track;
-    const pid = selectedTrack?.nasPathId ?? this.state.pathId ?? pl.tracks.find((t: any) => t.nasPathId != null)?.nasPathId ?? 0;
-    const playlist = this.canEditTracks(pl) ? { id: pl.id, name: pl.name } : undefined;
-    const tracks = playable.map(({ track: t }: any) => ({
-      name: t.title, path: t.trackPath, directory: false, size: 0,
-      lastModified: '', title: t.title, artist: t.artist, album: t.album,
-      duration: t.durationSeconds ?? 0, format: '', hasCover: false, bpm: 0,
-      source: t.source || 'nas', nasPathId: t.nasPathId ?? pid,
-      available: t.available, playlistTrackId: t.id, playlist
-    }));
-    this.music.setQueue(pid, tracks, startIndex);
+    const queue = playlistQueue(pl, index, this.state.pathId, this.canEditTracks(pl));
+    if (queue) this.music.setQueue(queue.pathId, queue.tracks, queue.index);
   }
 
   removeTrack(trackId: number) {

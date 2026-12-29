@@ -63,10 +63,14 @@ describe('ModernHomeComponent page', () => {
   it('drops unknown saved sections, adds the new ones and survives a damaged setting', () => {
     localStorage.setItem('modern_home_sections', JSON.stringify([{ key: 'explore', enabled: false }, { key: 'old', enabled: true }]));
     home.ngOnInit();
-    expect(home.homeSections.map(s => s.key)).toEqual(['explore', 'featured', 'listen_now', 'top_artists', 'recently_added', 'yt_playlists']);
+    expect(home.homeSections.map(s => s.key)).toEqual(['featured', 'listen_now', 'top_artists', 'recently_added', 'explore', 'my_lists', 'made_for_you', 'yt_playlists']);
     localStorage.setItem('modern_home_sections', '{');
     home.ngOnInit();
-    expect(home.homeSections.length).toBe(6);
+    expect(home.homeSections.length).toBe(8);
+    const own = ['yt_playlists', 'featured', 'explore', 'top_artists', 'listen_now', 'recently_added'];
+    localStorage.setItem('modern_home_sections', JSON.stringify(own.map(key => ({ key, enabled: true }))));
+    home.ngOnInit();
+    expect(home.homeSections.map(s => s.key)).toEqual(['yt_playlists', 'featured', 'explore', 'my_lists', 'made_for_you', 'top_artists', 'listen_now', 'recently_added']);
   });
 
   it('knows when it is the flow page and opens its links', () => {
@@ -92,6 +96,11 @@ describe('ModernHomeComponent page', () => {
     const first = home.featured;
     expect(home.featuredPool.length).toBe(2);
     expect(home.featuredFav).toBeTrue();
+    router.events.next(new NavigationEnd(1, '/modern/playlists', '/modern/playlists'));
+    const shown = home.featured;
+    tick(16000);
+    expect(home.featured).toBe(shown);
+    router.events.next(new NavigationEnd(1, '/modern', '/modern'));
     tick(8000);
     expect(home.featured).toBe(home.featuredPool[1]);
     tick(8000);

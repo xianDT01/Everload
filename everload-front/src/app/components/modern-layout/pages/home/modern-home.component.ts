@@ -36,6 +36,8 @@ const HOME_SECTION_DEFAULTS: HomeSection[] = [
   { key: 'top_artists', enabled: true },
   { key: 'recently_added', enabled: true },
   { key: 'explore', enabled: true },
+  { key: 'my_lists', enabled: true },
+  { key: 'made_for_you', enabled: true },
   { key: 'yt_playlists', enabled: true },
 ];
 
@@ -52,6 +54,8 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   // Pool de "lo más escuchado" que rota en el hero con un fundido suave.
   featuredPool: { track: MusicMetadataDto; pathId: number }[] = [];
   featuredFav = false;
+  /** The page stays alive while another one is shown. */
+  private onScreen = true;
   private featuredIndex = 0;
   private featuredTimer?: ReturnType<typeof setInterval>;
   listenNow: AlbumCard[] = [];
@@ -120,7 +124,9 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
       }
     });
     this.sub.add(this.router.events.subscribe(event => {
-      if (event instanceof NavigationEnd) this.isFlow = event.urlAfterRedirects.startsWith('/modern/flow');
+      if (!(event instanceof NavigationEnd)) return;
+      this.isFlow = event.urlAfterRedirects.startsWith('/modern/flow');
+      this.onScreen = this.isFlow || /^\/modern(\/home)?\/?(\?|$)/.test(event.urlAfterRedirects);
     }));
     this.coverSub = this.music.coverReady$.subscribe(() => {});
     this.loadYtPlaylists();
@@ -171,7 +177,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
   }
 
   private rotateFeatured() {
-    if (this.featuredPool.length <= 1) return;
+    if (this.featuredPool.length <= 1 || !this.onScreen || document.hidden) return;
     this.featuredIndex = (this.featuredIndex + 1) % this.featuredPool.length;
     this.featured = this.featuredPool[this.featuredIndex];
     this.checkFeaturedFav();
@@ -186,8 +192,12 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
         const saved: HomeSection[] = JSON.parse(raw);
         const validKeys = new Set(HOME_SECTION_DEFAULTS.map(s => s.key));
         const merged = saved.filter(s => validKeys.has(s.key));
-        const missing = HOME_SECTION_DEFAULTS.filter(d => !merged.some(m => m.key === d.key));
-        this.homeSections = [...merged, ...missing];
+        // A new section goes after the one it follows by default, not at the end.
+        HOME_SECTION_DEFAULTS.forEach((section, i) => {
+          if (merged.some(m => m.key === section.key)) return;
+          merged.splice(merged.findIndex(m => m.key === HOME_SECTION_DEFAULTS[i - 1]?.key) + 1, 0, { ...section });
+        });
+        this.homeSections = merged;
       } else {
         this.homeSections = HOME_SECTION_DEFAULTS.map(s => ({ ...s }));
       }
@@ -216,6 +226,8 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
       top_artists: 'MUSIC.MODERN_TOP_ARTISTS',
       recently_added: 'MUSIC.MODERN_RECENTLY_ADDED',
       explore: 'MUSIC.MODERN_EXPLORE',
+      my_lists: 'HOME.YOUR_LISTS',
+      made_for_you: 'HOME.MADE_FOR_YOU',
       yt_playlists: 'MUSIC.MODERN_YTMUSIC_PLAYLISTS',
     };
     return labels[key] || key;

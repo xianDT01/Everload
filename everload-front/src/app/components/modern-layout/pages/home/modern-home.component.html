@@ -118,7 +118,7 @@
 
       <!-- Cards layout -->
       <div class="mh-listen-grid" *ngIf="listenNowStyle === 'cards'" appModernReveal>
-        <div class="mh-listen-card" *ngFor="let card of listenNow; trackBy: albumKey" (dblclick)="playAlbum(card)">
+        <div class="mh-listen-card" *ngFor="let card of listenNow; trackBy: albumKey" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playAlbum(card)" [title]="card.album">
           <div class="mh-listen-cover">
             <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" loading="lazy" />
           </div>
@@ -179,7 +179,7 @@
         </div>
       </div>
       <div class="mh-albums-row mh-local-row" #recentRow appModernReveal>
-        <div class="mh-album-card mh-local-card" *ngFor="let card of recentlyAdded; trackBy: albumKey" (dblclick)="playAlbum(card)">
+        <div class="mh-album-card mh-local-card" *ngFor="let card of recentlyAdded; trackBy: albumKey" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playAlbum(card)" [title]="card.album">
           <div class="mh-album-cover">
             <div class="mh-cover-fallback" [ngStyle]="coverFallbackStyle(card.album, card.artist)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.55A4 4 0 1 0 14 18V7h6V3h-8Z"/></svg>
@@ -211,7 +211,7 @@
         </div>
       </div>
       <div class="mh-albums-row mh-local-row" #exploreRow>
-        <div class="mh-album-card mh-local-card" *ngFor="let card of newReleases; trackBy: albumKey" (dblclick)="playAlbum(card)">
+        <div class="mh-album-card mh-local-card" *ngFor="let card of newReleases; trackBy: albumKey" role="button" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="playAlbum(card)" [title]="card.album">
           <div class="mh-album-cover">
             <div class="mh-cover-fallback" [ngStyle]="coverFallbackStyle(card.album, card.artist)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.55A4 4 0 1 0 14 18V7h6V3h-8Z"/></svg>
@@ -232,6 +232,9 @@
         </div>
       </div>
     </section>
+
+    <app-home-lists kind="mine" *ngIf="isEnabled('my_lists')" [style.order]="sectionOrder('my_lists')"></app-home-lists>
+    <app-home-lists kind="auto" *ngIf="isEnabled('made_for_you')" [style.order]="sectionOrder('made_for_you')"></app-home-lists>
 
     <!-- YT Music Playlists -->
     <section class="mh-section" *ngIf="isEnabled('yt_playlists') && ytPlaylists.length" [style.order]="sectionOrder('yt_playlists')">

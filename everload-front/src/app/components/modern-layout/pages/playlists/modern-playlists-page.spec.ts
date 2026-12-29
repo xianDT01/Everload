@@ -47,6 +47,18 @@ describe('Playlists page', () => {
     expect(page.actionError).toBe('PLAYLISTS.UNAVAILABLE');
   });
 
+  it('opens an automatic list from a link, or all of them', () => {
+    params.next(convertToParamMap({ auto: 'auto:artist:Rosalía' }));
+    expect([page.tab, page.view, page.selectedPlaylist.name]).toEqual(['auto', 'detail', 'AUTO.ARTIST Rosalía']);
+    page.back();
+    expect(router.navigate.calls.mostRecent().args[1].queryParams).toEqual({ playlist: null, auto: null });
+    params.next(convertToParamMap({ auto: 'all' }));
+    expect([page.tab, page.view]).toEqual(['auto', 'list']);
+    router.navigate.calls.reset();
+    page.switchTab('mine');
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('drops a song deleted from the queue', () => {
     page.playlists = [list(1, { tracks: [{ id: 1 }, { id: 2 }] })];
     page.openPlaylist(page.playlists[0]);
