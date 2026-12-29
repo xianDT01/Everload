@@ -4,7 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { MusicService } from '../../../services/music.service';
-import { NotificationService } from '../../../services/notification.service';
+import { ModernNoticesService } from '../notices/modern-notices.service';
 import { RoomsService } from '../../../services/rooms.service';
 import { ModernAppearanceService } from '../modern-appearance.service';
 import { ModernStateService } from '../modern-state.service';
@@ -27,7 +27,7 @@ describe('QuickFindComponent', () => {
       { provide: MusicService, useValue: music }, { provide: Router, useValue: router }, { provide: AuthService, useValue: { canManageNas: () => false } },
       { provide: RoomsService, useValue: { view: null, list: () => of([]) } }, { provide: ModernStateService, useValue: { pathId: 3 } },
       { provide: ModernAppearanceService, useValue: { themes: [] } }, { provide: SleepTimerService, useValue: { state: { mode: 'off' } } },
-      { provide: NotificationService, useValue: { showToast: () => undefined } }] });
+      { provide: ModernNoticesService, useValue: music }] });
     fixture = TestBed.createComponent(QuickFindComponent);
     find = fixture.componentInstance;
     closed = 0;

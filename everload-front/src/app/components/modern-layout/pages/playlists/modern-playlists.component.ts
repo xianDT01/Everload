@@ -5,6 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { MusicService, MusicMetadataDto } from '../../../../services/music.service';
+import { ModernNoticesService } from '../../notices/modern-notices.service';
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
 import { autoPlaylistView, playlistQueue } from './playlist-queue';
@@ -34,7 +35,6 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   loadingShared = false;
   /** Playlist taken away that can still come back; it is deleted for good when the notice goes. */
   deleted: any = null;
-  private deleteTimer?: ReturnType<typeof setTimeout>;
   private readonly times = new WeakMap<object, string>();
   newName = '';
   creating = false;
@@ -48,6 +48,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   linkCopied = false;
   private linkSub?: Subscription;
   private removedSub?: Subscription;
+  private changedSub?: Subscription;
   private actionSub?: Subscription;
   private importSub?: Subscription;
 
@@ -76,12 +77,14 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   private routerSub?: Subscription;
 
   constructor(public music: MusicService, public state: ModernStateService, private readonly auth: AuthService, private readonly router: Router, private readonly route: ActivatedRoute,
-    private readonly translate: TranslateService) {}
+    private readonly translate: TranslateService, private readonly notices: ModernNoticesService) {}
 
   ngOnInit() {
     this.load();
     // Songs can also be deleted from the queue.
     this.removedSub = this.music.playlistTrackRemoved$.subscribe(id => this.forgetTrack(id));
+    // Pages stay alive in the background, and this one refreshes when it comes back.
+    this.changedSub = this.notices.playlistChanged$.subscribe(() => { if (this.router.url.includes('/playlists')) this.reloadCurrentTab(); });
     this.linkSub = this.route.queryParamMap.subscribe(params => {
       const auto = params.get('auto');
       if (auto) { this.showTab('auto', auto); return; }
@@ -108,6 +111,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     this.finishDelete();
     this.linkSub?.unsubscribe();
     this.removedSub?.unsubscribe();
+    this.changedSub?.unsubscribe();
     this.actionSub?.unsubscribe();
     this.importSub?.unsubscribe();
     this.cancelTrackSearch();
@@ -210,19 +214,21 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     this.deleted = this.playlists.find(pl => pl.id === id) ?? null;
     if (!this.deleted) return;
     this.playlists = this.playlists.filter(pl => pl.id !== id);
-    this.deleteTimer = setTimeout(() => this.finishDelete(), UNDO_MS);
+    this.notices.show({ kind: 'removed', title: 'PLAYLISTS.DELETED', params: { name: this.deleted.name }, undo: () => this.undoDelete(),
+      done: () => { if (this.deleted?.id === id) this.finishDelete(); } }, UNDO_MS);
   }
 
   undoDelete() {
-    clearTimeout(this.deleteTimer);
     this.deleted = null;
     this.load();
   }
 
   private finishDelete() {
-    clearTimeout(this.deleteTimer);
-    if (!this.deleted) return;
-    this.music.deletePlaylist(this.deleted.id).subscribe({ next: () => { this.deleted = null; }, error: () => { this.actionError = 'PLAYLISTS.ACTION_ERROR'; this.deleted = null; this.load(); } });
+    const list = this.deleted;
+    if (!list) return;
+    // Another list may have been deleted before the answer.
+    const forget = () => { if (this.deleted === list) this.deleted = null; };
+    this.music.deletePlaylist(list.id).subscribe({ next: forget, error: () => { this.actionError = 'PLAYLISTS.ACTION_ERROR'; forget(); this.load(); } });
   }
 
   /** "5 h 33 min", or nothing when the songs do not say how long they are. */
@@ -418,10 +424,13 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   }
 
   removeTrack(trackId: number) {
-    if (!this.selectedPlaylist) return;
+    const list = this.selectedPlaylist;
+    const track = list?.tracks?.find((t: any) => t.id === trackId);
+    if (!track) return;
+    const order = list.tracks.map((t: any) => t.id);
     // Taken off at once: reloading after each one could bring back songs removed meanwhile.
     this.forgetTrack(trackId);
-    this.music.removeTrackFromPlaylist(this.selectedPlaylist.id, trackId).subscribe({ error: () => this.reloadCurrentTab() });
+    this.notices.removeFromPlaylist(list, track, order);
   }
 
   private forgetTrack(trackId: number) {
@@ -474,7 +483,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   addTrack(track: MusicMetadataDto) {
     const pid = this.state.pathId;
     if (!this.selectedPlaylist || pid == null) return;
-    this.music.addTrackToPlaylist(this.selectedPlaylist.id, track, track.nasPathId ?? pid).subscribe(() => this.reloadCurrentTab());
+    this.notices.addToPlaylist(this.selectedPlaylist, track, track.nasPathId ?? pid, false);
   }
 
   trackCoverUrl(t: any): string {

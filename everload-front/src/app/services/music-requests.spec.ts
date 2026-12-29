@@ -127,7 +127,7 @@ describe('MusicService requests and queue', () => {
     service.favoriteChanges$.subscribe(change => seen.push(change));
     service.toggleFavorite('a', 't', 'ar', 'al', 1).subscribe();
     http.expectOne(`${HOST}/api/library/favorites/toggle`).flush({ isFavorite: true });
-    expect(seen).toEqual([{ trackPath: 'a', nasPathId: 1, isFavorite: true }]);
+    expect(seen).toEqual([{ trackPath: 'a', nasPathId: 1, isFavorite: true, title: 't', artist: 'ar', album: 'al' }]);
   });
 
   it('remembers a folder for a moment and forgets only the one that changed', () => {

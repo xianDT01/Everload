@@ -3,10 +3,6 @@
   <p role="status" *ngIf="importResult">{{ 'PLAYLISTS.IMPORTED' | translate: importResult }}</p>
   <p *ngIf="importResult?.spotify">{{ 'PLAYLISTS.SPOTIFY_NOTICE' | translate }}</p>
 
-  <div class="mpl-undo" role="status" *ngIf="deleted">
-    <span>{{ 'PLAYLISTS.DELETED' | translate: { name: deleted.name } }}</span>
-    <button type="button" (click)="undoDelete()">{{ 'PLAYLISTS.UNDO' | translate }}</button>
-  </div>
 
   <!-- ══════════ TABS ══════════ -->
   <ng-container *ngIf="view === 'list'">

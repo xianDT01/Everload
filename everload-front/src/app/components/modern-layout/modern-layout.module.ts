@@ -36,6 +36,7 @@ import { ModernQueueComponent } from './queue/modern-queue.component';
 import { ModernNowPlayingComponent } from './now-playing/modern-now-playing.component';
 import { ModernNowPlayingExtrasComponent } from './now-playing/modern-now-playing-extras.component';
 import { ModernFullscreenComponent } from './fullscreen/modern-fullscreen.component';
+import { ModernNoticesComponent } from './notices/modern-notices.component';
 import { ModernSleepTimerComponent } from './sleep-timer/modern-sleep-timer.component';
 import { ModernLyricControlsComponent } from './lyric-controls/modern-lyric-controls.component';
 import { ModernTrackMenuComponent } from './track-menu/modern-track-menu.component';
@@ -106,6 +107,7 @@ const routes: Routes = [
     ModernSleepTimerComponent,
     ModernLyricControlsComponent,
     ModernTrackMenuComponent,
+    ModernNoticesComponent,
   ],
   imports: [
     ModernCoverComponent,

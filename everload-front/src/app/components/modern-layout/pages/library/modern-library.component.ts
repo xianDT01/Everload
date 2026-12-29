@@ -7,6 +7,7 @@ import { NasService } from '../../../../services/nas.service';
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
 import { NotificationService } from '../../../../services/notification.service';
+import { ModernNoticesService } from '../../notices/modern-notices.service';
 import { TranslateService } from '@ngx-translate/core';
 import { COVER_MAX, COVER_MIN, LibraryMode, readLibraryView, saveLibraryView } from './modern-library-view';
 
@@ -73,7 +74,8 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
   }
 
   constructor(public music: MusicService, private readonly state: ModernStateService, private readonly nas: NasService, private readonly auth: AuthService,
-    private readonly notify: NotificationService, private readonly translate: TranslateService) {}
+    private readonly notify: NotificationService, private readonly translate: TranslateService,
+    private readonly notices: ModernNoticesService) {}
 
   get canEdit(): boolean { return this.auth.canManageNas(); }
 
@@ -247,7 +249,7 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
 
   appendTrack(t: MusicMetadataDto) {
     if (this.pathId == null) return;
-    this.music.enqueue(t, this.pathId, 'last');
+    this.notices.enqueue(t, this.pathId, 'last');
   }
 
   loadPlaylists() {
@@ -257,7 +259,7 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
   openPlaylistPicker(t: MusicMetadataDto, event: Event) {
     event.stopPropagation();
     this.playlistPickerTrack = t;
-    if (!this.playlists.length) this.loadPlaylists();
+    this.loadPlaylists(); // The song may have been added somewhere else meanwhile.
   }
 
   closePlaylistPicker() {
@@ -267,12 +269,8 @@ export class ModernLibraryComponent implements OnInit, OnDestroy {
   addToPlaylist(pl: any) {
     if (!this.playlistPickerTrack || this.pathId == null || this.isTrackInPlaylist(pl, this.playlistPickerTrack)) return;
     const track = this.playlistPickerTrack;
-    this.music.addTrackToPlaylist(pl.id, track, track.nasPathId ?? this.pathId).subscribe({
-      next: () => {
-        this.closePlaylistPicker();
-        this.loadPlaylists();
-      }
-    });
+    this.closePlaylistPicker();
+    this.notices.addToPlaylist(pl, track, track.nasPathId ?? this.pathId);
   }
 
   isTrackInPlaylist(pl: any, track: MusicMetadataDto | null = this.playlistPickerTrack): boolean {

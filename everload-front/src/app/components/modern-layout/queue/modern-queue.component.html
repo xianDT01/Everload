@@ -42,7 +42,7 @@
   </cdk-virtual-scroll-viewport>
 
   <div class="mq-notice" role="status" *ngIf="removed as song">
-    <span>{{ (removeFailed ? 'PLAYLISTS.ACTION_ERROR' : 'MUSIC.QUEUE_REMOVED') | translate: { name: song.title || song.name } }}</span>
+    <span>{{ 'MUSIC.QUEUE_REMOVED' | translate: { name: song.title || song.name } }}</span>
     <button type="button" (click)="removeFromPlaylist()">{{ 'MUSIC.QUEUE_REMOVE_PLAYLIST' | translate: { name: song.playlist?.name } }}</button>
   </div>
 

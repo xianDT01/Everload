@@ -54,7 +54,7 @@ describe('Modern metadata permissions', () => {
     nas.updateMetadata.and.returnValue(of({}));
     nas.uploadTrackCover.and.returnValue(of({}));
     component = new ModernBottombarComponent({} as any, { invalidateOverview: () => {} } as any,
-      {} as any, { showToast: () => {} } as any, nas, auth, new ModernAppearanceService(), eqStub);
+      {} as any, { showToast: () => {} } as any, nas, auth, new ModernAppearanceService(), eqStub, {} as any);
     component.state = { pathId: 1, currentTrack: { path: 'song.mp3', name: 'Song', source: 'nas' } } as any;
   });
 
@@ -128,7 +128,7 @@ describe('ModernBottombarComponent — stream quality selector', () => {
   afterEach(() => localStorage.clear());
 
   function createComponent(): ModernBottombarComponent {
-    return new ModernBottombarComponent(musicSpy as any, {} as any, {} as any, {} as any, {} as any, { canManageNas: () => false } as any, new ModernAppearanceService(), eqStub);
+    return new ModernBottombarComponent(musicSpy as any, {} as any, {} as any, {} as any, {} as any, { canManageNas: () => false } as any, new ModernAppearanceService(), eqStub, {} as any);
   }
 
   it('exposes MusicService.QUALITY_OPTIONS as the selectable presets', () => {
@@ -165,7 +165,7 @@ describe('Modern heart', () => {
   it('checks YouTube Music songs and never keeps the heart of the previous one', () => {
     const answers: any = { liked: true, other: false };
     const music = { checkFavorite: jasmine.createSpy().and.callFake((path: string) => of({ isFavorite: answers[path] })) };
-    const bar: any = new ModernBottombarComponent(music as any, {} as any, {} as any, {} as any, {} as any, {} as any, new ModernAppearanceService(), eqStub);
+    const bar: any = new ModernBottombarComponent(music as any, {} as any, {} as any, {} as any, {} as any, {} as any, new ModernAppearanceService(), eqStub, {} as any);
     const play = (track: any) => { bar.state = { pathId: 3, currentTrack: track }; bar.favTrackPath = track.path; bar.checkFav(track); };
     play({ path: 'liked', source: 'ytmusic' });
     expect(music.checkFavorite).toHaveBeenCalledWith('liked', -20); expect(bar.isFav).toBeTrue();
@@ -177,7 +177,7 @@ describe('Modern heart', () => {
 describe('Modern A-B repeat', () => {
   function create(currentTime = 0) {
     const player = jasmine.createSpyObj('player', ['setLoop', 'disableLoop']);
-    const bar: any = new ModernBottombarComponent({ mainPlayer: player } as any, {} as any, {} as any, {} as any, {} as any, {} as any, new ModernAppearanceService(), eqStub);
+    const bar: any = new ModernBottombarComponent({ mainPlayer: player } as any, {} as any, {} as any, {} as any, {} as any, {} as any, new ModernAppearanceService(), eqStub, {} as any);
     bar.state = { currentTrack: { path: 'a' }, currentTime, duration: 100, loopActive: false };
     return { bar, player };
   }

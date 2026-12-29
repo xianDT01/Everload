@@ -2,20 +2,22 @@ import { CommonModule } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { fakeAsync, TestBed, tick, discardPeriodicTasks } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { MusicService } from '../../../services/music.service';
+import { ModernNoticesService } from '../notices/modern-notices.service';
 import { ModernStateService } from '../modern-state.service';
 import { ModernQueueComponent } from './modern-queue.component';
 
 describe('ModernQueueComponent', () => {
-  let music: any;
+  let music: any, notices: any;
   beforeEach(() => {
     const tracks = ['a', 'b', 'c', 'd'].map(name => ({ name, path: name }));
     const queue$ = new BehaviorSubject({ tracks, pathId: 1, index: 0 });
     music = { queue$, shuffle$: of(true), get queueSnapshot() { return queue$.value; }, getPlayOrder: () => [0, 3, 1, 2], getPlaybackCoverUrl: () => '' };
     ['moveInQueue', 'removeFromQueue', 'playQueueIndex', 'clearQueue'].forEach(name => music[name] = jasmine.createSpy(name));
+    notices = { removeQueuedFromPlaylist: jasmine.createSpy() };
     TestBed.configureTestingModule({ declarations: [ModernQueueComponent], imports: [CommonModule, ScrollingModule, TranslateModule.forRoot()],
-      providers: [{ provide: MusicService, useValue: music }, { provide: ModernStateService, useValue: {} }] });
+      providers: [{ provide: MusicService, useValue: music }, { provide: ModernStateService, useValue: {} }, { provide: ModernNoticesService, useValue: notices }] });
   });
 
   function create() {
@@ -42,13 +44,9 @@ describe('ModernQueueComponent', () => {
     component.remove(component.rows[1], new Event('click'));
     expect(notice()).toBeNull();
     const row = { index: 2, track: { name: 'c', playlistTrackId: 30, playlist: { id: 5, name: 'Mix' } } as any };
-    music.removeTrackFromPlaylist = jasmine.createSpy().and.returnValue(throwError(() => new Error()));
     component.remove(row, new Event('click'));
     notice()!.click();
-    expect(music.removeTrackFromPlaylist).toHaveBeenCalledOnceWith(5, 30);
-    expect(component.removeFailed).toBeTrue();
-    music.removeTrackFromPlaylist.and.returnValue(of({}));
-    notice()!.click();
+    expect(notices.removeQueuedFromPlaylist).toHaveBeenCalledOnceWith(row.track);
     expect(notice()).toBeNull();
     component.remove(row, new Event('click')); tick(10000);
     expect(notice()).toBeNull();

@@ -52,7 +52,7 @@ export interface CareSong { path: string; title?: string; artist?: string; album
 export interface LibraryCareDto {
   songs: number; duplicates: CareSong[][]; reclaimable: number; untagged: CareSong[]; withoutCover: CareSong[]; totalUntagged: number; totalWithoutCover: number;
 }
-export interface FavoriteChange { trackPath: string; nasPathId: number; isFavorite: boolean; }
+export interface FavoriteChange { trackPath: string; nasPathId: number; isFavorite: boolean; title?: string; artist?: string; album?: string; }
 
 export interface YtMusicTrackDto {
   videoId: string;
@@ -2104,7 +2104,7 @@ export class MusicService {
   toggleFavorite(trackPath: string, title: string, artist: string, album: string, nasPathId: number): Observable<any> {
     return this.http.post(`${this.api.replace('/music', '/library')}/favorites/toggle`, {
       trackPath, title, artist, album, nasPathId
-    }).pipe(tap((res: any) => this.favoriteChanges.next({ trackPath, nasPathId, isFavorite: !!res?.isFavorite })));
+    }).pipe(tap((res: any) => this.favoriteChanges.next({ trackPath, nasPathId, isFavorite: !!res?.isFavorite, title, artist, album })));
   }
 
   checkFavorite(trackPath: string, nasPathId: number): Observable<any> {
@@ -2221,6 +2221,11 @@ export class MusicService {
       nasPathId,
       durationSeconds: track.duration || 0,
     });
+  }
+
+  /** Songs left out of the list keep their order after the others. */
+  orderPlaylistTracks(playlistId: number, trackIds: number[]): Observable<any> {
+    return this.http.put<any>(`${this.playlistApi}/${playlistId}/tracks/order`, { trackIds });
   }
 
   removeTrackFromPlaylist(playlistId: number, trackId: number): Observable<any> {
@@ -2583,16 +2588,18 @@ export class MusicService {
   }
 
   /** Adds a song after the current one or at the end, whatever library it comes from. */
-  enqueue(track: MusicMetadataDto, pathId: number, where: 'next' | 'last') {
-    if (this.remote) { this.remote.add(track, track.nasPathId ?? pathId); return; }
+  /** Returns the queued song, or null when it goes to a room or starts playing at once. */
+  enqueue(track: MusicMetadataDto, pathId: number, where: 'next' | 'last'): MusicMetadataDto | null {
+    if (this.remote) { this.remote.add(track, track.nasPathId ?? pathId); return null; }
     const item = { ...track, nasPathId: track.nasPathId ?? pathId };
     const { tracks } = this.queueSubj.value;
-    if (!tracks.length) { this.setQueue(item.nasPathId, [item], 0); return; }
+    if (!tracks.length) { this.setQueue(item.nasPathId, [item], 0); return null; }
     const current = this.resolveQueueIndex();
     const at = where === 'next' ? current + 1 : tracks.length;
     const order = this.getPlayOrder().map(index => index >= at ? index + 1 : index);
     order.splice(where === 'next' ? order.indexOf(current) + 1 : order.length, 0, at);
     this.applyQueueEdit([...tracks.slice(0, at), item, ...tracks.slice(at)], current, order);
+    return item;
   }
 
   /** Moves a song between two positions of the playing order. */

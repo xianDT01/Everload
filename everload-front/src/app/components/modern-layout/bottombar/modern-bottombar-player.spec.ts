@@ -1,4 +1,5 @@
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { ModernNoticesService } from '../notices/modern-notices.service';
 import { ModernBottombarComponent } from './modern-bottombar.component';
 
 describe('Modern bottom bar', () => {
@@ -33,7 +34,7 @@ describe('Modern bottom bar', () => {
     toast = jasmine.createSpy('toast');
     navigate = jasmine.createSpy('navigate');
     bar = new ModernBottombarComponent(music, layout, { navigate } as any, { showToast: toast } as any, nas, { canManageNas: () => mayEdit } as any,
-      { value: { reducedMotion: false }, update: jasmine.createSpy('update') } as any, { apply: jasmine.createSpy(), leave: jasmine.createSpy() } as any);
+      { value: { reducedMotion: false }, update: jasmine.createSpy('update') } as any, { apply: jasmine.createSpy(), leave: jasmine.createSpy() } as any, new ModernNoticesService(music));
   });
 
   afterEach(() => { bar.ngOnDestroy(); localStorage.clear(); });
@@ -108,10 +109,6 @@ describe('Modern bottom bar', () => {
     bar.addCurrentToPlaylist(other);
     expect(music.addTrackToPlaylist).toHaveBeenCalledOnceWith(2, jasmine.objectContaining({ path: 'a' }), 4);
     expect([bar.trackInPlaylist(other), bar.showPlaylistMenu]).toEqual([true, false]);
-    music.addTrackToPlaylist.and.returnValue(throwError(() => ({ error: { error: 'Llena' } })));
-    bar.addCurrentToPlaylist({ id: 3, name: 'X' });
-    expect(toast.calls.allArgs().map(args => args[0])).toEqual(['info', 'success', 'error']);
-    expect(toast.calls.mostRecent().args[2]).toBe('Llena');
     music.getPlaylists.and.returnValue(throwError(() => 0));
     bar.playlists = []; bar.togglePlaylistMenu();
     expect(bar.playlistMenuLoading).toBeFalse();

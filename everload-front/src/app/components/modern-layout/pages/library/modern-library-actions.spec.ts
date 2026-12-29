@@ -22,7 +22,8 @@ describe('ModernLibraryComponent actions', () => {
     nas = { updateMetadata: jasmine.createSpy().and.returnValue(of({})) };
     state = { pathId$: new BehaviorSubject<number | null>(1), getOverview: () => of({ tracks, indexing: false }), invalidateOverview: jasmine.createSpy() };
     notify = { showToast: jasmine.createSpy() };
-    library = new ModernLibraryComponent(music, state, nas, { canManageNas: () => true } as any, notify, { instant: (k: string) => k } as any);
+    library = new ModernLibraryComponent(music, state, nas, { canManageNas: () => true } as any, notify, { instant: (k: string) => k } as any,
+      { enqueue: music.enqueue, addToPlaylist: (list: any, song: any, pathId: number) => music.addTrackToPlaylist(list.id, song, pathId) } as any);
     library.ngOnInit();
   });
   afterEach(() => library.ngOnDestroy());

@@ -463,9 +463,6 @@
 .mpl-import-box summary:hover, .mpl-import-box[open] summary { color: var(--ml-text); background: var(--ml-card); }
 .mpl-import-box mat-icon { width: 18px; height: 18px; font-size: 18px; }
 .mpl-import { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px; padding: 16px; border-radius: 14px; background: var(--ml-card); }
-.mpl-undo { position: fixed; z-index: 210; left: 50%; bottom: 120px; display: flex; align-items: center; gap: 18px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 12px 14px 12px 20px; border: 1px solid var(--ml-border); border-radius: 14px; background: var(--ml-dialog); color: var(--ml-text); font-size: 14px; box-shadow: 0 14px 40px rgba(0,0,0,0.4); transform: translateX(-50%); }
-.mpl-undo span { overflow: hidden; text-overflow: ellipsis; }
-.mpl-undo button { flex-shrink: 0; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--ml-accent); color: #fff; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .mpl-import p { flex-basis: 100%; margin: 0; font-size: 14px; }
 .mpl-import label { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; font-size: 13px; }
 .mpl-import .mpl-input, .mpl-link .mpl-input { width: 100%; min-width: 0; box-sizing: border-box; }

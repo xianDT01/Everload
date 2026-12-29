@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { TranslateService } from '@ngx-translate/core';
 import { MusicMetadataDto, MusicService } from '../../services/music.service';
-import { NotificationService } from '../../services/notification.service';
+import { ModernNoticesService } from './notices/modern-notices.service';
 
 export interface TrackMenu { track: MusicMetadataDto; pathId: number; x: number; y: number; }
 
@@ -10,7 +9,7 @@ export interface TrackMenu { track: MusicMetadataDto; pathId: number; x: number;
 export class ModernTrackMenuService {
   readonly menu$ = new BehaviorSubject<TrackMenu | null>(null);
 
-  constructor(private readonly music: MusicService, private readonly notify: NotificationService, private readonly translate: TranslateService) {}
+  constructor(private readonly music: MusicService, private readonly notices: ModernNoticesService) {}
 
   /** Accepts library, playlist and YouTube Music rows. Returns whether a menu was opened. */
   open(row: any, pathId: number | null | undefined, x: number, y: number): boolean {
@@ -26,9 +25,7 @@ export class ModernTrackMenuService {
     const menu = this.menu$.value;
     if (!menu) return;
     this.close();
-    this.music.enqueue(menu.track, menu.pathId, where);
-    this.notify.showToast('success', this.translate.instant(where === 'next' ? 'MUSIC.QUEUE_PLAYS_NEXT' : 'MUSIC.QUEUE_ADDED'),
-      menu.track.title || menu.track.name);
+    this.notices.enqueue(menu.track, menu.pathId, where);
   }
 
   private toTrack(row: any): MusicMetadataDto | null {

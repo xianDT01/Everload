@@ -1,12 +1,14 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { NavigationEnd, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { ModernNoticesService } from '../../notices/modern-notices.service';
 import { ModernPlaylistsComponent } from './modern-playlists.component';
 
 describe('Playlists page', () => {
   let page: ModernPlaylistsComponent;
   let music: any;
   let router: any;
+  let notices: ModernNoticesService;
   let params: BehaviorSubject<any>;
   const event = { stopPropagation: () => {} } as any;
   const list = (id: number, extra: object = {}) => ({ id, name: `L${id}`, tracks: [{ id: 1, trackPath: 'a.mp3', title: 'A' }], ...extra } as any);
@@ -24,12 +26,14 @@ describe('Playlists page', () => {
     music.getCoverUrlWithCache = (...args: unknown[]) => args.join('|');
     params = new BehaviorSubject(convertToParamMap({}));
     router = { events: new Subject(), url: '/modern/playlists', navigate: jasmine.createSpy(), createUrlTree: (_: unknown, extras: any) => extras.queryParams, serializeUrl: (tree: any) => `/modern/playlists?playlist=${tree.playlist}` };
+    music.getPlaybackCoverUrl = () => '';
+    notices = new ModernNoticesService(music);
     page = new ModernPlaylistsComponent(music, { pathId: 3 } as any, { getCurrentUser: () => ({ username: 'ana' }) } as any, router,
-      { queryParamMap: params } as any, { instant: (key: string, extra: any) => `${key} ${extra.artist}` } as any);
+      { queryParamMap: params } as any, { instant: (key: string, extra: any) => `${key} ${extra.artist}` } as any, notices);
     page.ngOnInit();
   });
 
-  afterEach(() => { page.ngOnDestroy(); sessionStorage.removeItem('everload_playlist_link'); });
+  afterEach(() => { page.ngOnDestroy(); notices.close(); sessionStorage.removeItem('everload_playlist_link'); });
 
   it('opens a shared link, also one kept while signing in', () => {
     params.next(convertToParamMap({ playlist: 'x' }));
@@ -110,7 +114,7 @@ describe('Playlists page', () => {
     const names = () => page.playlists.map(pl => pl.id);
     page.delete(99); page.delete(1); page.load();
     expect([names(), page.deleted.name]).toEqual([[2], 'L1']);
-    page.undoDelete(); tick(9000);
+    notices.undo(); tick(9000);
     expect([names(), page.deleted]).toEqual([[1, 2], null]);
     expect(music.deletePlaylist).not.toHaveBeenCalled();
     page.delete(1); page.delete(2);
@@ -166,7 +170,8 @@ describe('Playlists page', () => {
     page.removeTrack(1);
     expect([page.selectedPlaylist.name, page.selectedPlaylist.tracks]).toEqual(['L5', []]);
     music.removeTrackFromPlaylist.and.returnValue(failure());
-    page.removeTrack(1);
+    page.selectedPlaylist.tracks = [{ id: 1, trackPath: 'a.mp3', title: 'A' }];
+    page.removeTrack(1); page.removeTrack(77);
     expect(page.selectedPlaylist.name).toBe('Al día');
     page.switchTab('mine'); page.openPlaylist(list(1));
     music.getPlaylists.and.returnValue(of([list(1, { name: 'Fresca' })]));

@@ -6,6 +6,7 @@ import { ModernStateService } from '../modern-state.service';
 import { NotificationService } from '../../../services/notification.service';
 import { NasService } from '../../../services/nas.service';
 import { AuthService } from '../../../services/auth.service';
+import { ModernNoticesService } from '../notices/modern-notices.service';
 import { ModernAppearanceService } from '../modern-appearance.service';
 import { ModernEqualizerService } from '../equalizer/modern-equalizer.service';
 
@@ -29,7 +30,6 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
   showPlaylistMenu = false;
   playlists: any[] = [];
   playlistMenuLoading = false;
-  private addingToPlaylist = false;
 
   // Metadata editor (solo pistas del NAS).
   showMetadataEditor = false;
@@ -72,7 +72,8 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     private readonly nas: NasService,
     private readonly auth: AuthService,
     private readonly appearance: ModernAppearanceService,
-    public eq: ModernEqualizerService
+    public eq: ModernEqualizerService,
+    private readonly notices: ModernNoticesService
   ) {}
 
   ngOnInit() {
@@ -242,29 +243,11 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
 
   addCurrentToPlaylist(pl: any) {
     const t = this.track;
-    if (!t || this.addingToPlaylist) return;
-
-    // Ya está: avísale en vez de añadir en silencio (el backend no duplica).
-    if (this.trackInPlaylist(pl)) {
-      this.notify.showToast('info', 'Ya en la lista', `"${t.title || t.name}" ya está en ${pl.name}`);
-      return;
-    }
-
-    this.addingToPlaylist = true;
+    if (!t) return;
     const pathId = this.state?.pathId ?? t.nasPathId ?? 0;
-    this.music.addTrackToPlaylist(pl.id, t, pathId).subscribe({
-      next: () => {
-        this.addingToPlaylist = false;
-        // Marca localmente para que el indicador se actualice al instante.
-        pl.tracks = [...(pl.tracks || []), { trackPath: t.path }];
-        this.showPlaylistMenu = false;
-        this.notify.showToast('success', 'Añadida', `"${t.title || t.name}" → ${pl.name}`);
-      },
-      error: (err) => {
-        this.addingToPlaylist = false;
-        this.notify.showToast('error', 'Error', err?.error?.error || 'No se pudo añadir a la playlist');
-      }
-    });
+    this.showPlaylistMenu = false;
+    if (this.trackInPlaylist(pl)) this.notices.alreadyIn(pl, t, pathId);
+    else this.notices.addToPlaylist(pl, t, pathId);
   }
 
   openCurrentArtist() {

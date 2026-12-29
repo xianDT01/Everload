@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { MusicMetadataDto, MusicService } from '../../../../services/music.service';
+import { ModernNoticesService } from '../../notices/modern-notices.service';
 import { YtCatalogService } from './yt-catalog.service';
 
 /** Song list used by Discover, YouTube Music and the artist, album and playlist pages. */
@@ -17,7 +18,7 @@ export class YtTracksComponent implements OnInit {
   loadingRadio = '';
   radioError = false;
 
-  constructor(public music: MusicService, public catalog: YtCatalogService) {}
+  constructor(public music: MusicService, public catalog: YtCatalogService, private readonly notices: ModernNoticesService) {}
 
   ngOnInit(): void { this.catalog.loadLikes(); }
 
@@ -34,7 +35,7 @@ export class YtTracksComponent implements OnInit {
     else this.catalog.play(this.tracks, index);
   }
 
-  enqueue(track: MusicMetadataDto): void { this.music.enqueue(track, this.catalog.pathId, 'last'); }
+  enqueue(track: MusicMetadataDto): void { this.notices.enqueue(track, this.catalog.pathId, 'last'); }
 
   radio(track: MusicMetadataDto): void {
     if (this.loadingRadio) return;

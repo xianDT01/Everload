@@ -7,7 +7,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, debounceTime, distinctUntilChanged, EMPTY, map, merge, of, Subject, Subscription, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { MusicMetadataDto, MusicService } from '../../../services/music.service';
-import { NotificationService } from '../../../services/notification.service';
+import { ModernNoticesService } from '../notices/modern-notices.service';
 import { RoomsService } from '../../../services/rooms.service';
 import { ModernAppearanceService } from '../modern-appearance.service';
 import { ModernStateService } from '../modern-state.service';
@@ -55,7 +55,7 @@ export class QuickFindComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly before = document.activeElement as HTMLElement | null;
 
   constructor(private readonly music: MusicService, public rooms: RoomsService, private readonly state: ModernStateService, private readonly appearance: ModernAppearanceService,
-    private readonly sleep: SleepTimerService, private readonly auth: AuthService, private readonly notify: NotificationService, private readonly translate: TranslateService,
+    private readonly sleep: SleepTimerService, private readonly auth: AuthService, private readonly notices: ModernNoticesService, private readonly translate: TranslateService,
     private readonly router: Router, private readonly host: ElementRef<HTMLElement>) {}
 
   get entries(): Entry[] { return this.sections.flatMap(section => section.entries); }
@@ -122,8 +122,7 @@ export class QuickFindComponent implements OnInit, AfterViewInit, OnDestroy {
   open(entry: Entry, queue = false): void {
     this.closed.emit();
     if (queue && entry.track) {
-      this.music.enqueue(entry.track, entry.pathId!, 'last');
-      if (!this.rooms.view) this.notify.showToast('success', this.text('MUSIC.QUEUE_ADDED'), entry.name, 2500);
+      this.notices.enqueue(entry.track, entry.pathId!, 'last');
     } else entry.run();
   }
 

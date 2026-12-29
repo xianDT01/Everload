@@ -2,6 +2,7 @@ import { Component, Input, NgZone, OnDestroy, OnInit, ViewChild } from '@angular
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { auditTime, merge, Subscription } from 'rxjs';
 import { MusicService, MusicMetadataDto } from '../../../services/music.service';
+import { ModernNoticesService } from '../notices/modern-notices.service';
 import { ModernStateService } from '../modern-state.service';
 
 const ROW_HEIGHT = 52;
@@ -33,11 +34,10 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
   private centered = false;
   /** Song just taken off the queue that is still in one of the user's playlists. */
   removed: MusicMetadataDto | null = null;
-  removeFailed = false;
   private removedTimer?: ReturnType<typeof setTimeout>;
   private sub!: Subscription;
 
-  constructor(public music: MusicService, public state: ModernStateService, private readonly zone: NgZone) {}
+  constructor(public music: MusicService, public state: ModernStateService, private readonly zone: NgZone, private readonly notices: ModernNoticesService) {}
 
   ngOnInit() {
     // The shuffled order is rebuilt right after the queue is emitted, so read it on the next tick.
@@ -73,15 +73,13 @@ export class ModernQueueComponent implements OnInit, OnDestroy {
 
   removeFromPlaylist() {
     const track = this.removed;
-    if (!track?.playlist || !track.playlistTrackId) return;
     this.notice(null);
-    this.music.removeTrackFromPlaylist(track.playlist.id, track.playlistTrackId).subscribe({ error: () => this.notice(track, true) });
+    if (track) this.notices.removeQueuedFromPlaylist(track);
   }
 
-  private notice(track: MusicMetadataDto | null, failed = false) {
+  private notice(track: MusicMetadataDto | null) {
     clearTimeout(this.removedTimer);
     this.removed = track;
-    this.removeFailed = failed;
     if (track) this.removedTimer = setTimeout(() => this.removed = null, 10000);
   }
 

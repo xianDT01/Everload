@@ -1,0 +1,27 @@
+<div class="corner" aria-live="polite">
+  <div class="card toast" *ngFor="let toast of toasts.toasts$ | async; trackBy: byId" [ngClass]="toast.type">
+    <img *ngIf="toast.avatarUrl; else icon" class="avatar" [src]="toast.avatarUrl" alt="" />
+    <ng-template #icon><mat-icon class="mark" aria-hidden="true">{{ icons[toast.type] }}</mat-icon></ng-template>
+    <span class="text"><strong>{{ toast.title }}</strong><small *ngIf="toast.message">{{ toast.message }}</small></span>
+    <button type="button" class="main" *ngIf="toast.chatGroupId" (click)="replyToChat(toast)">{{ 'CHAT.REPLY_NOTIF' | translate }}</button>
+    <button type="button" class="main" *ngIf="toast.roomId" (click)="enterRoom(toast)">{{ 'ROOMS.JOIN' | translate }}</button>
+    <button type="button" class="close" [attr.aria-label]="'COMMON.CLOSE' | translate" (click)="toasts.dismissToast(toast.id)"><mat-icon>close</mat-icon></button>
+  </div>
+</div>
+
+<div class="dock" role="status">
+  <div class="card notice" *ngIf="notices.notice$ | async as notice" [ngClass]="notice.kind"
+       (mouseenter)="notices.hold()" (mouseleave)="notices.release()" (focusin)="notices.hold()" (focusout)="notices.release()" (touchend)="notices.release()">
+    <span class="art">
+      <span class="cover"><mat-icon aria-hidden="true">music_note</mat-icon>
+        <img *ngIf="notice.cover && notice.cover !== brokenCover" [src]="notice.cover" alt="" (error)="brokenCover = notice.cover" />
+      </span>
+      <span class="badge" *ngIf="notice.kind === 'playlist'; else mark"><app-playlist-cover [tracks]="notice.list.tracks" [name]="notice.list.name"></app-playlist-cover></span>
+      <ng-template #mark><mat-icon class="badge" aria-hidden="true">{{ badges[notice.kind] }}</mat-icon></ng-template>
+    </span>
+    <span class="text"><strong>{{ notice.title | translate: notice.params }}</strong><small *ngIf="notice.detail">{{ notice.detail }}</small></span>
+    <button type="button" [class.main]="!notice.open" *ngIf="notice.undo" (click)="notices.undo()">{{ 'PLAYLISTS.UNDO' | translate }}</button>
+    <button type="button" class="main" *ngIf="notice.open" (click)="openList(notice.open)">{{ 'NOTICE.OPEN' | translate }}</button>
+    <button type="button" class="main" *ngIf="notice.retry" (click)="notices.retry()">{{ 'NOTICE.RETRY' | translate }}</button>
+  </div>
+</div>

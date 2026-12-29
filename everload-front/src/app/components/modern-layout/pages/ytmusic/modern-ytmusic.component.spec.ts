@@ -137,7 +137,7 @@ describe('Modern YouTube Music', () => {
   });
 
   it('queues the whole list from a shortened one and pauses the current song', () => {
-    const list = new YtTracksComponent(music, new YtCatalogService(music, auth));
+    const list = new YtTracksComponent(music, new YtCatalogService(music, auth), music);
     list.tracks = queue([{ videoId: 'a' }, { videoId: 'b' }, { videoId: 'c' }]) as any; list.limit = 2;
     expect(list.shown.length).toBe(2);
     list.play(1); expect(music.setQueue.calls.mostRecent().args[1].length).toBe(3);

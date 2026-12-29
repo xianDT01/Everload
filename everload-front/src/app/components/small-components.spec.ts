@@ -249,8 +249,7 @@ describe('Notices', () => {
 describe('Song menu', () => {
   it('stays inside the window and returns the focus when it closes', fakeAsync(() => {
     const music: any = { enqueue: jasmine.createSpy(), toYtMusicTrack: () => ({ path: 'yt' }) };
-    const notify: any = { showToast: jasmine.createSpy() };
-    const service = new ModernTrackMenuService(music, notify, translate);
+    const service = new ModernTrackMenuService(music, music);
     const menu = new ModernTrackMenuComponent(service);
     menu.first = { nativeElement: { focus: jasmine.createSpy() } } as any;
     menu.ngOnInit();

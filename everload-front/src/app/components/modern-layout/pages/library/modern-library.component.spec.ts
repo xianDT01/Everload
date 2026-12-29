@@ -85,7 +85,7 @@ describe('ModernLibraryComponent viewport restoration', () => {
       resized = () => callback([], observer);
       return observer;
     });
-    component = new ModernLibraryComponent({} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    component = new ModernLibraryComponent({} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
     element = document.createElement('div');
     document.body.appendChild(element);
     viewport = { elementRef: { nativeElement: element }, checkViewportSize: jasmine.createSpy() };
@@ -146,7 +146,7 @@ describe('ModernLibraryComponent viewport restoration', () => {
 describe('ModernLibraryComponent indexing', () => {
   it('blocks direct access to bulk metadata editing without NAS permissions', () => {
     const nas = jasmine.createSpyObj('NasService', ['updateMetadata']);
-    const component = new ModernLibraryComponent({} as any, {} as any, nas, { canManageNas: () => false } as any, {} as any, {} as any);
+    const component = new ModernLibraryComponent({} as any, {} as any, nas, { canManageNas: () => false } as any, {} as any, {} as any, {} as any);
     component.pathId = 1;
     component.selectedPaths.add('song.mp3');
     (component as any).allTracks = [{ path: 'song.mp3' }];
@@ -165,7 +165,7 @@ describe('ModernLibraryComponent indexing', () => {
         of({ tracks: [{ path: 'first.mp3', title: 'First' }], indexing: true }), refresh
       )
     };
-    const component = new ModernLibraryComponent({ getPlaylists: () => of([]) } as any, state, {} as any, {} as any, {} as any, {} as any);
+    const component = new ModernLibraryComponent({ getPlaylists: () => of([]) } as any, state, {} as any, {} as any, {} as any, {} as any, {} as any);
     component.ngOnInit();
     component.query = 'First';
     component.sortCol = 'title';
@@ -189,7 +189,7 @@ describe('ModernLibraryComponent indexing', () => {
         of({ tracks: [{ path: 'first.mp3' }, { path: 'second.mp3' }], indexing: false })
       )
     };
-    const component = new ModernLibraryComponent({ getPlaylists: () => of([]) } as any, state, {} as any, {} as any, {} as any, {} as any);
+    const component = new ModernLibraryComponent({ getPlaylists: () => of([]) } as any, state, {} as any, {} as any, {} as any, {} as any, {} as any);
     component.ngOnInit();
     expect(component.tracks.length).toBe(1);
     tick(6000);
@@ -204,7 +204,7 @@ describe('ModernLibraryComponent indexing', () => {
     const second = new Subject<any>();
     const paths = new BehaviorSubject<number | null>(1);
     const state: any = { pathId$: paths, getOverview: jasmine.createSpy().and.returnValues(first, second) };
-    const component = new ModernLibraryComponent({ getPlaylists: () => of([]) } as any, state, {} as any, {} as any, {} as any, {} as any);
+    const component = new ModernLibraryComponent({ getPlaylists: () => of([]) } as any, state, {} as any, {} as any, {} as any, {} as any, {} as any);
     component.ngOnInit();
     paths.next(2);
     first.next({ tracks: [{ path: 'old.mp3' }], indexing: true });

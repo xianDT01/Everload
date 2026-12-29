@@ -10,7 +10,7 @@ describe('Modern library song identification', () => {
       coverOverrideMap: new Map([['a.mp3', 'old']]), invalidateTrackCover: jasmine.createSpy() };
     const state: any = { invalidateOverview: jasmine.createSpy() };
     const notify: any = { showToast: jasmine.createSpy() };
-    const component = new ModernLibraryComponent(music, state, {} as any, { canManageNas: () => canManageNas } as any, notify, translate);
+    const component = new ModernLibraryComponent(music, state, {} as any, { canManageNas: () => canManageNas } as any, notify, translate, {} as any);
     component.pathId = 1;
     return { component, music, state, notify, track: { path: 'a.mp3', name: 'a', nasPathId: 7 } as any };
   }
@@ -58,7 +58,7 @@ describe('Modern album folder cover', () => {
     const music: any = { invalidateTrackCover: jasmine.createSpy() };
     const notify: any = { showToast: jasmine.createSpy() };
     return { nas, music, notify, component: new ModernAlbumsComponent(music, {} as any, nas,
-      { canManageNas: () => canManageNas } as any, notify, translate) };
+      { canManageNas: () => canManageNas } as any, notify, translate, {} as any) };
   }
   const pick = (type: string): any => ({ target: { files: [new File(['x'], 'c', { type })], value: 'c' } });
 
