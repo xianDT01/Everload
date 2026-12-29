@@ -34,7 +34,7 @@ export function desktopHarness() {
       fetchYoutubeMetadata: of({ found: false }), getArtistProfiles: of([]), getArtistImage: of({ found: false }), uploadArtistImageFromUrl: of({}),
       createArtistProfile: of({}), createPlaylist: of({}), deletePlaylist: of({}), renamePlaylist: of({}), addTrackToPlaylist: of({}),
       removeTrackFromPlaylist: of({}), search: of([]), getLyrics: of({ source: 'none' }), fetchCoverIfNeeded: undefined, invalidateTrackCover: undefined,
-      refreshMediaSessionMetadata: undefined, invalidateBrowseCache: undefined, browse: of({ items: [] }), ytDlpQueue: of({}), playNextMain: undefined
+      refreshMediaSessionMetadata: undefined, invalidateBrowseCache: undefined, browse: of({ items: [] }), ytDlpQueue: of({}), ytDlpJobStatus: of({}), playNextMain: undefined
     })
   };
   const nas = jasmine.createSpyObj('nas', {

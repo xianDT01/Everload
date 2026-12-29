@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, AfterViewChecked, HostListener, ViewChild
 import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EMPTY, forkJoin, Subscription, from, of, timer } from 'rxjs';
-import { catchError, exhaustMap } from 'rxjs/operators';
+import { catchError, exhaustMap, map, takeWhile } from 'rxjs/operators';
 import { ArtistProfileDto, MusicMetadataDto, MusicService, PlayerState } from '../../services/music.service';
 import { NasService } from '../../services/nas.service';
 import { ChatGroupDto, ChatMessageDto, ChatService } from '../../services/chat.service';
@@ -32,6 +32,8 @@ interface WindowsYoutubeDownload {
   progress: number;
   filename?: string;
   error?: string;
+  /** Set while the server saves it on the NAS. */
+  jobId?: string;
 }
 
 interface MessengerConversationWindow {
@@ -528,6 +530,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   youtubeResolution = '720';
   youtubeDownloadType: 'video' | 'music' = 'music';
   youtubeDownloads: WindowsYoutubeDownload[] = [];
+  readonly loadSavePlace = () => import('./xp-save-place.component').then(file => file.XpSavePlaceComponent);
+  readonly savePlaceOutputs = { save: (place: Place) => this.saveYoutubeAudioToNas(place) };
   youtubeError = '';
   private youtubeDownloadSub?: Subscription;
   private get backendUrl(): string {
@@ -3110,7 +3114,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     this.youtubeError = '';
     const videoId = this.extractYoutubeVideoId(this.youtubeUrl);
     if (!videoId) {
-      this.youtubeError = 'Pega un enlace válido de YouTube.';
+      this.youtubeError = this.translate.instant('WINDOWS.YOUTUBE_XP_BAD_LINK');
       return;
     }
 
@@ -3160,7 +3164,7 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
   cancelYoutubeDownload(): void {
     this.youtubeDownloadSub?.unsubscribe();
     this.youtubeDownloadSub = undefined;
-    const active = this.youtubeDownloads.find(item => item.status === 'downloading');
+    const active = this.youtubeDownloads.find(item => item.status === 'downloading' && !item.jobId);
     if (active) {
       active.status = 'cancelled';
       active.progress = 0;
@@ -3326,22 +3330,44 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     window.URL.revokeObjectURL(url);
   }
 
-  saveYoutubeAudioToNas(): void {
-    if (!this.canManageNas) return;
+  saveYoutubeAudioToNas(place: Place): void {
+    if (!this.canManageNas || place.pathId === null) return;
     const videoId = this.extractYoutubeVideoId(this.youtubeUrl);
-    if (!videoId || !this.explorerPathId) {
-      this.youtubeError = 'Abre una ruta del NAS Explorer y pega un enlace válido.';
+    if (!videoId) {
+      this.youtubeError = this.translate.instant('WINDOWS.YOUTUBE_XP_BAD_LINK');
       return;
     }
-    this.musicService.ytDlpQueue(videoId, videoId, this.explorerPathId, this.explorerSubPath || '', 'mp3').subscribe({
-      next: () => {
-        this.youtubeError = '';
-        this.openExplorerWindow();
+    this.youtubeError = '';
+    this.subs.push(this.musicService.ytDlpQueue(videoId, videoId, place.pathId, place.sub, 'mp3').subscribe({
+      next: ({ jobId }) => {
+        // The server answers with the same job when the song is already on its way.
+        if (this.youtubeDownloads.some(item => item.jobId === jobId && item.status === 'downloading')) return;
+        const item: WindowsYoutubeDownload = { id: jobId, videoId, type: 'music', status: 'downloading', progress: 0, jobId };
+        this.youtubeDownloads.unshift(item);
+        this.followNasDownload(item, jobId);
       },
-      error: () => {
-        this.youtubeError = 'No se pudo enviar al NAS.';
-      }
-    });
+      error: () => { this.youtubeError = this.translate.instant('WINDOWS.YOUTUBE_XP_NAS_ERROR'); }
+    }));
+  }
+
+  /** Asks how the job goes until it ends; a cut in the network does not end it. */
+  private followNasDownload(item: WindowsYoutubeDownload, jobId: string): void {
+    this.subs.push(timer(1000, 2000).pipe(
+      exhaustMap(() => this.musicService.ytDlpJobStatus(jobId).pipe(
+        catchError(error => error?.status === 404 ? of({ status: 'ERROR' }) : EMPTY))),
+      map(job => {
+        item.progress = job.progress ?? item.progress;
+        if (job.status === 'DONE') {
+          item.status = 'completed'; item.progress = 100; item.filename = job.resultFilename || item.filename;
+          this.explorerRevision++;
+        } else if (job.status === 'ERROR') {
+          item.status = 'failed'; item.error = job.error;
+          this.youtubeError = this.translate.instant('WINDOWS.YOUTUBE_XP_NAS_ERROR');
+        }
+        return item.status;
+      }),
+      takeWhile(status => status === 'downloading')
+    ).subscribe());
   }
 
   openMessengerFromTask(): void {

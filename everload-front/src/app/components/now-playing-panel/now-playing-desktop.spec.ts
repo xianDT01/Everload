@@ -1,4 +1,5 @@
 import { HttpEventType, HttpHeaders, HttpResponse } from '@angular/common/http';
+import { fakeAsync, tick } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { clearDesktopStorage, desktopHarness, DesktopHarness, song } from './now-playing-harness.spec';
 import { readXpValue } from './xp-desktop-settings';
@@ -437,7 +438,7 @@ describe('Windows desktop', () => {
     const { desktop } = h;
     const save = spyOn<any>(desktop, 'triggerBlobDownload');
     desktop.startYoutubeDownload();
-    expect(desktop.youtubeError).toContain('enlace');
+    expect(desktop.youtubeError).toContain('BAD_LINK');
     const events = new Subject<any>();
     h.http.get.and.returnValue(events);
     desktop.youtubeUrl = 'https://youtu.be/abcdefghijk';
@@ -459,18 +460,38 @@ describe('Windows desktop', () => {
     expect(desktop.youtubeDownloads[0].status).toBe('failed');
   });
 
-  it('sends the audio to the folder that is open', () => {
-    h.desktop.youtubeUrl = 'abcdefghijk';
-    h.desktop.saveYoutubeAudioToNas();
-    expect(h.desktop.youtubeError).toContain('NAS');
-    h.desktop.explorerPathId = 2; h.desktop.explorerSubPath = 'rock';
-    h.desktop.saveYoutubeAudioToNas();
-    expect(h.music.ytDlpQueue).toHaveBeenCalledWith('abcdefghijk', 'abcdefghijk', 2, 'rock', 'mp3');
-    expect(h.desktop.youtubeError).toBe('');
-    h.music.ytDlpQueue.and.returnValue(failure());
-    h.desktop.saveYoutubeAudioToNas();
-    expect(h.desktop.youtubeError).toContain('No se pudo');
-  });
+  it('saves the audio in the chosen folder and follows it to the end', fakeAsync(() => {
+    const { desktop, music } = h, rock = { pathId: 2, sub: 'rock' };
+    desktop.saveYoutubeAudioToNas(rock);
+    expect(desktop.youtubeError).toContain('BAD_LINK');
+    desktop.youtubeUrl = 'abcdefghijk';
+    desktop.saveYoutubeAudioToNas({ pathId: null, sub: '' });
+    expect(music.ytDlpQueue).not.toHaveBeenCalled();
+    music.ytDlpQueue.and.returnValue(of({ jobId: 'j1' }));
+    music.ytDlpJobStatus.and.returnValue(of({ status: 'RUNNING', progress: 40 }));
+    desktop.savePlaceOutputs.save(rock); desktop.savePlaceOutputs.save(rock);
+    expect(music.ytDlpQueue).toHaveBeenCalledWith('abcdefghijk', 'abcdefghijk', 2, 'rock', 'mp3');
+    expect(desktop.youtubeDownloads.length).withContext('the same job only once').toBe(1);
+    tick(1000);
+    expect(desktop.youtubeDownloads[0].progress).toBe(40);
+    desktop.cancelYoutubeDownload();
+    expect(desktop.youtubeDownloads[0].status).withContext('cancelling is for the other downloads').toBe('downloading');
+    music.ytDlpJobStatus.and.returnValue(failure());
+    tick(2000);
+    expect(desktop.youtubeDownloads[0].status).withContext('a cut in the network').toBe('downloading');
+    const before = desktop.explorerRevision;
+    music.ytDlpJobStatus.and.returnValue(of({ status: 'DONE', resultFilename: 'Uno.mp3' }));
+    tick(2000);
+    expect(desktop.youtubeDownloads[0]).toEqual(jasmine.objectContaining({ status: 'completed', progress: 100, filename: 'Uno.mp3' }));
+    expect(desktop.explorerRevision).toBe(before + 1);
+    music.ytDlpQueue.and.returnValue(of({ jobId: 'j2' }));
+    music.ytDlpJobStatus.and.returnValue(throwError(() => ({ status: 404 })));
+    desktop.saveYoutubeAudioToNas(rock); tick(1000);
+    expect([desktop.youtubeDownloads[0].status, desktop.youtubeError]).toEqual(['failed', 'WINDOWS.YOUTUBE_XP_NAS_ERROR']);
+    music.ytDlpQueue.and.returnValue(failure()); desktop.youtubeError = '';
+    desktop.saveYoutubeAudioToNas(rock);
+    expect(desktop.youtubeError).toContain('NAS_ERROR');
+  }));
 
   it('tells about new songs, messages, buzzes and friends', () => {
     const { desktop } = h;

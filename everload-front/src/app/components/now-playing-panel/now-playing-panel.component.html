@@ -773,8 +773,8 @@
         <div class="np-youtube-actions">
           <button class="np-youtube-primary" (click)="startYoutubeDownload()">{{ 'WINDOWS.YOUTUBE_XP_DOWNLOAD' | translate }}</button>
           <button class="np-youtube-secondary" *ngIf="youtubeDownloading" (click)="cancelYoutubeDownload()">{{ 'WINDOWS.YOUTUBE_XP_CANCEL' | translate }}</button>
-          <button class="np-youtube-secondary" *ngIf="canManageNas" (click)="saveYoutubeAudioToNas()">{{ 'WINDOWS.YOUTUBE_XP_SAVE_NAS' | translate }}</button>
         </div>
+        <app-lazy-mount *ngIf="canManageNas" [load]="loadSavePlace" [inputs]="{user: settingsUser, pathId: explorerPathId, sub: explorerSubPath}" [outputs]="savePlaceOutputs"></app-lazy-mount>
         <p class="np-youtube-error" *ngIf="youtubeError">{{ youtubeError }}</p>
       </section>
 
@@ -790,7 +790,7 @@
         <div class="np-youtube-download" *ngFor="let item of youtubeDownloads">
           <div>
             <strong>{{ item.filename || item.videoId }}</strong>
-            <span>{{ item.type === 'music' ? ('WINDOWS.YOUTUBE_XP_AUDIO' | translate) : ('WINDOWS.YOUTUBE_XP_VIDEO' | translate) }} · {{ item.status }}</span>
+            <span>{{ item.type === 'music' ? ('WINDOWS.YOUTUBE_XP_AUDIO' | translate) : ('WINDOWS.YOUTUBE_XP_VIDEO' | translate) }} · {{ (item.jobId ? 'WINDOWS.YOUTUBE_XP_NAS_' : 'WINDOWS.YOUTUBE_XP_IS_') + item.status.toUpperCase() | translate }}</span>
           </div>
           <div class="np-youtube-progress">
             <span [style.width.%]="item.progress"></span>
