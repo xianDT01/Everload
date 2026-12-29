@@ -22,21 +22,21 @@ class AuthControllerSessionTest {
     private MockMvc mvc;
 
     @BeforeEach void setup() {
-        mvc = MockMvcBuilders.standaloneSetup(new AuthController(auth, jwt, revoked, presence, sessions)).build();
+        mvc = MockMvcBuilders.standaloneSetup(new AuthController(auth, jwt, revoked, presence, sessions, mock(com.everload.everload.service.AccountSessionService.class))).build();
         when(auth.login(any())).thenReturn(AuthResponse.builder().token("access").username("listener").build());
-        when(sessions.create("listener")).thenReturn("persistent");
+        when(sessions.create("listener", "access", null)).thenReturn("persistent");
     }
     @Test void androidLoginRequestsPersistentSession() throws Exception {
         mvc.perform(post("/api/auth/login").contentType("application/json")
                 .content("{\"username\":\"listener\",\"password\":\"password\",\"rememberMe\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.refreshToken").value("persistent"));
-        verify(sessions).create("listener");
+        verify(sessions).create("listener", "access", null);
     }
     @Test void existingWebLoginDoesNotCreatePersistentSession() throws Exception {
         mvc.perform(post("/api/auth/login").contentType("application/json")
                 .content("{\"username\":\"listener\",\"password\":\"password\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.refreshToken").doesNotExist());
-        verify(sessions, never()).create(anyString());
+        verify(sessions, never()).create(any(), any(), any());
     }
     @Test void webLogoutStillAcceptsEmptyObjectAndRevokesAccessToken() throws Exception {
         Instant expiry = Instant.now().plusSeconds(3600);
@@ -55,7 +55,7 @@ class AuthControllerSessionTest {
         verify(sessions).revoke("persistent");
     }
     @Test void invalidPersistentSessionReturnsUnauthorized() throws Exception {
-        when(sessions.refresh("invalid")).thenThrow(new IllegalArgumentException("invalid"));
+        when(sessions.refresh("invalid", null)).thenThrow(new IllegalArgumentException("invalid"));
         mvc.perform(post("/api/auth/session/refresh").contentType("application/json")
                 .content("{\"refreshToken\":\"invalid\"}"))
                 .andExpect(status().isUnauthorized());

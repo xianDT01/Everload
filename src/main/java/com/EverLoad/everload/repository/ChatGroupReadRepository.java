@@ -13,4 +13,6 @@ public interface ChatGroupReadRepository extends JpaRepository<ChatGroupRead, Lo
     Optional<ChatGroupRead> findByUserAndGroup(User user, ChatGroup group);
 
     List<ChatGroupRead> findByGroup(ChatGroup group);
+
+    void deleteByGroup(ChatGroup group);
 }

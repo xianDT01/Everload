@@ -2,12 +2,15 @@ package com.everload.everload.repository;
 
 import com.everload.everload.model.ChatGroup;
 import com.everload.everload.model.ChatMessage;
+import com.everload.everload.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
@@ -15,7 +18,13 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     List<ChatMessage> findTop100ByGroupOrderBySentAtDesc(ChatGroup group);
 
+    List<ChatMessage> findTop100ByGroupAndIdLessThanOrderByIdDesc(ChatGroup group, Long id);
+
+    Optional<ChatMessage> findFirstByGroupOrderBySentAtDesc(ChatGroup group);
+
     long countByGroup(ChatGroup group);
+
+    long countByGroupAndSenderNotAndSentAtAfter(ChatGroup group, User sender, LocalDateTime since);
 
     void deleteByGroup(ChatGroup group);
 

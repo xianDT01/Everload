@@ -23,6 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -53,9 +54,10 @@ public class ChatController {
 
     @GetMapping("/groups/{id}/messages")
     public ResponseEntity<List<ChatMessageDto>> getMessages(@PathVariable Long id,
+                                                             @RequestParam(required = false) Long before,
                                                              @AuthenticationPrincipal UserDetails userDetails) {
         User user = getCurrentUser(userDetails);
-        return ResponseEntity.ok(chatService.getMessages(id, user));
+        return ResponseEntity.ok(chatService.getMessages(id, user, before));
     }
 
     @PostMapping("/groups/{id}/messages")
@@ -111,14 +113,32 @@ public class ChatController {
     public ResponseEntity<Void> deleteMessage(@PathVariable Long id, @PathVariable Long messageId,
                                               @AuthenticationPrincipal UserDetails userDetails) {
         User user = getCurrentUser(userDetails);
+        onMessage(() -> { chatService.deleteMessage(id, messageId, user); return null; });
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/groups/{id}/messages/{messageId}")
+    public ResponseEntity<ChatMessageDto> editMessage(@PathVariable Long id, @PathVariable Long messageId, @RequestBody Map<String, String> body,
+                                                      @AuthenticationPrincipal UserDetails userDetails) {
+        User user = getCurrentUser(userDetails);
+        return ResponseEntity.ok(onMessage(() -> chatService.editMessage(id, messageId, body.get("content"), user)));
+    }
+
+    @PostMapping("/groups/{id}/messages/{messageId}/reactions")
+    public ResponseEntity<ChatMessageDto> react(@PathVariable Long id, @PathVariable Long messageId, @RequestBody Map<String, String> body,
+                                                @AuthenticationPrincipal UserDetails userDetails) {
+        User user = getCurrentUser(userDetails);
+        return ResponseEntity.ok(onMessage(() -> chatService.react(id, messageId, body.get("emoji"), user)));
+    }
+
+    private static <T> T onMessage(Supplier<T> action) {
         try {
-            chatService.deleteAnnouncementMessage(id, messageId, user);
+            return action.get();
         } catch (ChatServiceException ex) {
             HttpStatus status = "Message not found".equals(ex.getMessage())
                     ? HttpStatus.NOT_FOUND : HttpStatus.FORBIDDEN;
             throw new ResponseStatusException(status, ex.getMessage(), ex);
         }
-        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/groups/{id}")

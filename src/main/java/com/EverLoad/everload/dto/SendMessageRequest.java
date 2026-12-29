@@ -16,5 +16,6 @@ public class SendMessageRequest {
     private String videoTitle;
     private String thumbnailUrl;
     private String channelTitle;
+    private Integer durationSeconds;
     private Long replyToMessageId;
 }

@@ -1,8 +1,10 @@
 package com.everload.everload.service;
 
 import com.everload.everload.dto.AdminChatGroupDto;
+import com.everload.everload.dto.ChatFaceDto;
 import com.everload.everload.dto.ChatGroupDto;
 import com.everload.everload.dto.ChatMessageDto;
+import com.everload.everload.dto.ChatReactionDto;
 import com.everload.everload.dto.CreateGroupRequest;
 import com.everload.everload.model.*;
 import com.everload.everload.repository.*;
@@ -27,6 +29,8 @@ public class ChatService {
     private static final String NOT_A_MEMBER = "Not a member";
     private static final String USER_NOT_FOUND = "User not found";
     private static final String SYSTEM_SENDER = "Zumbido";
+    private static final int MAX_CONTENT = 4000;
+    static final Set<String> REACTIONS = Set.of("👍", "❤️", "😂", "😮", "😢", "🔥", "🎵", "👏");
 
     private final ChatGroupRepository chatGroupRepository;
     private final GroupMemberRepository groupMemberRepository;
@@ -37,6 +41,7 @@ public class ChatService {
     private final NotificationService notificationService;
     private final PersonalChatStickerRepository personalStickers;
     private final com.everload.everload.repository.ChatGroupReadRepository chatGroupReadRepository;
+    private final ChatReactionRepository reactions;
 
     @Transactional
     public List<ChatGroupDto> getGroupsForUser(User user) {
@@ -139,7 +144,7 @@ public class ChatService {
     }
 
     @Transactional(readOnly = true)
-    public List<ChatMessageDto> getMessages(Long groupId, User user) {
+    public List<ChatMessageDto> getMessages(Long groupId, User user, Long before) {
         ChatGroup group = chatGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
 
@@ -147,10 +152,12 @@ public class ChatService {
             throw new ChatServiceException("Access denied");
         }
 
-        // Get last 100, return in ascending order
-        List<ChatMessage> messages = chatMessageRepository.findTop100ByGroupOrderBySentAtDesc(group);
+        // The last 100, or the 100 that come before one already on screen, in ascending order
+        List<ChatMessage> messages = new ArrayList<>(before == null
+                ? chatMessageRepository.findTop100ByGroupOrderBySentAtDesc(group)
+                : chatMessageRepository.findTop100ByGroupAndIdLessThanOrderByIdDesc(group, before));
         Collections.reverse(messages);
-        return messages.stream().map(this::toMessageDto).toList();
+        return toMessageDtos(messages, user);
     }
 
     @Transactional
@@ -181,6 +188,9 @@ public class ChatService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown room");
             }
             msgType = MessageType.ROOM;
+        } else if ("SONG".equals(request.getMessageType())) {
+            checkSong(request);
+            msgType = MessageType.SONG;
         }
 
         ChatMessage replyTo = null;
@@ -200,6 +210,7 @@ public class ChatService {
                 .videoTitle(request.getVideoTitle())
                 .thumbnailUrl(request.getThumbnailUrl())
                 .channelTitle(request.getChannelTitle())
+                .durationSeconds(msgType == MessageType.SONG ? request.getDurationSeconds() : null)
                 .replyTo(replyTo)
                 .edited(false)
                 .build();
@@ -298,12 +309,11 @@ public class ChatService {
             return List.of();
         }
 
-        return chatMessageRepository
+        return toMessageDtos(chatMessageRepository
                 .findByGroupAndContentContainingIgnoreCaseOrderBySentAtDesc(group, query.trim())
                 .stream()
                 .limit(50)
-                .map(this::toMessageDto)
-                .toList();
+                .toList(), user);
     }
 
     // ── Group Administration ──────────────────────────────────────────────────
@@ -424,9 +434,7 @@ public class ChatService {
 
         if (group.getCreatedBy().getId().equals(user.getId())) {
              // The creator wants to leave. According to plan, this defaults to deleting the group.
-             chatMessageRepository.deleteByGroup(group);
-             groupMemberRepository.deleteByGroup(group);
-             chatGroupRepository.delete(group);
+             deleteWithEverything(group);
              return;
         }
 
@@ -450,25 +458,97 @@ public class ChatService {
             throw new ChatServiceException("Only group admins can clear messages");
         }
 
-        chatMessageRepository.detachRepliesToGroup(groupId);
-        chatMessageRepository.deleteByGroup(group);
+        deleteMessages(group);
     }
 
+    /** Everybody may delete their own messages; the administrators, also those of the announcements. */
     @Transactional
-    public void deleteAnnouncementMessage(Long groupId, Long messageId, User user) {
+    public void deleteMessage(Long groupId, Long messageId, User user) {
         ChatGroup group = chatGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
         GroupMember member = groupMemberRepository.findByGroupAndUser(group, user)
                 .orElseThrow(() -> new ChatServiceException(NOT_A_MEMBER));
-        if (group.getType() != GroupType.ANNOUNCEMENT || effectiveMemberRole(member) != MemberRole.ADMIN) {
-            throw new ChatServiceException("Only announcement administrators can delete messages");
+        ChatMessage message = messageOf(groupId, messageId);
+        boolean moderates = group.getType() == GroupType.ANNOUNCEMENT && effectiveMemberRole(member) == MemberRole.ADMIN;
+        if (!moderates && !message.getSender().getId().equals(user.getId())) {
+            throw new ChatServiceException("Only its author can delete this message");
         }
-        ChatMessage message = chatMessageRepository.findById(messageId)
+        deleteWithReactions(messageId);
+    }
+
+    @Transactional
+    public ChatMessageDto editMessage(Long groupId, Long messageId, String content, User user) {
+        ChatMessage message = memberMessage(groupId, messageId, user);
+        if (!message.getSender().getId().equals(user.getId())) {
+            throw new ChatServiceException("Only its author can edit this message");
+        }
+        if ((message.getMessageType() != null && message.getMessageType() != MessageType.TEXT)
+                || content == null || content.isBlank() || content.length() > MAX_CONTENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only text can be edited");
+        }
+        if (!content.trim().equals(message.getContent())) {
+            message.setContent(content.trim());
+            message.setEdited(true);
+            message = chatMessageRepository.save(message);
+        }
+        return toMessageDtos(List.of(message), user).get(0);
+    }
+
+    /** Puts an emoji on a message, or takes it back when it was already there. */
+    @Transactional
+    public ChatMessageDto react(Long groupId, Long messageId, String emoji, User user) {
+        ChatMessage message = memberMessage(groupId, messageId, user);
+        if (!REACTIONS.contains(emoji)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown reaction");
+        reactions.findByMessageIdAndUserIdAndEmoji(messageId, user.getId(), emoji).ifPresentOrElse(reactions::delete,
+                () -> reactions.save(ChatReaction.builder().groupId(groupId).messageId(messageId).userId(user.getId()).emoji(emoji).build()));
+        reactions.flush();
+        return toMessageDtos(List.of(message), user).get(0);
+    }
+
+    private ChatMessage memberMessage(Long groupId, Long messageId, User user) {
+        ChatGroup group = chatGroupRepository.findById(groupId)
+                .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
+        if (!groupMemberRepository.existsByGroupAndUser(group, user)) throw new ChatServiceException(NOT_A_MEMBER);
+        return messageOf(groupId, messageId);
+    }
+
+    private ChatMessage messageOf(Long groupId, Long messageId) {
+        return chatMessageRepository.findById(messageId)
                 .filter(m -> m.getGroup().getId().equals(groupId))
                 .orElseThrow(() -> new ChatServiceException("Message not found"));
-        // Keep replies, but remove their reference to the deleted announcement.
+    }
+
+    /** Keeps the replies, but without their reference to the message. */
+    private void deleteWithReactions(Long messageId) {
         chatMessageRepository.detachReplies(messageId);
-        chatMessageRepository.delete(message);
+        reactions.deleteByMessageId(messageId);
+        chatMessageRepository.deleteById(messageId);
+    }
+
+    private void deleteMessages(ChatGroup group) {
+        chatMessageRepository.detachRepliesToGroup(group.getId());
+        reactions.deleteByGroupId(group.getId());
+        chatMessageRepository.deleteByGroup(group);
+    }
+
+    private void deleteWithEverything(ChatGroup group) {
+        deleteMessages(group);
+        chatGroupReadRepository.deleteByGroup(group);
+        groupMemberRepository.deleteByGroup(group);
+        chatGroupRepository.delete(group);
+    }
+
+    private static void checkSong(com.everload.everload.dto.SendMessageRequest song) {
+        boolean online = song.getVideoId() != null && song.getVideoId().matches("ytmusic|youtube");
+        if (song.getContent() == null || song.getContent().isBlank() || song.getContent().length() > MAX_CONTENT
+                || song.getVideoTitle() == null || song.getVideoTitle().isBlank()
+                || song.getVideoId() == null || !(online || song.getVideoId().matches("[1-9]\\d{0,17}"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown song");
+        }
+        if (song.getVideoTitle().length() > 500) song.setVideoTitle(song.getVideoTitle().substring(0, 500));
+        if (song.getChannelTitle() != null && song.getChannelTitle().length() > 200) song.setChannelTitle(song.getChannelTitle().substring(0, 200));
+        String cover = song.getThumbnailUrl();
+        if (!online || cover == null || !cover.startsWith("https://") || cover.length() > 1000) song.setThumbnailUrl(null);
     }
 
     @Transactional
@@ -487,9 +567,7 @@ public class ChatService {
             throw new ChatServiceException("Only group admins can delete the group");
         }
 
-        chatMessageRepository.deleteByGroup(group);
-        groupMemberRepository.deleteByGroup(group);
-        chatGroupRepository.delete(group);
+        deleteWithEverything(group);
     }
 
     // ── Admin moderation ──────────────────────────────────────────────────────
@@ -505,7 +583,7 @@ public class ChatService {
     public void adminClearGroupMessages(Long groupId) {
         ChatGroup group = chatGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
-        chatMessageRepository.deleteByGroup(group);
+        deleteMessages(group);
     }
 
     @Transactional(readOnly = true)
@@ -539,14 +617,12 @@ public class ChatService {
         if (group.getType() == GroupType.ANNOUNCEMENT) {
             throw new ChatServiceException("Cannot delete announcement channel");
         }
-        chatMessageRepository.deleteByGroup(group);
-        groupMemberRepository.deleteByGroup(group);
-        chatGroupRepository.delete(group);
+        deleteWithEverything(group);
     }
 
     @Transactional
     public void adminDeleteMessage(Long messageId) {
-        chatMessageRepository.deleteById(messageId);
+        deleteWithReactions(messageId);
     }
 
     @Transactional
@@ -648,12 +724,11 @@ public class ChatService {
                 .count();
 
         // Get last message
-        List<ChatMessage> lastMessages = chatMessageRepository.findTop100ByGroupOrderBySentAtDesc(g);
+        ChatMessage lm = chatMessageRepository.findFirstByGroupOrderBySentAtDesc(g).orElse(null);
         String lastMessage = null;
         LocalDateTime lastMessageTime = null;
         String lastSenderAvatarUrl = null;
-        if (!lastMessages.isEmpty()) {
-            ChatMessage lm = lastMessages.get(0);
+        if (lm != null) {
             String preview = messagePreview(lm, 50, "Vídeo de YouTube");
             lastMessage = lm.getSender().getUsername() + ": " + preview;
             lastMessageTime = lm.getSentAt();
@@ -680,7 +755,41 @@ public class ChatService {
                 .partnerLastSeen(membership.partnerLastSeen())
                 .onlineCount(onlineCount)
                 .currentUserRole(membership.currentUserRole())
+                .unreadCount(lm == null ? 0 : unread(g, members, currentUser))
+                .faces(g.getType() == GroupType.GROUP && g.getImageFilename() == null ? members.stream().limit(4)
+                        .map(m -> new ChatFaceDto(m.getUser().getUsername(), buildAvatarUrl(m.getUser()))).toList() : List.of())
                 .build();
+    }
+
+    private long unread(ChatGroup group, List<GroupMember> members, User user) {
+        LocalDateTime since = chatGroupReadRepository.findByUserAndGroup(user, group).map(ChatGroupRead::getLastReadAt)
+                .orElseGet(() -> members.stream().filter(m -> m.getUser().getId().equals(user.getId()))
+                        .map(GroupMember::getJoinedAt).filter(Objects::nonNull).findFirst().orElse(null));
+        return since == null ? 0 : chatMessageRepository.countByGroupAndSenderNotAndSentAtAfter(group, user, since);
+    }
+
+    /** The messages as this person sees them, with what everybody put on them. */
+    private List<ChatMessageDto> toMessageDtos(List<ChatMessage> messages, User viewer) {
+        if (messages.isEmpty()) return List.of();
+        List<ChatReaction> given = reactions.findByMessageIdInOrderById(messages.stream().map(ChatMessage::getId).toList());
+        Map<Long, String> names = new HashMap<>();
+        if (!given.isEmpty()) {
+            userRepository.findAllById(given.stream().map(ChatReaction::getUserId).distinct().toList())
+                    .forEach(person -> names.put(person.getId(), person.getUsername()));
+        }
+        return messages.stream().map(message -> {
+            Map<String, List<String>> people = new LinkedHashMap<>();
+            for (ChatReaction reaction : given) {
+                String name = names.get(reaction.getUserId());
+                if (name != null && reaction.getMessageId().equals(message.getId())) {
+                    people.computeIfAbsent(reaction.getEmoji(), emoji -> new ArrayList<>()).add(name);
+                }
+            }
+            ChatMessageDto dto = toMessageDto(message);
+            dto.setReactions(people.entrySet().stream()
+                    .map(entry -> new ChatReactionDto(entry.getKey(), entry.getValue(), entry.getValue().contains(viewer.getUsername()))).toList());
+            return dto;
+        }).toList();
     }
 
     private record GroupMembershipView(String partnerUsername, String partnerAvatarUrl,
@@ -743,6 +852,7 @@ public class ChatService {
                 .videoTitle(m.getVideoTitle())
                 .thumbnailUrl(m.getThumbnailUrl())
                 .channelTitle(m.getChannelTitle())
+                .durationSeconds(m.getDurationSeconds())
                 .sentAt(m.getSentAt())
                 .edited(m.isEdited());
 
@@ -768,6 +878,9 @@ public class ChatService {
         if (message.getMessageType() == MessageType.YOUTUBE_SHARE) {
             String videoTitle = message.getVideoTitle() != null ? message.getVideoTitle() : defaultVideoTitle;
             return "🎬 " + truncate(videoTitle, maxLength);
+        }
+        if (message.getMessageType() == MessageType.SONG) {
+            return "🎵 " + truncate(message.getVideoTitle(), maxLength);
         }
         if (message.getMessageType() == MessageType.BUZZ) {
             return SYSTEM_SENDER;

@@ -27,13 +27,14 @@ public class PersistentSessionService {
     private final PersistentSessionRepository repository;
     private final UserRepository userRepository;
     private final AuthService authService;
+    private final AccountSessionService accountSessions;
     private final SecureRandom random = new SecureRandom();
 
     @Value("${app.auth.persistent-session-days:90}")
     private int sessionDays = 90;
 
     @Transactional
-    public String create(String username) {
+    public String create(String username, String token, String device) {
         User user = userRepository.findByUsername(username)
                 .filter(u -> u.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException(INVALID_SESSION));
@@ -43,12 +44,12 @@ public class PersistentSessionService {
         session.setCredentialHash(hash(user.getPassword()));
         session.setTokenHash(hash(secret));
         session.setExpiresAt(Instant.now().plus(sessionDays, ChronoUnit.DAYS));
-        repository.save(session);
+        accountSessions.remembered(repository.save(session), token, device);
         return secret;
     }
 
     @Transactional
-    public AuthResponse refresh(String secret) {
+    public AuthResponse refresh(String secret, String device) {
         PersistentSession session = repository.findForRotation(hash(secret))
                 .filter(s -> s.getExpiresAt().isAfter(Instant.now()))
                 .orElseThrow(() -> new IllegalArgumentException(INVALID_SESSION));
@@ -60,14 +61,18 @@ public class PersistentSessionService {
         String nextSecret = newSecret();
         session.setTokenHash(hash(nextSecret));
         session.setExpiresAt(Instant.now().plus(sessionDays, ChronoUnit.DAYS));
-        repository.save(session);
+        accountSessions.remembered(repository.save(session), response.getToken(), device);
         response.setRefreshToken(nextSecret);
         return response;
     }
 
     @Transactional
     public void revoke(String secret) {
-        if (secret != null && !secret.isBlank()) repository.deleteByTokenHash(hash(secret));
+        if (secret == null || secret.isBlank()) return;
+        repository.findByTokenHash(hash(secret)).ifPresent(session -> {
+            accountSessions.forgotten(session.getId());
+            repository.delete(session);
+        });
     }
 
     @Scheduled(fixedDelay = 86_400_000)

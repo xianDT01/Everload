@@ -15,6 +15,7 @@ public class UserDeletionRepository {
         em.flush();
         // Replies belong to other senders: retain them, but detach the removed message.
         mutate("update ChatMessage m set m.replyTo = null where m.replyTo.id in (select sent.id from ChatMessage sent where sent.sender.id = :id)", id);
+        mutate("delete from ChatReaction r where r.userId = :id or r.messageId in (select sent.id from ChatMessage sent where sent.sender.id = :id)", id);
         mutate("delete from ChatMessage m where m.sender.id = :id", id);
         mutate("delete from ChatGroupRead r where r.user.id = :id", id);
         mutate("delete from GroupMember m where m.user.id = :id", id);
@@ -28,6 +29,7 @@ public class UserDeletionRepository {
         mutate("delete from Notification n where n.user.id = :id", id);
         mutate("delete from ArtistProfile a where a.user.id = :id", id);
         mutate("delete from PersistentSession s where s.userId = :id", id);
+        mutate("delete from AccountSession s where s.userId = :id", id);
         em.createNativeQuery("delete from chat_sticker_pack_items where pack_id in (select id from chat_sticker_packs where user_id = :id)")
                 .setParameter("id", id).executeUpdate();
         mutate("delete from StickerPack p where p.userId = :id", id);

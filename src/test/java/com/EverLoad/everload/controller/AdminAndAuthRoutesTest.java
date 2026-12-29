@@ -46,7 +46,7 @@ class AdminAndAuthRoutesTest {
         mvc.perform(get("/api/admin/config/avatar-images")).andExpect(status().isInternalServerError()).andExpect(jsonPath("$.images").isEmpty());
     }
 
-    private MockMvc authRoutes() { return SignedInMvc.of(new AuthController(auth, jwt, revocations, presence, sessions)); }
+    private MockMvc authRoutes() { return SignedInMvc.of(new AuthController(auth, jwt, revocations, presence, sessions, mock(com.everload.everload.service.AccountSessionService.class))); }
 
     @Test void registeringExplainsWhyItWasRefused() throws Exception {
         String body = "{\"username\":\"nuevo\",\"email\":\"nuevo@example.com\",\"password\":\"Secreta123!\"}";

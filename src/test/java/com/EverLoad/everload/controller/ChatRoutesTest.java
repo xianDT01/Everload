@@ -39,7 +39,7 @@ class ChatRoutesTest {
     @Test void groupsAndMessages() throws Exception {
         when(chat.getGroupsForUser(ana)).thenReturn(List.of(ChatGroupDto.builder().id(4L).name("Peña").build()));
         when(chat.createGroup(any(), eq(ana))).thenReturn(ChatGroupDto.builder().id(5L).build());
-        when(chat.getMessages(4L, ana)).thenReturn(List.of(ChatMessageDto.builder().id(9L).content("hola").build()));
+        when(chat.getMessages(4L, ana, null)).thenReturn(List.of(ChatMessageDto.builder().id(9L).content("hola").build()));
         when(chat.searchMessages(4L, "hol", ana)).thenReturn(List.of(ChatMessageDto.builder().id(9L).build()));
         when(chat.sendMessage(eq(4L), any(), eq(ana))).thenReturn(ChatMessageDto.builder().id(10L).build());
 
@@ -50,12 +50,18 @@ class ChatRoutesTest {
         mvc.perform(get("/api/chat/groups/4/messages/search").param("q", "hol")).andExpect(jsonPath("$[0].id").value(9));
         mvc.perform(post("/api/chat/groups/4/messages").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"hey\"}"))
                 .andExpect(jsonPath("$.id").value(10));
+        when(chat.getMessages(4L, ana, 9L)).thenReturn(List.of(ChatMessageDto.builder().id(8L).build()));
+        when(chat.editMessage(4L, 9L, "adiós", ana)).thenReturn(ChatMessageDto.builder().id(9L).edited(true).build());
+        when(chat.react(4L, 9L, "👍", ana)).thenReturn(ChatMessageDto.builder().id(9L).build());
+        mvc.perform(get("/api/chat/groups/4/messages").param("before", "9")).andExpect(jsonPath("$[0].id").value(8));
+        mvc.perform(put("/api/chat/groups/4/messages/9").contentType(MediaType.APPLICATION_JSON).characterEncoding("UTF-8").content("{\"content\":\"adiós\"}")).andExpect(jsonPath("$.edited").value(true));
+        mvc.perform(post("/api/chat/groups/4/messages/9/reactions").contentType(MediaType.APPLICATION_JSON).characterEncoding("UTF-8").content("{\"emoji\":\"👍\"}")).andExpect(jsonPath("$.id").value(9));
         mvc.perform(delete("/api/chat/groups/4/messages")).andExpect(status().isOk());
         mvc.perform(delete("/api/chat/groups/4/messages/9")).andExpect(status().isOk());
         mvc.perform(delete("/api/chat/groups/4")).andExpect(status().isOk());
 
         verify(chat).clearGroupMessages(4L, ana);
-        verify(chat).deleteAnnouncementMessage(4L, 9L, ana);
+        verify(chat).deleteMessage(4L, 9L, ana);
         verify(chat).deleteGroupByUser(4L, ana);
     }
 

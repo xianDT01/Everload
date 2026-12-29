@@ -7,6 +7,7 @@ import com.everload.everload.dto.RefreshSessionRequest;
 import com.everload.everload.dto.LogoutSessionRequest;
 import com.everload.everload.service.PersistentSessionService;
 import com.everload.everload.security.JwtUtil;
+import com.everload.everload.service.AccountSessionService;
 import com.everload.everload.service.AuthService;
 import com.everload.everload.service.PresenceService;
 import com.everload.everload.service.TokenRevocationService;
@@ -27,12 +28,15 @@ import java.util.Map;
 public class AuthController {
 
     private static final String ERROR_FIELD = "error";
+    private static final String USER_AGENT = "User-Agent";
+    private static final String BEARER = "Bearer ";
 
     private final AuthService authService;
     private final JwtUtil jwtUtil;
     private final TokenRevocationService tokenRevocationService;
     private final PresenceService presenceService;
     private final PersistentSessionService persistentSessionService;
+    private final AccountSessionService accountSessions;
 
     @Operation(summary = "Registrar nuevo usuario")
     @PostMapping("/register")
@@ -47,11 +51,12 @@ public class AuthController {
 
     @Operation(summary = "Iniciar sesión")
     @PostMapping("/login")
-    public ResponseEntity<Object> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<Object> login(@Valid @RequestBody LoginRequest request,
+            @RequestHeader(value = USER_AGENT, required = false) String device) {
         try {
             AuthResponse response = authService.login(request);
             if (request.isRememberMe()) {
-                response.setRefreshToken(persistentSessionService.create(response.getUsername()));
+                response.setRefreshToken(persistentSessionService.create(response.getUsername(), response.getToken(), device));
             }
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
@@ -73,6 +78,8 @@ public class AuthController {
 
         try {
             AuthResponse response = authService.refreshToken(auth.getName());
+            String header = request.getHeader("Authorization");
+            if (header != null && header.startsWith(BEARER)) accountSessions.renewed(header.substring(BEARER.length()), response.getToken());
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.status(401).body(Map.of(ERROR_FIELD, e.getMessage()));
@@ -80,9 +87,10 @@ public class AuthController {
     }
 
     @PostMapping("/session/refresh")
-    public ResponseEntity<Object> refreshSession(@Valid @RequestBody RefreshSessionRequest request) {
+    public ResponseEntity<Object> refreshSession(@Valid @RequestBody RefreshSessionRequest request,
+            @RequestHeader(value = USER_AGENT, required = false) String device) {
         try {
-            return ResponseEntity.ok(persistentSessionService.refresh(request.getRefreshToken()));
+            return ResponseEntity.ok(persistentSessionService.refresh(request.getRefreshToken(), device));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.status(401).body(Map.of(ERROR_FIELD, "Sesion invalida o expirada"));
         }
@@ -94,12 +102,13 @@ public class AuthController {
             @Valid @RequestBody(required = false) LogoutSessionRequest session) {
         if (session != null) persistentSessionService.revoke(session.getRefreshToken());
         String header = request.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
-            String token = header.substring(7);
+        if (header != null && header.startsWith(BEARER)) {
+            String token = header.substring(BEARER.length());
             try {
                 String jti = jwtUtil.extractJti(token);
                 java.time.Instant expiresAt = jwtUtil.extractExpiration(token);
                 tokenRevocationService.revoke(jti, expiresAt);
+                accountSessions.signedOut(jti);
                 // Mark user offline immediately on logout
                 String username = jwtUtil.extractUsername(token);
                 presenceService.setOffline(username);

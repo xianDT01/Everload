@@ -49,7 +49,8 @@ class ChatGroupsTest {
     private final AvatarService avatars = mock(AvatarService.class);
     private final List<GroupMember> memberships = new ArrayList<>();
     private final ChatService chat = new ChatService(groups, members, messages, users, mock(PresenceService.class), avatars,
-            mock(NotificationService.class), mock(PersonalChatStickerRepository.class), mock(ChatGroupReadRepository.class));
+            mock(NotificationService.class), mock(PersonalChatStickerRepository.class), mock(ChatGroupReadRepository.class),
+            mock(com.everload.everload.repository.ChatReactionRepository.class));
 
     private final User ana = user(1L, "ana"), beto = user(2L, "beto"), cris = user(3L, "cris");
     private final ChatGroup band = group(10L, GroupType.GROUP, ana);
@@ -99,7 +100,7 @@ class ChatGroupsTest {
         ChatGroup news = group(11L, GroupType.ANNOUNCEMENT, ana);
         when(groups.findAllByType(GroupType.ANNOUNCEMENT)).thenReturn(List.of(news));
         when(groups.findGroupsByUserId(2L)).thenReturn(List.of(news, band));
-        when(messages.findTop100ByGroupOrderBySentAtDesc(band)).thenReturn(List.of(ChatMessage.builder().group(band).sender(ana)
+        when(messages.findFirstByGroupOrderBySentAtDesc(band)).thenReturn(Optional.of(ChatMessage.builder().group(band).sender(ana)
                 .messageType(MessageType.TEXT).content("hola").sentAt(LocalDateTime.of(2026, Month.JANUARY, 1, 0, 0)).build()));
 
         List<ChatGroupDto> list = chat.getGroupsForUser(beto);

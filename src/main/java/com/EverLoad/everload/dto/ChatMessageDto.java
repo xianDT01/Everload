@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -22,9 +23,11 @@ public class ChatMessageDto {
     private String videoTitle;
     private String thumbnailUrl;
     private String channelTitle;
+    private Integer durationSeconds;
     private LocalDateTime sentAt;
     private boolean edited;
     private Long replyToId;
     private String replyToContent;
     private String replyToSender;
+    private List<ChatReactionDto> reactions;
 }

@@ -51,6 +51,9 @@ public class ChatMessage {
     @Column(length = 200)
     private String channelTitle;
 
+    /** Length of a shared song. */
+    private Integer durationSeconds;
+
     @Column(nullable = false)
     private LocalDateTime sentAt;
 

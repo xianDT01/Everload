@@ -72,7 +72,8 @@ class ChatServiceTest {
                 mock(AvatarService.class),
                 notificationService,
                 personalStickers,
-                readRepository
+                readRepository,
+                mock(com.everload.everload.repository.ChatReactionRepository.class)
         );
     }
 
@@ -123,7 +124,7 @@ class ChatServiceTest {
         when(messageRepository.findTop100ByGroupOrderBySentAtDesc(group))
                 .thenReturn(new ArrayList<>(List.of(text, buzz, youtube)));
 
-        List<ChatMessageDto> result = service.getMessages(2L, user);
+        List<ChatMessageDto> result = service.getMessages(2L, user, null);
 
         assertEquals(3, result.size());
         assertEquals("YOUTUBE_SHARE", result.get(0).getMessageType());
@@ -149,7 +150,7 @@ class ChatServiceTest {
         when(groupRepository.findAllByType(GroupType.ANNOUNCEMENT)).thenReturn(List.of());
         when(groupRepository.findGroupsByUserId(1L)).thenReturn(List.of(group));
         when(memberRepository.findByGroup(group)).thenReturn(members);
-        when(messageRepository.findTop100ByGroupOrderBySentAtDesc(group)).thenReturn(List.of(latest));
+        when(messageRepository.findFirstByGroupOrderBySentAtDesc(group)).thenReturn(Optional.of(latest));
         when(presenceService.isOnline("current")).thenReturn(true);
         when(presenceService.isOnline("partner")).thenReturn(false);
 
@@ -168,7 +169,7 @@ class ChatServiceTest {
         ChatGroup group = group(2L);
         when(groupRepository.findById(99L)).thenReturn(Optional.empty());
         RuntimeException missingGroup = assertThrows(RuntimeException.class,
-                () -> service.getMessages(99L, user));
+                () -> service.getMessages(99L, user, null));
         assertEquals("Group not found", missingGroup.getMessage());
 
         when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
@@ -242,7 +243,7 @@ class ChatServiceTest {
         when(messageRepository.findByGroupAndContentContainingIgnoreCaseOrderBySentAtDesc(group, "hello"))
                 .thenReturn(List.of(text));
         when(messageRepository.findByGroupOrderBySentAtAsc(group)).thenReturn(List.of(text));
-        when(messageRepository.findTop100ByGroupOrderBySentAtDesc(group)).thenReturn(List.of(youtube));
+        when(messageRepository.findFirstByGroupOrderBySentAtDesc(group)).thenReturn(Optional.of(youtube));
 
         assertEquals(1, service.getGroupMembers(3L, requester).size());
         assertEquals(1, service.searchMessages(3L, " hello ", requester).size());
@@ -315,7 +316,7 @@ class ChatServiceTest {
         when(messageRepository.findTop100ByGroupOrderBySentAtDesc(group))
                 .thenReturn(new ArrayList<>(List.of(reply)));
 
-        ChatMessageDto result = service.getMessages(2L, user).get(0);
+        ChatMessageDto result = service.getMessages(2L, user, null).get(0);
 
         assertEquals("original text", result.getReplyToContent());
     }
@@ -442,9 +443,9 @@ class ChatServiceTest {
         when(memberRepository.findByGroupAndUser(group, admin)).thenReturn(Optional.of(stale));
         when(messageRepository.findById(7L)).thenReturn(Optional.of(message));
 
-        service.deleteAnnouncementMessage(2L, 7L, admin);
+        service.deleteMessage(2L, 7L, admin);
         verify(messageRepository).detachReplies(7L);
-        verify(messageRepository).delete(message);
+        verify(messageRepository).deleteById(7L);
         service.clearGroupMessages(2L, admin);
         verify(messageRepository).detachRepliesToGroup(2L);
         verify(messageRepository).deleteByGroup(group);
@@ -462,9 +463,9 @@ class ChatServiceTest {
         when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
         when(memberRepository.findByGroupAndUser(group, user)).thenReturn(Optional.of(
                 GroupMember.builder().group(group).user(user).role(MemberRole.ADMIN).build()));
-        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, user));
+        assertThrows(ChatServiceException.class, () -> service.deleteMessage(2L, 7L, user));
         assertThrows(ChatServiceException.class, () -> service.clearGroupMessages(2L, user));
-        verify(messageRepository, never()).delete(any());
+        verify(messageRepository, never()).deleteById(any());
         verify(messageRepository, never()).deleteByGroup(any());
     }
 
@@ -475,17 +476,17 @@ class ChatServiceTest {
         ChatGroup group = group(2L);
         group.setType(GroupType.ANNOUNCEMENT);
         when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
-        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
+        assertThrows(ChatServiceException.class, () -> service.deleteMessage(2L, 7L, admin));
         when(memberRepository.findByGroupAndUser(group, admin)).thenReturn(Optional.of(
                 GroupMember.builder().group(group).user(admin).role(MemberRole.ADMIN).build()));
         when(messageRepository.findById(7L)).thenReturn(Optional.of(
                 message(7L, group(99L), admin, MessageType.TEXT, "other group", null, null)));
-        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
+        assertThrows(ChatServiceException.class, () -> service.deleteMessage(2L, 7L, admin));
         when(messageRepository.findById(7L)).thenReturn(Optional.empty());
-        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
+        assertThrows(ChatServiceException.class, () -> service.deleteMessage(2L, 7L, admin));
         group.setType(GroupType.GROUP);
-        assertThrows(ChatServiceException.class, () -> service.deleteAnnouncementMessage(2L, 7L, admin));
-        verify(messageRepository, never()).delete(any());
+        assertThrows(ChatServiceException.class, () -> service.deleteMessage(2L, 7L, admin));
+        verify(messageRepository, never()).deleteById(any());
         verify(messageRepository, never()).detachReplies(any());
     }
 

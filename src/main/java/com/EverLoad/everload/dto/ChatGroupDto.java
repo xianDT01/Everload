@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -33,4 +34,8 @@ public class ChatGroupDto {
     private int onlineCount;
     /** For GROUP: Role of the current user retrieving the DTO (ADMIN, MEMBER, READONLY) */
     private String currentUserRole;
+    /** Messages of other people since the last time this user opened the conversation. */
+    private long unreadCount;
+    /** For GROUP: the first members, to draw them when the group has no picture. */
+    private List<ChatFaceDto> faces;
 }

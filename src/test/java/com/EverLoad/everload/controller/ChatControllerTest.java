@@ -73,7 +73,7 @@ class ChatControllerTest {
         User current = user(1L, "current", UserStatus.ACTIVE);
         when(userRepository.findByUsername("current")).thenReturn(Optional.of(current));
         doThrow(new ChatServiceException("Only announcement administrators can delete messages"))
-                .when(chatService).deleteAnnouncementMessage(2L, 3L, current);
+                .when(chatService).deleteMessage(2L, 3L, current);
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.deleteMessage(2L, 3L, principal));
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
@@ -84,7 +84,7 @@ class ChatControllerTest {
         User current = user(1L, "current", UserStatus.ACTIVE);
         when(userRepository.findByUsername("current")).thenReturn(Optional.of(current));
         doThrow(new ChatServiceException("Message not found"))
-                .when(chatService).deleteAnnouncementMessage(2L, 3L, current);
+                .when(chatService).deleteMessage(2L, 3L, current);
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.deleteMessage(2L, 3L, principal));
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());

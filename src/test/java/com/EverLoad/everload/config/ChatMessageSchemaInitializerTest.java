@@ -26,8 +26,9 @@ class ChatMessageSchemaInitializerTest {
         jdbc.execute("INSERT INTO chat_messages VALUES(3,'BUZZ')");
         jdbc.execute("INSERT INTO chat_messages VALUES(4,'STICKER')");
         jdbc.execute("INSERT INTO chat_messages VALUES(5,'ROOM')");
+        jdbc.execute("INSERT INTO chat_messages VALUES(6,'SONG')");
         initializer.run();
-        assertEquals(5, jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Integer.class));
+        assertEquals(6, jdbc.queryForObject("SELECT COUNT(*) FROM chat_messages", Integer.class));
         assertEquals("TEXT", jdbc.queryForObject("SELECT message_type FROM chat_messages WHERE id=1", String.class));
         assertEquals("YOUTUBE_SHARE", jdbc.queryForObject("SELECT message_type FROM chat_messages WHERE id=2", String.class));
         assertEquals("BUZZ", jdbc.queryForObject("SELECT message_type FROM chat_messages WHERE id=3", String.class));
