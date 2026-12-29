@@ -22,7 +22,7 @@ describe('Modern bottom bar', () => {
     ['setVolume', 'seek', 'togglePlay', 'setChannelMode', 'setLoop', 'disableLoop'].forEach(name => player[name] = jasmine.createSpy(name));
     player.setVolume.and.callFake((volume: number) => playing({ volume }));
     music = { mainPlayer: player, favoriteChanges$: new Subject(), shuffle$: of(true), repeat$: of('all'), crossfadeDuration: 3, coverOverrideMap: new Map([['a', 'old']]),
-      getPlaybackCoverUrl: (t: any, pathId: number) => `${pathId}/${t.path}` };
+      getCoverUrlWithCache: (pathId: number, path: string) => `${pathId}/${path}`, getPlaybackCoverUrl: (t: any, pathId: number) => `${pathId}/${t.path}` };
     ['setNormalize', 'playPrevMain', 'playNextMain', 'toggleShuffle', 'toggleRepeat', 'invalidateTrackCover'].forEach(name => music[name] = jasmine.createSpy(name));
     music.checkFavorite = jasmine.createSpy().and.returnValue(of({ isFavorite: true }));
     music.toggleFavorite = jasmine.createSpy().and.returnValue(of({}));
