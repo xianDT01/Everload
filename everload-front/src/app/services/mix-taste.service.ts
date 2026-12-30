@@ -8,14 +8,17 @@ import { MixPlan } from './auto-mix-plan';
 /** Where they were kept before: only in the browser. */
 const OLD_LIKED = 'ev_auto_mix_liked';
 const OLD_DISLIKED = 'ev_auto_mix_disliked';
-const MOST_LIKED = 5;
-const MOST_DISLIKED = 25;
+const MOST_LIKED = 50;
+const MOST_DISLIKED = 150;
 /** How much the taste of a person can weigh, and how many opinions it takes to be sure of it. */
 const WEIGHT = 0.9;
 const DOUBT = 4;
 
+/** A mix and how many times the person has said that they like it. */
+export type LikedMix = MixPlan & { votes?: number };
+
 export interface MixTaste {
-  liked: MixPlan[];
+  liked: LikedMix[];
   disliked: { id: string; style: string }[];
 }
 
@@ -23,6 +26,21 @@ export interface MixTaste {
 export function styleOf(mix: Pick<MixPlan, 'kind' | 'seconds' | 'echo'>): string {
   if (mix.kind === 'blend') return mix.echo ? 'echo' : 'blend';
   return mix.seconds < 5.5 ? 'short' : mix.seconds < 11 ? 'medium' : 'long';
+}
+
+const votesOf = (mix: LikedMix) => mix.votes! > 0 ? mix.votes! : 1;
+
+/** One of several liked mixes: the more times one was liked, the more often it comes. [luck] goes from 0 to 1. */
+export function pickLiked(mixes: LikedMix[], luck: number): LikedMix | null {
+  let left = luck * mixes.reduce((sum, mix) => sum + votesOf(mix), 0);
+  return mixes.find(mix => (left -= votesOf(mix)) < 0) ?? mixes[mixes.length - 1] ?? null;
+}
+
+/** When there is no room for more, the ones that were liked fewer times go first, and the oldest of them. */
+function keepBest(mixes: LikedMix[]): LikedMix[] {
+  if (mixes.length <= MOST_LIKED) return mixes;
+  const worst = mixes.slice(0, -1).reduce((a, b) => votesOf(b) < votesOf(a) ? b : a);
+  return mixes.filter(mix => mix !== worst);
 }
 
 const isPlan = (mix: any) => !!mix && typeof mix.id === 'string' && (mix.kind === 'beat' || mix.kind === 'blend')
@@ -66,11 +84,13 @@ export class MixTasteService {
 
   judge(pair: string, mix: MixPlan, liked: boolean): void {
     if (!mix.id) return;
-    const { score, gain, ...kept } = mix;
+    const { score, gain, ...plan } = mix;
     const before = this.of(pair);
+    const known = before.liked.find(other => other.id === mix.id);
+    const kept: LikedMix = { ...plan, votes: known ? votesOf(known) + 1 : 1 };
     const others = before.liked.filter(other => other.id !== mix.id);
     const refused = before.disliked.filter(other => other.id !== mix.id);
-    const taste: MixTaste = liked ? { liked: [...others, kept].slice(-MOST_LIKED), disliked: refused }
+    const taste: MixTaste = liked ? { liked: keepBest([...others, kept]), disliked: refused }
       : { liked: others, disliked: [...refused, { id: mix.id, style: styleOf(mix) }].slice(-MOST_DISLIKED) };
     this.tastes.set(pair, taste);
     this.learn();

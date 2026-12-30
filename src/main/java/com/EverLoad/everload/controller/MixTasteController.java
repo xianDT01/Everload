@@ -6,6 +6,7 @@ import com.everload.everload.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,9 +27,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MixTasteController {
 
-    static final int MOST_PAIRS = 2000;
+    static final int MOST_PAIRS = 20_000;
     private static final int LONGEST_PAIR = 4200;
-    private static final int LONGEST_TASTE = 8000;
+    private static final int LONGEST_TASTE = 32_000;
 
     private final MixTasteRepository repository;
     private final UserRepository users;
@@ -57,7 +58,7 @@ public class MixTasteController {
             return ResponseEntity.noContent().build();
         }
         if (known == null) {
-            if (repository.countByUserId(userId) >= MOST_PAIRS) repository.findFirstByUserIdOrderByChangedAt(userId).ifPresent(repository::delete);
+            if (repository.countByUserId(userId) >= MOST_PAIRS) repository.leastUseful(userId, PageRequest.of(0, 1)).forEach(repository::delete);
             known = MixTaste.builder().userId(userId).pairHash(hash(pair)).pair(pair).build();
         }
         known.setTaste(taste.toString());

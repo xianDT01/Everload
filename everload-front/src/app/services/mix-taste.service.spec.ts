@@ -1,6 +1,6 @@
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { MixPlan } from './auto-mix-plan';
-import { MixTasteService } from './mix-taste.service';
+import { MixTasteService, pickLiked } from './mix-taste.service';
 
 describe('MixTasteService', () => {
   const mix = (id: string, extra: Partial<MixPlan> = {}): MixPlan => ({ kind: 'beat', start: 100, enter: 20, seconds: 16, rate: 1, beat: 0.5, id, score: 2, gain: 1.1, ...extra });
@@ -17,7 +17,8 @@ describe('MixTasteService', () => {
   it('keeps in the account what the person likes and does not like', () => {
     const taste = make();
     taste.judge('a>b', mix('1>2'), true);
-    const { score, gain, ...kept } = mix('1>2');
+    const { score, gain, ...plan } = mix('1>2');
+    const kept = { ...plan, votes: 1 };
     expect(http.put.calls.mostRecent().args).toEqual(['/api/music/mix-tastes', { pair: 'a>b', taste: { liked: [kept], disliked: [] } }]);
     taste.judge('a>b', mix('3>4', { seconds: 4 }), false);
     expect(taste.of('a>b')).toEqual({ liked: [kept], disliked: [{ id: '3>4', style: 'short' }] });
@@ -26,6 +27,21 @@ describe('MixTasteService', () => {
     taste.judge('a>b', mix('3>4'), true);
     expect([taste.of('a>b').liked.length, taste.of('a>b').disliked.map(item => item.id)]).toEqual([1, ['1>2']]);
     expect(taste.of('b>a')).toEqual({ liked: [], disliked: [] });
+  });
+
+  it('plays more often the mixes that were liked more times, and those are the last ones to go', () => {
+    const taste = make();
+    for (let i = 0; i < 50; i++) taste.judge('a>b', mix(i + '>1'), true);
+    taste.judge('a>b', mix('0>1'), true);
+    taste.judge('a>b', mix('0>1'), true);
+    expect(taste.of('a>b').liked.length).toBe(50);
+    taste.judge('a>b', mix('99>1'), true);
+    const ids = taste.of('a>b').liked.map(item => item.id);
+    expect([ids.length, ids.includes('0>1'), ids.includes('1>1'), ids.includes('99>1')]).toEqual([50, true, false, true]);
+
+    const two = [{ ...mix('a'), votes: 3 }, mix('b')];
+    expect([0, 0.5, 0.74, 0.76, 0.999, 1].map(luck => pickLiked(two, luck)!.id)).toEqual(['a', 'a', 'a', 'b', 'b', 'b']);
+    expect(pickLiked([], 0.5)).toBeNull();
   });
 
   it('learns which kind of mixes each person likes', () => {

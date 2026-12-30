@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -61,12 +62,21 @@ class MixTasteControllerTest {
     }
 
     @Test
+    void theLikedMixesAreTheLastOnesToGo() throws Exception {
+        save(ana, "liked", "{\"liked\":[{\"id\":\"1>2\"}],\"disliked\":[]}");
+        save(ana, "not liked", "{\"liked\":[],\"disliked\":[{\"id\":\"1>2\"}]}");
+        save(leo, "other", "{\"liked\":[]}");
+        Long id = users.findByUsername("mix-ana").orElseThrow().getId();
+        assertEquals(List.of("not liked", "liked"), repository.leastUseful(id, PageRequest.of(0, 5)).stream().map(MixTaste::getPair).toList());
+    }
+
+    @Test
     void refusesWhatIsNotATaste() throws Exception {
         assertEquals(400, save(ana, null, "{}"));
         assertEquals(400, save(ana, " ", "{}"));
         assertEquals(400, save(ana, "a".repeat(5000), "{\"a\":1}"));
         assertEquals(400, save(ana, "a>b", null));
         assertEquals(400, save(ana, "a>b", "[1]"));
-        assertEquals(400, save(ana, "a>b", "{\"a\":\"" + "x".repeat(8000) + "\"}"));
+        assertEquals(400, save(ana, "a>b", "{\"a\":\"" + "x".repeat(32_000) + "\"}"));
     }
 }

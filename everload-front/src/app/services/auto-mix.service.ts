@@ -3,7 +3,7 @@ import { BehaviorSubject, EMPTY, Subscription, catchError, asapScheduler, concat
 import { keyName } from './auto-mix-harmony';
 import { orderForMix } from './auto-mix-order';
 import { MixPlan, MixPoints, leadOf, matchLevel, planMix } from './auto-mix-plan';
-import { MixTasteService } from './mix-taste.service';
+import { MixTasteService, pickLiked } from './mix-taste.service';
 import { MusicMetadataDto, MusicService, PlayerState } from './music.service';
 
 const LISTS_KEY = 'ev_auto_mix';
@@ -156,7 +156,8 @@ export class AutoMixService {
     const { liked, disliked } = this.taste.of(pair.key);
     const fits = liked.filter(mix => !skipped.includes(mix.id!) && (!this.whole || mix.id!.startsWith('end'))
       && mix.start - leadOf(mix) >= state.currentTime && mix.start + mix.seconds <= state.duration);
-    const favourite = fits.length ? { ...fits[Math.floor(which * fits.length)] } : null;
+    const picked = pickLiked(fits, which);
+    const favourite = picked && { ...picked };
     if (favourite && !tryNew) return favourite;
     const known = [...disliked.map(mix => mix.id), ...skipped, ...liked.map(mix => mix.id!)];
     const plan = planMix(out, next, state.duration, pair.next.duration, state.currentTime, this.whole, this.entered, known, this.taste.lean);
