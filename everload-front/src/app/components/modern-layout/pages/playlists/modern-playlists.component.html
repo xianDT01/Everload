@@ -121,7 +121,7 @@
             {{ 'MUSIC.MODERN_PLAY' | translate }}
           </button>
           <button class="mpl-btn-visibility" (click)="playSmart()" [disabled]="!selectedPlaylist.tracks?.length" [title]="'PLAYLISTS.SMART' | translate" [attr.aria-label]="'PLAYLISTS.SMART' | translate"><mat-icon>shuffle</mat-icon></button>
-          <button type="button" class="mpl-btn-visibility mpl-btn-mix" *ngIf="canMix(selectedPlaylist)" (click)="mix.toggle(selectedPlaylist.id)"
+          <button type="button" class="mpl-btn-visibility mpl-btn-mix" *ngIf="canMix(selectedPlaylist)" (click)="toggleMix()"
                   [class.on]="mix.isOn(selectedPlaylist.id)" [attr.aria-pressed]="mix.isOn(selectedPlaylist.id)" [title]="'AUTO_MIX.HINT' | translate"><mat-icon>graphic_eq</mat-icon>{{ 'AUTO_MIX.NAME' | translate }}</button>
           <button class="mpl-btn-visibility" *ngIf="selectedPlaylist.auto" (click)="saveAuto()" [disabled]="saving || selectedPlaylist.saved"><mat-icon>{{ selectedPlaylist.saved ? 'check' : 'playlist_add' }}</mat-icon>{{ (selectedPlaylist.saved ? 'AUTO.SAVED' : 'AUTO.SAVE') | translate }}</button>
           <button class="mpl-btn-visibility" *ngIf="!selectedPlaylist.auto" (click)="duplicate()" [disabled]="actionBusy" [title]="'PLAYLISTS.DUPLICATE' | translate" [attr.aria-label]="'PLAYLISTS.DUPLICATE' | translate"><mat-icon>content_copy</mat-icon></button>
@@ -148,6 +148,7 @@
             {{ 'MUSIC.MODERN_LEAVE_PLAYLIST' | translate }}
           </button>
         </div>
+        <app-playlist-mix *ngIf="mix.isOn(selectedPlaylist.id)" [list]="selectedPlaylist.id"></app-playlist-mix>
         <div class="mpl-link" *ngIf="shareLink">
           <label>{{ 'PLAYLISTS.LINK' | translate }}<input class="mpl-input" readonly [value]="shareLink" (click)="$any($event.target).select()" /></label>
           <p>{{ (selectedPlaylist.isPublic ? 'PLAYLISTS.LINK_PUBLIC' : 'PLAYLISTS.LINK_PRIVATE') | translate }}</p>
@@ -211,7 +212,7 @@
           </div>
         </div>
         <span class="mpl-col-album mpl-track-album">{{ t.album }}</span>
-        <span class="mpl-col-dur mpl-track-dur">{{ fmtDur(t.durationSeconds) }}</span>
+        <span class="mpl-col-dur mpl-track-dur">{{ fmtDur(t.durationSeconds) }}<small class="mpl-bpm" *ngIf="mix.isOn(selectedPlaylist.id) && mix.bpm(t.nasPathId, t.trackPath) as bpm">{{ bpm }} BPM</small></span>
         <button *ngIf="canEditTracks(selectedPlaylist)" class="mpl-col-remove mpl-track-remove"
                 (click)="$event.stopPropagation(); removeTrack(t.id)" [title]="'MUSIC.MODERN_REMOVE_FROM_PLAYLIST' | translate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>

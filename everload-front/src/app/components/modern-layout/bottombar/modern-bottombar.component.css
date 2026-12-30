@@ -703,10 +703,12 @@
 .mb-metadata-actions button:disabled { cursor: wait; opacity: .6; }
 @media (max-width: 700px) { .mb-source-badge { display: none; } .mb-metadata-modal { max-height: min(620px, calc(100dvh - 104px)); overflow-y: auto; } }
 
-.mb-mix { display: inline-flex; align-items: center; gap: 2px; height: 12px; flex: none; opacity: .7; }
+.mb-mix { display: inline-flex; align-items: center; gap: 2px; height: 16px; flex: none; padding: 0 7px; border-radius: 999px; font-size: 8px; font-weight: 800; letter-spacing: .05em; color: var(--ml-text); background: color-mix(in srgb, var(--ml-accent) 28%, transparent); }
 .mb-mix i { width: 2px; height: 5px; border-radius: 1px; background: var(--ml-accent); }
 .mb-mix i:nth-child(2) { height: 10px; }
-.mb-mix.now { opacity: 1; }
+.mb-mix i:nth-child(3) { margin-right: 3px; }
+.mb-mix.now { color: var(--ml-bg); background: var(--ml-accent); }
+.mb-mix.now i { background: var(--ml-bg); }
 .mb-mix.now i { height: 12px; transform-origin: center; animation: mb-mix .5s ease-in-out infinite alternate; }
 .mb-mix.now i:nth-child(2) { animation-delay: -.25s; }
 .mb-mix.now i:nth-child(3) { animation-delay: -.4s; }

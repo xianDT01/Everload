@@ -63,6 +63,43 @@ describe('AutoMixService', () => {
     expect(music.mixedInto).toHaveBeenCalledWith(next);
   }));
 
+  it('says what comes next and jumps to just before the mix', () => {
+    player.seek = jasmine.createSpy('seek');
+    player.play = jasmine.createSpy('play');
+    const mix = new AutoMixService(music);
+    mix.hear();
+    expect([mix.next, player.seek.calls.count()]).toEqual([null, 0]);
+    mix.toggle(7);
+    expect(mix.next?.track).toBe(next);
+    state({ playing: false });
+    mix.hear();
+    expect(player.seek.calls.mostRecent().args[0]).toBeCloseTo(mix.next!.mix!.start - 8.2, 1);
+    expect(player.play).toHaveBeenCalled();
+    next = null;
+    expect(mix.next).toBeNull();
+  });
+
+  it('mixes a queue made before Auto-Mix when it knows its playlist', () => {
+    const old = (path: string) => song(path, { mixList: undefined, playlist: { id: 7, name: 'L' } });
+    next = old('b.mp3');
+    const mix = new AutoMixService(music);
+    state({ currentTrack: old('a.mp3') });
+    mix.toggle(7);
+    expect([music.mixes(), mix.mixes(player.state.currentTrack), mix.mixes(null)]).toEqual([true, true, false]);
+  });
+
+  it('finds out the tempo of the songs it can, one by one, and goes on after a failure', () => {
+    music.getMixPoints.and.callFake((_: number, path: string) => path === 'bad.mp3' ? throwError(() => new Error()) : of({ bpm: 123.6 }));
+    const mix = new AutoMixService(music);
+    const tracks = [{ trackPath: 'bad.mp3', nasPathId: 1 }, { trackPath: 'v', source: 'ytmusic' }, { trackPath: 'gone.mp3', available: false },
+      { trackPath: 'set.mp3', durationSeconds: 4000 }, { trackPath: 'c.mp3', nasPathId: 1 }];
+    mix.listen(tracks);
+    expect(music.getMixPoints.calls.allArgs()).toEqual([[1, 'bad.mp3'], [1, 'c.mp3']]);
+    expect([mix.bpm(1, 'c.mp3'), mix.bpm(1, 'bad.mp3'), mix.bpm(null, 'v')]).toEqual([124, 0, 0]);
+    mix.listen([tracks[4]]);
+    expect(music.getMixPoints).toHaveBeenCalledTimes(2);
+  });
+
   it('waits while paused, stops trying after a few times and forgets a song that is no longer next', fakeAsync(() => {
     const points = { startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150 };
     music.getMixPoints.and.returnValue(of(points));

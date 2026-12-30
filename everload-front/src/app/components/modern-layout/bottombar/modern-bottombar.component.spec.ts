@@ -25,7 +25,7 @@ describe('Modern slider handles', () => {
         {provide:MusicService,useValue:{favoriteChanges$:of()}}, {provide:ModernStateService,useValue:{}},
         {provide:Router,useValue:{}}, {provide:NotificationService,useValue:{}},
         {provide:NasService,useValue:{}}, {provide:AuthService,useValue:{canManageNas:()=>false}},
-        ModernAppearanceService, {provide:ModernEqualizerService,useValue:eqStub}, {provide:AutoMixService,useValue:{}}
+        ModernAppearanceService, {provide:ModernEqualizerService,useValue:eqStub}, {provide:AutoMixService,useValue:{mixes:()=>false,isOn:()=>false}}
       ]
     }).compileComponents();
     const fixture=TestBed.createComponent(ModernBottombarComponent);

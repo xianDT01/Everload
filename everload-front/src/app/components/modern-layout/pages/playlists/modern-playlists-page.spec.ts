@@ -8,6 +8,7 @@ describe('Playlists page', () => {
   let page: ModernPlaylistsComponent;
   let music: any;
   let router: any;
+  let mix: any;
   let notices: ModernNoticesService;
   let params: BehaviorSubject<any>;
   const event = { stopPropagation: () => {} } as any;
@@ -28,8 +29,9 @@ describe('Playlists page', () => {
     router = { events: new Subject(), url: '/modern/playlists', navigate: jasmine.createSpy(), createUrlTree: (_: unknown, extras: any) => extras.queryParams, serializeUrl: (tree: any) => `/modern/playlists?playlist=${tree.playlist}` };
     music.getPlaybackCoverUrl = () => '';
     notices = new ModernNoticesService(music);
+    mix = { on: false, isOn: () => mix.on, toggle: () => mix.on = !mix.on, listen: jasmine.createSpy('listen').and.callFake(() => new Subject().subscribe()) };
     page = new ModernPlaylistsComponent(music, { pathId: 3 } as any, { getCurrentUser: () => ({ username: 'ana' }) } as any, router,
-      { queryParamMap: params } as any, { instant: (key: string, extra: any) => `${key} ${extra.artist}` } as any, notices, {} as any);
+      { queryParamMap: params } as any, { instant: (key: string, extra: any) => `${key} ${extra.artist}` } as any, notices, mix);
     page.ngOnInit();
   });
 
@@ -49,6 +51,20 @@ describe('Playlists page', () => {
     music.getPlaylist.and.returnValue(failure());
     params.next(convertToParamMap({ playlist: '9' }));
     expect(page.actionError).toBe('PLAYLISTS.UNAVAILABLE');
+  });
+
+  it('finds out the tempos only while a list with Auto-Mix is open', () => {
+    page.openPlaylist(list(1));
+    expect(mix.listen).not.toHaveBeenCalled();
+    page.toggleMix();
+    expect(mix.listen).toHaveBeenCalledTimes(1);
+    const asking = mix.listen.calls.mostRecent().returnValue;
+    expect(asking.closed).toBeFalse();
+    page.back();
+    expect(asking.closed).toBeTrue();
+    page.openPlaylist(list(1));
+    page.toggleMix();
+    expect([mix.listen.calls.count(), mix.listen.calls.mostRecent().returnValue.closed]).toEqual([2, true]);
   });
 
   it('opens an automatic list from a link, or all of them', () => {

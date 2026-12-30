@@ -6,7 +6,7 @@ import { ModernStateService } from '../modern-state.service';
 import { NotificationService } from '../../../services/notification.service';
 import { NasService } from '../../../services/nas.service';
 import { AuthService } from '../../../services/auth.service';
-import { AutoMixService } from '../../../services/auto-mix.service';
+import { AutoMixService, mixListOf } from '../../../services/auto-mix.service';
 import { ModernNoticesService } from '../notices/modern-notices.service';
 import { ModernAppearanceService } from '../modern-appearance.service';
 import { ModernEqualizerService } from '../equalizer/modern-equalizer.service';
@@ -17,6 +17,7 @@ import { ModernEqualizerService } from '../equalizer/modern-equalizer.service';
   styleUrls: ['./modern-bottombar.component.css']
 })
 export class ModernBottombarComponent implements OnInit, OnDestroy {
+  readonly mixListOf = mixListOf;
   state: PlayerState | null = null;
   shuffle = false;
   repeat: 'none' | 'one' | 'all' = 'none';

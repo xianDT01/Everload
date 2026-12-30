@@ -48,6 +48,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   shareLink = '';
   linkCopied = false;
   private linkSub?: Subscription;
+  private tempoSub?: Subscription;
   private removedSub?: Subscription;
   private changedSub?: Subscription;
   private actionSub?: Subscription;
@@ -111,6 +112,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.finishDelete();
     this.linkSub?.unsubscribe();
+    this.tempoSub?.unsubscribe();
     this.removedSub?.unsubscribe();
     this.changedSub?.unsubscribe();
     this.actionSub?.unsubscribe();
@@ -250,12 +252,24 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     this.shareLink = '';
     this.linkCopied = false;
     this.selectedPlaylist = pl;
+    this.showTempos();
     this.view = 'detail';
     this.searchQuery = '';
     this.searchResults = [];
   }
 
+  toggleMix() {
+    this.mix.toggle(this.selectedPlaylist.id);
+    this.showTempos();
+  }
+
+  private showTempos() {
+    this.tempoSub?.unsubscribe();
+    if (this.mix.isOn(this.selectedPlaylist?.id)) this.tempoSub = this.mix.listen(this.selectedPlaylist.tracks ?? []);
+  }
+
   back() {
+    this.tempoSub?.unsubscribe();
     this.cancelTrackSearch();
     this.view = 'list';
     this.selectedPlaylist = null;

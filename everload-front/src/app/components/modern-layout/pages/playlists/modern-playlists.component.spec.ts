@@ -10,6 +10,7 @@ describe('ModernPlaylistsComponent playlist playback', () => {
   beforeEach(() => {
     music = jasmine.createSpyObj('MusicService', ['setQueue']);
     component = Object.create(ModernPlaylistsComponent.prototype);
+    (component as any).mix = { isOn: () => false };
     Object.assign(component, {
       music,
       state: { pathId: 9 },
@@ -88,6 +89,7 @@ describe('ModernPlaylistsComponent track search', () => {
   beforeEach(() => {
     search = jasmine.createSpy('search');
     component = Object.create(ModernPlaylistsComponent.prototype);
+    (component as any).mix = { isOn: () => false };
     Object.assign(component, { music: { search }, state: { pathId: 9 },
       searchQuery: '', searchResults: [], searching: false });
   });

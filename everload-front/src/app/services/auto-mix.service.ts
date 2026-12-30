@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, EMPTY, Subscription, catchError, concatMap, from, tap } from 'rxjs';
 import { LEAD, MixPlan, MixPoints, planMix } from './auto-mix-plan';
 import { MusicMetadataDto, MusicService, PlayerState } from './music.service';
 
@@ -7,6 +7,12 @@ const LISTS_KEY = 'ev_auto_mix';
 /** The next song starts to download this many seconds before the mix. */
 const PREPARE = 25;
 const TRIES = 3;
+/** Seconds of the song that leaves which are heard before a mix asked for by hand. */
+const BEFORE = 7;
+
+/** Playlist a song is playing from; queues made before Auto-Mix only know the ones the person can edit. */
+export const mixListOf = (track: MusicMetadataDto | null | undefined): string | undefined =>
+  track?.mixList ?? (track?.playlist ? String(track.playlist.id) : undefined);
 
 interface Pair { track: MusicMetadataDto; pathId: number; next: MusicMetadataDto; nextPathId: number; key: string; }
 
@@ -32,6 +38,34 @@ export class AutoMixService {
 
   isOn(list: unknown): boolean { return list != null && this.listsSubject.value.has(String(list)); }
 
+  /** Whether the song is mixed with the ones that follow it. */
+  mixes(track: MusicMetadataDto | null): boolean { return this.isOn(mixListOf(track)); }
+
+  /** What comes after the current song; without a mix while it is being worked out. */
+  get next(): { track: MusicMetadataDto; mix: MixPlan | null } | null {
+    const pair = this.pair();
+    return pair && { track: pair.next, mix: this.plan?.key.startsWith(pair.key) ? this.plan.mix : null };
+  }
+
+  /** Beats per minute, once the song has been listened to. */
+  bpm(pathId: number | null | undefined, path: string): number { return Math.round(this.points.get(`${pathId ?? 0}:${path}`)?.bpm ?? 0); }
+
+  /** Jumps to just before the next mix. */
+  hear(): void {
+    const mix = this.next?.mix;
+    if (!mix) return;
+    this.music.mainPlayer.seek(Math.max(0, mix.start - LEAD - BEFORE));
+    if (!this.music.mainPlayer.state.playing) this.music.mainPlayer.play();
+  }
+
+  /** Finds out the tempo of the songs of a playlist, one by one. */
+  listen(tracks: { trackPath: string; nasPathId?: number | null; source?: string; available?: boolean; durationSeconds?: number | null }[]): Subscription {
+    const missing = tracks.filter(track => (track.source || 'nas') === 'nas' && track.available !== false && (track.durationSeconds ?? 0) < 900
+      && !this.points.get(`${track.nasPathId ?? 0}:${track.trackPath}`));
+    return from(missing).pipe(concatMap(track => this.music.getMixPoints(track.nasPathId ?? 0, track.trackPath).pipe(
+      tap(points => this.points.set(`${track.nasPathId ?? 0}:${track.trackPath}`, points)), catchError(() => EMPTY)))).subscribe();
+  }
+
   toggle(list: unknown): void {
     const lists = new Set(this.listsSubject.value);
     if (!lists.delete(String(list))) { lists.add(String(list)); this.music.mainPlayer.readyMix(); }
@@ -52,10 +86,10 @@ export class AutoMixService {
   private pair(): Pair | null {
     const { music } = this;
     const { currentTrack: track, pathId } = music.mainPlayer.state;
-    if (!track || !this.isOn(track.mixList) || music.remote || music.interceptTrackEnd || music.repeat === 'one' || !music.mainPlayer.canMix) return null;
+    if (!track || !this.isOn(mixListOf(track)) || music.remote || music.interceptTrackEnd || music.repeat === 'one' || !music.mainPlayer.canMix) return null;
     const following = music.peekNextTrack();
     const next = following?.track;
-    if (!next || !this.isOn(next.mixList) || next.path === track.path || next.available === false
+    if (!next || !this.isOn(mixListOf(next)) || next.path === track.path || next.available === false
       || (next.source && next.source !== 'nas') || music.shouldUseHls(next)) return null;
     const from = track.nasPathId ?? pathId ?? 0;
     return { track, pathId: from, next, nextPathId: following.pathId, key: `${from}:${track.path}>${following.pathId}:${next.path}` };
@@ -113,7 +147,7 @@ export class AutoMixService {
     const key = `${pathId}:${track.path}`;
     const known = this.points.get(key);
     if (known !== undefined) return known;
-    if (this.points.size > 500) this.points.clear();
+    if (this.points.size > 3000) this.points.clear();
     this.points.set(key, null);
     this.music.getMixPoints(pathId, track.path).subscribe({ next: points => this.points.set(key, points), error: () => { /* It is mixed without them. */ } });
     return null;

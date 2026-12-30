@@ -46,6 +46,7 @@ import { ModernRevealDirective } from './modern-reveal.directive';
 import { ModernDiscoverComponent } from './pages/discover/modern-discover.component';
 import { ModernRoomsComponent } from './pages/rooms/modern-rooms.component';
 import { QuickFindComponent } from './quick-find/quick-find.component';
+import { PlaylistMixComponent } from './pages/playlists/playlist-mix.component';
 import { AutoMixService } from '../../services/auto-mix.service';
 import { RoomBadgeComponent } from './pages/rooms/room-badge.component';
 
@@ -111,6 +112,7 @@ const routes: Routes = [
     ModernNoticesComponent,
   ],
   imports: [
+    PlaylistMixComponent,
     ModernCoverComponent,
     YtImageDirective,
     YtLabelPipe,
