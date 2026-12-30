@@ -56,8 +56,8 @@ El proyecto comenzó como un descargador de vídeo y ha crecido hasta convertirs
 | **Cabina DJ** | Dos decks, mezclador, pitch, crossfader, EQ, filtros, hot cues, VU meters y carga desde NAS o YouTube. |
 | **Herramientas de audio** | Conversión, compresión, recorte e inspección de MP3, M4A, WAV, OGG, AAC, FLAC, OPUS y WMA. |
 | **Modo Windows** | Escritorio inspirado en Windows XP con explorador NAS, cinco reproductores, Music Manager, BPM Studio (mezclas a dos platos), Messenger, salas, papelera, Paint, utilidades y juegos. |
-| **Chat y presencia** | Conversaciones privadas, grupos, canales de anuncios, presencia de usuarios, avisos de mensajes, contenido de YouTube compartido, zumbidos y packs de stickers propios, también con sonido. |
-| **Usuarios y administración** | JWT, roles, aprobación y reactivación de cuentas, perfiles, avatares, métricas de recursos, historial de descargas por usuario, auditoría, backups y mantenimiento. |
+| **Chat y presencia** | Conversaciones privadas, grupos, canales de anuncios, presencia de usuarios, avisos de mensajes, edición, borrado y reacciones, canciones compartidas que suenan desde el propio chat, contenido de YouTube, zumbidos y packs de stickers propios, también con sonido. |
+| **Usuarios y administración** | JWT, roles, aprobación y reactivación de cuentas, perfiles, avatares, sesiones abiertas de cada cuenta, avisos con horas de silencio, métricas de recursos, historial de descargas por usuario, auditoría, backups y mantenimiento. |
 | **Experiencia instalada** | PWA, distribución de la APK Android, traducciones ES/EN/GL, avisos offline, notificaciones y controles multimedia del sistema. |
 
 ## Galería
@@ -236,7 +236,7 @@ El panel de administración incorpora:
 
 ## PWA y Android
 
-La web puede instalarse como PWA en navegadores compatibles. EverLoad también dispone de un cliente Android complementario, cuyo código se mantiene por separado; este repositorio incluye los servicios y la página para distribuir su APK.
+La web puede instalarse como PWA en navegadores compatibles. EverLoad también dispone de un cliente Android complementario, cuyo código se mantiene por separado; este repositorio incluye los servicios y la página para distribuir su APK. La app descarga playlists y álbumes para escucharlos sin conexión, muestra la letra y tiene cola editable y temporizador de apagado. Su página, `/android-app`, se abre sin iniciar sesión e incluye un código QR para llegar a ella desde el móvil.
 
 La instalación como PWA no implica descargar automáticamente la biblioteca NAS para escucharla sin conexión. La reproducción desde el servidor necesita acceso a él. El aspecto y los controles de las notificaciones multimedia dependen del navegador y del sistema operativo; la web no puede imponer sus colores o diseño nativo.
 
