@@ -24,7 +24,7 @@ describe('Modern equalizer', () => {
     localStorage.setItem('mpl_eq_bands', '[6,4,1,-1,-2]');
     const eq = create();
     eq.apply();
-    expect(last()).toEqual([[6, 4, 1, -1, -2], 0, 'none']);
+    expect(last()).toEqual([[6, 4, 1, -1, -2], 0]);
   });
 
   it('lowers the preamp for boosts, and sends a flat curve when switched off', () => {
@@ -33,7 +33,7 @@ describe('Modern equalizer', () => {
     expect(eq.bands[0]).toBe(12);
     expect(last()[1]).toBeLessThan(-11);
     eq.setEnabled(false);
-    expect(last()).toEqual([[0, 0, 0, 0, 0], 0, 'none']);
+    expect(last()).toEqual([[0, 0, 0, 0, 0], 0]);
     expect(create().state.enabled).toBeFalse();
   });
 
@@ -73,27 +73,18 @@ describe('Modern equalizer', () => {
     expect(eq.state.saved).toEqual([]);
   });
 
-  it('switches the effect off when leaving Modern but remembers it', () => {
-    const eq = create();
-    eq.setEffect('reverb');
-    eq.leave();
-    expect(last()[2]).toBe('none');
-    expect(create().state.effect).toBe('reverb');
-  });
-
   it('survives damaged settings', () => {
-    localStorage.setItem('modern_eq_v1', '{"simple":[1,"x"],"effect":"boom","saved":[null,{"name":"a","bands":[1]}]}');
-    expect(create().state).toEqual(jasmine.objectContaining({ simple: [0, 0, 0, 0, 0], effect: 'none', saved: [] }));
+    localStorage.setItem('modern_eq_v1', '{"simple":[1,"x"],"effect":"reverb","saved":[null,{"name":"a","bands":[1]}]}');
+    expect(create().state).toEqual(jasmine.objectContaining({ simple: [0, 0, 0, 0, 0], saved: [] }));
   });
 
   describe('chart', () => {
-    async function render(part: 'all' | 'curve' | 'effects' = 'all') {
+    async function render() {
       await TestBed.configureTestingModule({
         declarations: [ModernEqualizerComponent], imports: [CommonModule, TranslateModule.forRoot()],
         providers: [{ provide: MusicService, useValue: { mainPlayer: player } }]
       }).compileComponents();
       const fixture = TestBed.createComponent(ModernEqualizerComponent);
-      fixture.componentInstance.part = part;
       fixture.nativeElement.style.width = '420px';
       document.body.appendChild(fixture.nativeElement);
       fixture.detectChanges();
@@ -120,7 +111,7 @@ describe('Modern equalizer', () => {
     });
 
     it('switches to the classic sliders, which move the same bands', async () => {
-      const fixture = await render('curve');
+      const fixture = await render();
       const eq = TestBed.inject(ModernEqualizerService);
       const root: HTMLElement = fixture.nativeElement;
       (root.querySelectorAll('.meq-views button')[1] as HTMLButtonElement).click();
@@ -135,10 +126,8 @@ describe('Modern equalizer', () => {
 
     it('explains that YouTube songs are not affected', async () => {
       player.supportsAudioEffects = false;
-      const fixture = await render('effects');
+      const fixture = await render();
       expect(fixture.nativeElement.querySelector('.meq-note')).not.toBeNull();
-      expect(fixture.nativeElement.querySelectorAll('.meq-effects button').length).toBe(8);
-      expect(fixture.nativeElement.querySelector('.meq-chart')).toBeNull();
       fixture.nativeElement.remove();
     });
   });

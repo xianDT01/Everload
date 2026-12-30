@@ -1,4 +1,4 @@
-# Modern: temas propios, ecualizador y efectos
+# Modern: temas propios y ecualizador
 
 Todo se guarda en el navegador (`localStorage`) y no necesita cambios en el servidor.
 
@@ -19,11 +19,7 @@ Botón de ecualizador de la barra inferior o Ajustes. Se arrastran los puntos de
 - Se pueden guardar hasta 20 ajustes propios.
 - Clave: `modern_eq_v1`; `mpl_eq_bands` se mantiene al día con las 5 bandas.
 
-## Efectos
-
-Bajo el agua, oleaje, lo-fi, teléfono, eco, coro y reverberación. Se apagan al salir de Modern porque las otras interfaces no tienen dónde quitarlos, y vuelven al entrar.
-
-El ecualizador y los efectos **no actúan sobre las canciones de YouTube / YouTube Music**: suenan dentro del reproductor de YouTube y el navegador no da acceso a ese audio. El panel lo indica.
+El ecualizador **no actúa sobre las canciones de YouTube / YouTube Music**: suenan dentro del reproductor de YouTube y el navegador no da acceso a ese audio. El panel lo indica.
 
 ## Repetir un trozo (A‑B)
 

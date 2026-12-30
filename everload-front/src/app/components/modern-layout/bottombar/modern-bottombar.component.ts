@@ -42,8 +42,8 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
 
   // EQ panel
   showEq = false;
-  audioTab: 'curve' | 'effects' | 'playback' = 'curve';
-  readonly audioTabs = ['curve', 'effects', 'playback'] as const;
+  audioTab: 'curve' | 'playback' = 'curve';
+  readonly audioTabs = ['curve', 'playback'] as const;
   crossfade = 0;
   channelMode: 'stereo' | 'mono' | 'left' | 'right' | 'swap' = 'stereo';
   get reduceAnimations() { return this.appearance.value.reducedMotion; }
@@ -116,7 +116,7 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     );
   }
 
-  ngOnDestroy() { this.clearLoop(); this.eq.leave(); this.clearCoverPreview(); this.subs.forEach(s => s.unsubscribe()); }
+  ngOnDestroy() { this.clearLoop(); this.clearCoverPreview(); this.subs.forEach(s => s.unsubscribe()); }
 
   get track(): MusicMetadataDto | null { return this.state?.currentTrack ?? null; }
   get playing(): boolean { return this.state?.playing ?? false; }

@@ -1,4 +1,4 @@
-import { autoPreamp, eqResponse, PRO_FREQUENCIES, PRO_Q, SIMPLE_FREQUENCIES, SOUND_EFFECTS, StudioChain } from './audio-studio';
+import { autoPreamp, eqResponse, PRO_FREQUENCIES, PRO_Q, SIMPLE_FREQUENCIES, StudioChain } from './audio-studio';
 
 describe('audio studio', () => {
   const rate = 48000;
@@ -48,15 +48,5 @@ describe('audio studio', () => {
     const gains = PRO_FREQUENCIES.map(frequency => frequency === 1500 ? 6 : 0);
     expect(await level(1500, chain => chain.setCurve(gains, 0))).toBeCloseTo(2, 1);
     expect(await level(1500, chain => chain.setCurve(gains, -6))).toBeCloseTo(1, 1);
-  });
-
-  it('colours the sound with every effect without silencing it or running away', async () => {
-    for (const effect of SOUND_EFFECTS) {
-      const result = await level(400, chain => chain.setEffect(effect));
-      expect(result).withContext(effect).toBeGreaterThan(0.25);
-      expect(result).withContext(effect).toBeLessThan(2.2);
-    }
-    expect(await level(5000, chain => chain.setEffect('underwater'))).toBeLessThan(0.05);
-    expect(await level(60, chain => chain.setEffect('telephone'))).toBeLessThan(0.1);
   });
 });

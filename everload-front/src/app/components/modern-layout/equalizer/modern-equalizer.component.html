@@ -1,7 +1,7 @@
 <ng-container *ngIf="eq.state$ | async as state">
   <p class="meq-note" *ngIf="!eq.available" role="status">{{ 'MUSIC.EQ.YOUTUBE_NOTE' | translate }}</p>
 
-  <section *ngIf="part !== 'effects'" class="meq-curve" [class.off]="!state.enabled">
+  <section class="meq-curve" [class.off]="!state.enabled">
     <div class="meq-tools">
       <div class="meq-modes" role="group" [attr.aria-label]="'MUSIC.EQ.BANDS' | translate">
         <button type="button" [class.active]="state.mode === 'simple'" [attr.aria-pressed]="state.mode === 'simple'" (click)="eq.setMode('simple')">5</button>
@@ -64,16 +64,6 @@
         <input #name maxlength="30" [placeholder]="'MUSIC.EQ.NAME' | translate" [attr.aria-label]="'MUSIC.EQ.NAME' | translate" (keydown.escape)="naming = false; $event.stopPropagation()">
         <button type="submit">{{ 'COMMON.SAVE' | translate }}</button>
       </form>
-    </div>
-  </section>
-
-  <section *ngIf="part !== 'curve'">
-    <h3 *ngIf="part === 'all'">{{ 'MUSIC.EQ.EFFECTS' | translate }}</h3>
-    <div class="meq-effects">
-      <button type="button" *ngFor="let effect of effects" [class.active]="state.effect === effect" [attr.aria-pressed]="state.effect === effect" (click)="eq.setEffect(effect)">
-        <strong>{{ ('MUSIC.EQ.FX_' + effect.toUpperCase()) | translate }}</strong>
-        <small>{{ ('MUSIC.EQ.FX_' + effect.toUpperCase() + '_HINT') | translate }}</small>
-      </button>
     </div>
   </section>
 </ng-container>

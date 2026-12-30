@@ -1,6 +1,6 @@
-import { AfterViewInit, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { MusicService } from '../../../services/music.service';
-import { EQ_LIMIT_DB, eqResponse, SOUND_EFFECTS } from '../../../services/audio-studio';
+import { EQ_LIMIT_DB, eqResponse } from '../../../services/audio-studio';
 import { ModernAppearanceService } from '../modern-appearance.service';
 import { EQ_PRESETS, ModernEqualizerService } from './modern-equalizer.service';
 
@@ -14,13 +14,10 @@ const place = (frequency: number) => Math.log(frequency / LOW) / Math.log(HIGH /
   styleUrls: ['./modern-equalizer.component.css']
 })
 export class ModernEqualizerComponent implements AfterViewInit, OnDestroy {
-  /** The bottom bar panel shows each part in its own tab; settings shows both. */
-  @Input() part: 'all' | 'curve' | 'effects' = 'all';
   @ViewChild('chart') chart?: ElementRef<HTMLElement>;
   @ViewChild('spectrum') spectrum?: ElementRef<HTMLCanvasElement>;
 
   readonly presets = EQ_PRESETS;
-  readonly effects = SOUND_EFFECTS;
   readonly limit = EQ_LIMIT_DB;
   readonly gridLines = [-12, -6, 0, 6, 12];
   naming = false;

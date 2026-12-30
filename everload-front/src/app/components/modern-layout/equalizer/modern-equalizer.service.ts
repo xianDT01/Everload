@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { MusicService } from '../../../services/music.service';
-import { autoPreamp, EQ_LIMIT_DB, eqResponse, PRO_FREQUENCIES, SIMPLE_FREQUENCIES, SOUND_EFFECTS, SoundEffect } from '../../../services/audio-studio';
+import { autoPreamp, EQ_LIMIT_DB, eqResponse, PRO_FREQUENCIES, SIMPLE_FREQUENCIES } from '../../../services/audio-studio';
 
 export type EqMode = 'simple' | 'pro';
 export interface EqPreset { name: string; bands: number[]; }
@@ -14,7 +14,6 @@ export interface EqState {
   pro: number[];
   /** Lower the volume before the filters as much as the curve raises it, so nothing distorts. */
   autoPreamp: boolean;
-  effect: SoundEffect;
   saved: EqPreset[];
 }
 
@@ -81,15 +80,8 @@ export class ModernEqualizerService {
 
   /** Sends the stored settings to the player. */
   apply(): void {
-    const { enabled, effect } = this.state;
-    this.music.mainPlayer.setStudio(enabled ? this.bands : this.bands.map(() => 0), enabled ? this.preamp : 0, effect);
-  }
-
-  /** Other interfaces have no control to switch an effect off, so it stays inside Modern. */
-  leave(): void {
-    if (this.state.effect === 'none') return;
     const { enabled } = this.state;
-    this.music.mainPlayer.setStudio(enabled ? this.bands : this.bands.map(() => 0), enabled ? this.preamp : 0, 'none');
+    this.music.mainPlayer.setStudio(enabled ? this.bands : this.bands.map(() => 0), enabled ? this.preamp : 0);
   }
 
   setBand(index: number, dB: number): void {
@@ -117,7 +109,6 @@ export class ModernEqualizerService {
   setView(view: EqState['view']): void { this.update({ view }); }
   setEnabled(enabled: boolean): void { this.update({ enabled }); }
   setAutoPreamp(on: boolean): void { this.update({ autoPreamp: on }); }
-  setEffect(effect: SoundEffect): void { this.update({ effect }); }
   reset(): void { this.setBands(this.bands.map(() => 0)); }
 
   /** Keeps the current curve under a name; the same name replaces it. */
@@ -158,7 +149,6 @@ export class ModernEqualizerService {
       pro: gains(raw?.pro, 12) ?? PRO_FREQUENCIES.map(() => 0),
       // Who already had a curve keeps hearing it at the same volume.
       autoPreamp: typeof raw?.autoPreamp === 'boolean' ? raw.autoPreamp : !legacy?.some(gain => gain),
-      effect: SOUND_EFFECTS.find(effect => effect === raw?.effect) ?? 'none',
       saved: saved.flatMap(preset => {
         const bands = gains(preset?.bands, 5) ?? gains(preset?.bands, 12);
         return bands && typeof preset.name === 'string' && preset.name ? [{ name: preset.name.slice(0, 30), bands }] : [];

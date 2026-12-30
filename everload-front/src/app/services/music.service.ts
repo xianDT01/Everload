@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from './auth.service';
 import { BehaviorSubject, EMPTY, expand, filter, firstValueFrom, from, map, mergeMap, Observable, of, reduce, Subject, take, tap, shareReplay } from 'rxjs';
 import { ApiBaseService } from './api-base.service';
-import { PRO_FREQUENCIES, SoundEffect, StudioChain } from './audio-studio';
+import { PRO_FREQUENCIES, StudioChain } from './audio-studio';
 
 export interface PagedMusicResult {
   items: MusicMetadataDto[];
@@ -850,12 +850,11 @@ export class DeckPlayer {
     if (f) f.gain.value = dB;
   }
 
-  /** Modern equaliser: 5 or 12 gains, dB before the filters and sound effect. Main player only. */
-  setStudio(gains: readonly number[], preampDb: number, effect: SoundEffect): void {
+  /** Modern equaliser: 5 or 12 gains and dB before the filters. Main player only. */
+  setStudio(gains: readonly number[], preampDb: number): void {
     const pro = gains.length === PRO_FREQUENCIES.length;
     this.filterBands.forEach((_, i) => this.setEqBand(i, pro ? 0 : gains[i] ?? 0));
     this.studio?.setCurve(pro ? gains : [], preampDb);
-    this.studio?.setEffect(effect);
   }
 
   setWinampEq(bands: number[], preamp: number, enabled: boolean): void {

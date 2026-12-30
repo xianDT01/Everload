@@ -295,9 +295,9 @@ describe('DeckPlayer sound', () => {
     player.setEq('mid', -2);
     player.setEq('high', 5);
     expect(inner().filterBands.map((band: BiquadFilterNode) => band.gain.value)).toEqual([3, 0, -2, 0, 5]);
-    player.setStudio([1, 2, 3, 4, 5], 0, 'none');
+    player.setStudio([1, 2, 3, 4, 5], 0);
     expect(inner().filterBands.map((band: BiquadFilterNode) => band.gain.value)).toEqual([1, 2, 3, 4, 5]);
-    player.setStudio(Array(12).fill(2), 0, 'none');
+    player.setStudio(Array(12).fill(2), 0);
     expect(inner().filterBands.map((band: BiquadFilterNode) => band.gain.value)).toEqual([0, 0, 0, 0, 0]);
   });
 

@@ -155,7 +155,7 @@ Modern (`/modern`) es la interfaz musical principal: biblioteca, artistas, álbu
 - Biblioteca completa paginada, con búsqueda y ordenación por título, artista o fecha, sin limitar la colección a una muestra inicial.
 - Indexación en segundo plano, caché del catálogo y carga progresiva del inicio para reducir las esperas al consultar bibliotecas grandes.
 - Reproducción con cola que se reordena arrastrando, favoritos, repetición (también de un trozo A‑B), mezcla aleatoria, crossfade, temporizador para dormir y letras cuando estén disponibles.
-- Ecualizador con efectos, minirreproductor flotante y temas propios que se pueden exportar e importar. Más detalles en [personalización](docs/modern-personalizacion.md).
+- Ecualizador de 5 o 12 bandas, minirreproductor flotante y temas propios que se pueden exportar e importar. Más detalles en [personalización](docs/modern-personalizacion.md).
 - Búsqueda rápida con `Ctrl + K`: canciones, páginas, playlists, salas y acciones desde el teclado.
 - Menú lateral que se encoge y biblioteca en lista, compacta o en carátulas.
 - Panel lateral «Now Playing» con carátula, progreso, volumen y visualizador, que se muestra u oculta desde la barra del reproductor.

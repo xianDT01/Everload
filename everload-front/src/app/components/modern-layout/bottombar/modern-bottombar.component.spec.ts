@@ -13,7 +13,7 @@ import { ModernStateService } from '../modern-state.service';
 import { NotificationService } from '../../../services/notification.service';
 import { NasService } from '../../../services/nas.service';
 
-const eqStub = { apply() {}, leave() {}, state: { effect: 'none' } } as any;
+const eqStub = { apply() {} } as any;
 
 describe('Modern slider handles', () => {
   it('positions volume and playback handles with their fills, not at a fixed right edge', async () => {

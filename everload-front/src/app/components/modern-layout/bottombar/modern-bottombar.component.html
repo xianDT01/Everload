@@ -134,7 +134,7 @@
     <app-modern-sleep-timer></app-modern-sleep-timer>
 
     <!-- EQ button -->
-    <button class="mb-btn mb-icon-btn" [class.mb-active]="showEq || eq.state.effect !== 'none'" (click)="toggleEq()" [title]="'MUSIC.MODERN_EQUALIZER' | translate">
+    <button class="mb-btn mb-icon-btn" [class.mb-active]="showEq" (click)="toggleEq()" [title]="'MUSIC.MODERN_EQUALIZER' | translate">
       <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3ZM3 5v2h10V5H3Zm10 16v-2h8v-2h-8v-2h-2v6h2ZM7 9v2H3v2h4v2h2V9H7Zm14 4v-2H11v2h10Zm-6-4h2V7h4V5h-4V3h-2v6Z"/></svg>
     </button>
 
@@ -160,8 +160,7 @@
             (click)="audioTab = tab">{{ ('MUSIC.EQ.TAB_' + tab.toUpperCase()) | translate }}</button>
   </div>
 
-  <app-modern-equalizer *ngIf="audioTab === 'curve'" part="curve"></app-modern-equalizer>
-  <app-modern-equalizer *ngIf="audioTab === 'effects'" part="effects"></app-modern-equalizer>
+  <app-modern-equalizer *ngIf="audioTab === 'curve'"></app-modern-equalizer>
 
   <ng-container *ngIf="audioTab === 'playback'">
   <!-- Crossfade -->
