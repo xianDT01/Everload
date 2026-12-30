@@ -195,6 +195,33 @@ describe('AutoMixService', () => {
     discardPeriodicTasks();
   }));
 
+  it('mixes the song that sounds with the one the person chooses', () => {
+    const tracks = ['c.mp3', 'a.mp3', 'b.mp3', 'd.mp3'].map(path => song(path, { nasPathId: 1 }) as any);
+    music.queueSnapshot = { tracks, pathId: 1, index: 1 };
+    music.getPlayOrder = () => [0, 1, 2, 3];
+    music.moveInQueue = jasmine.createSpy('moveInQueue');
+    music.enqueue = jasmine.createSpy('enqueue');
+    next = tracks[2];
+    music.peekNextTrack = () => ({ track: next, pathId: 1 });
+    const mix = new AutoMixService(music, taste);
+    expect(mix.choice(1, 'd.mp3')).toBeNull();
+    mix.toggle(7);
+    state({ currentTrack: tracks[1] });
+    expect(['a.mp3', 'b.mp3', 'd.mp3'].map(path => mix.choice(1, path))).toEqual([null, 'next', 'pick']);
+    mix.mixWith(tracks[2], 1);
+    expect(music.moveInQueue).not.toHaveBeenCalled();
+    mix.mixWith({ ...tracks[3] }, 1);
+    expect(music.moveInQueue.calls.mostRecent().args).toEqual([3, 2]);
+    mix.mixWith({ ...tracks[0] }, 1);
+    expect(music.moveInQueue.calls.mostRecent().args).toEqual([0, 1]);
+    // Taken off the queue before.
+    const gone = song('e.mp3', { nasPathId: 1 }) as any;
+    mix.mixWith(gone, 1);
+    expect(music.enqueue).toHaveBeenCalledWith(gone, 1, 'next');
+    player.mixing$.next(true);
+    expect(mix.choice(1, 'd.mp3')).toBeNull();
+  });
+
   it('changes with the taste of the person and waits for it', () => {
     music.getMixPoints.and.returnValue(of(cuts));
     const mix = new AutoMixService(music, taste);

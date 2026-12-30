@@ -218,6 +218,11 @@
               {{ 'TRACK_UNAVAILABLE' | translate }}
             </span>
           </div>
+          <ng-container *ngIf="mix.isOn(selectedPlaylist.id) && mixChoice(t) as choice">
+            <button type="button" class="mpl-mix-with" [class.on]="choice === 'next'" (click)="mixWith(i, $event)"
+                    [title]="(choice === 'next' ? 'AUTO_MIX.HEAR' : 'AUTO_MIX.PICK_THIS') | translate" [attr.aria-label]="((choice === 'next' ? 'AUTO_MIX.HEAR' : 'AUTO_MIX.PICK_THIS') | translate) + ': ' + t.title">
+              <mat-icon aria-hidden="true">{{ choice === 'next' ? 'play_arrow' : 'graphic_eq' }}</mat-icon><span>{{ (choice === 'next' ? 'AUTO_MIX.HEAR_NOW' : 'AUTO_MIX.PICK') | translate }}</span></button>
+          </ng-container>
         </div>
         <span class="mpl-col-album mpl-track-album">{{ t.album }}</span>
         <span class="mpl-col-dur mpl-track-dur">{{ fmtDur(t.durationSeconds) }}<small class="mpl-bpm" *ngIf="mix.isOn(selectedPlaylist.id) && mix.bpm(t.nasPathId, t.trackPath) as bpm">{{ bpm }} BPM<span class="mpl-key" *ngIf="mix.key(t.nasPathId, t.trackPath) as key"> · {{ key }}</span></small></span>

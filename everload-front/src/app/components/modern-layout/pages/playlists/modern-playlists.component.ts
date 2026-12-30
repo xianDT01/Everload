@@ -8,7 +8,7 @@ import { MusicService, MusicMetadataDto } from '../../../../services/music.servi
 import { ModernNoticesService } from '../../notices/modern-notices.service';
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
-import { AutoMixService } from '../../../../services/auto-mix.service';
+import { AutoMixService, mixListOf } from '../../../../services/auto-mix.service';
 import { autoPlaylistView, playlistQueue } from './playlist-queue';
 
 const UNDO_MS = 8000;
@@ -458,6 +458,21 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   private playFromPlaylist(pl: any, index: number) {
     const queue = playlistQueue(pl, index, this.state.pathId, this.canEditTracks(pl));
     if (queue) this.music.setQueue(queue.pathId, queue.tracks, queue.index);
+  }
+
+  /** The song that sounds is mixed with this one; once chosen, it lets it be heard without waiting. */
+  mixWith(index: number, event: Event) {
+    event.stopPropagation();
+    const track = this.selectedPlaylist.tracks[index];
+    if (this.mix.choice(track.nasPathId, track.trackPath) === 'next') { this.mix.hear(); return; }
+    const queue = playlistQueue(this.selectedPlaylist, index, this.state.pathId, this.canEditTracks(this.selectedPlaylist));
+    if (queue) this.mix.mixWith(queue.tracks[queue.index], queue.pathId);
+  }
+
+  /** What the button to mix a song of the open playlist does. */
+  mixChoice(track: any): 'pick' | 'next' | null {
+    if ((track.source || 'nas') !== 'nas' || track.available === false || mixListOf(this.music.mainPlayer.state.currentTrack) !== String(this.selectedPlaylist.id)) return null;
+    return this.mix.choice(track.nasPathId, track.trackPath);
   }
 
   /** YouTube songs sound inside its own player, so they cannot overlap. */

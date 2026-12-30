@@ -54,6 +54,8 @@ export class AutoMixService {
   private mood = { pair: '', tryNew: false, which: 0, skipped: [] as string[] };
   private last: { pair: Pair; mix: MixPlan; until: number; judged: 'liked' | 'disliked' | null } | null = null;
   private replaying: Pair | null = null;
+  /** Song that the person wants after the current one. */
+  private chosen: MusicMetadataDto | null = null;
 
   constructor(private readonly music: MusicService, private readonly taste: MixTasteService) {
     taste.changed$.subscribe(() => { if (!music.mainPlayer.mixing$.value) this.replan(); });
@@ -108,6 +110,28 @@ export class AutoMixService {
     if (this.recent !== 'fresh') return;
     this.taste.judge(this.last!.pair.key, this.last!.mix, liked);
     this.last!.judged = liked ? 'liked' : 'disliked';
+  }
+
+  /** Whether a song can be mixed with the one that sounds, or is already the `next` one. */
+  choice(pathId: number | null | undefined, path: string): 'pick' | 'next' | null {
+    const { track, pathId: from } = this.playing() ?? {};
+    if (!track || this.music.mainPlayer.mixing$.value || (track.path === path && from === (pathId ?? from))) return null;
+    const next = this.next?.track;
+    return next?.path === path && next.nasPathId === (pathId ?? next.nasPathId) ? 'next' : 'pick';
+  }
+
+  /** Makes a song the next one, to be mixed with the one that sounds. */
+  mixWith(song: MusicMetadataDto, pathId: number): void {
+    if (this.choice(song.nasPathId ?? pathId, song.path) !== 'pick') return;
+    const { music } = this;
+    const { tracks, index } = music.queueSnapshot;
+    const order = music.getPlayOrder();
+    const current = order.indexOf(index);
+    const from = order.findIndex(place => place !== index && tracks[place].path === song.path && this.pathOf(tracks[place]) === (song.nasPathId ?? pathId));
+    this.last = null;
+    this.chosen = from < 0 ? music.enqueue(song, pathId, 'next') : tracks[order[from]];
+    if (from >= 0) music.moveInQueue(from, from < current ? current : current + 1);
+    this.watch(music.mainPlayer.state);
   }
 
   /** Does the mix that comes next in another way, only this time. */
@@ -204,7 +228,7 @@ export class AutoMixService {
     const before = tracks.filter((track, place) => place < current && this.heard.has(track));
     const coming = [tracks[current], ...tracks.filter((track, place) => place !== current && !before.includes(track))];
     const names = coming.map(track => `${this.pathOf(track)}:${track.path}`);
-    const best = orderForMix(names.map(name => this.points.get(name)), (from, to) => this.taste.of(`${names[from]}>${names[to]}`).liked.length > 0);
+    const best = orderForMix(names.map(name => this.points.get(name)), (from, to) => (from === 0 && coming[to] === this.chosen) || this.taste.of(`${names[from]}>${names[to]}`).liked.length > 0);
     music.updateQueue(pathId, [...before, ...best.map(place => coming[place])], before.length);
   }
 
@@ -253,16 +277,24 @@ export class AutoMixService {
     } catch { return new Set(); }
   }
 
-  /** The current song and the next one, when both can be mixed. */
-  private pair(): Pair | null {
+  /** The current song, when it can be mixed with another one. */
+  private playing(): { track: MusicMetadataDto; pathId: number } | null {
     const { music } = this;
     const { currentTrack: track, pathId } = music.mainPlayer.state;
     if (!track || !this.isOn(mixListOf(track)) || music.remote || music.interceptTrackEnd || music.repeat === 'one' || !music.mainPlayer.canMix) return null;
+    return { track, pathId: track.nasPathId ?? pathId ?? 0 };
+  }
+
+  /** The current song and the next one, when both can be mixed. */
+  private pair(): Pair | null {
+    const { music } = this;
+    const playing = this.playing();
+    if (!playing) return null;
+    const { track, pathId: from } = playing;
     const following = music.peekNextTrack();
     const next = following?.track;
     if (!next || !this.isOn(mixListOf(next)) || next.path === track.path || next.available === false
       || (next.source && next.source !== 'nas') || music.shouldUseHls(next)) return null;
-    const from = track.nasPathId ?? pathId ?? 0;
     return { track, pathId: from, next, nextPathId: following.pathId, key: `${from}:${track.path}>${following.pathId}:${next.path}` };
   }
 

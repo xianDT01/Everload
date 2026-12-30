@@ -65,6 +65,25 @@ describe('ModernPlaylistsComponent playlist playback', () => {
     expect(music.setQueue).not.toHaveBeenCalled();
   });
 
+  it('mixes the song that sounds with another one of the list', () => {
+    const event = { stopPropagation: jasmine.createSpy('stopPropagation') } as any;
+    const mix = { choice: jasmine.createSpy('choice').and.returnValue('pick'), mixWith: jasmine.createSpy('mixWith'), hear: jasmine.createSpy('hear') };
+    (component as any).mix = mix;
+    music.mainPlayer = { state: { currentTrack: { path: 'first.mp3', mixList: '4' } } };
+    const tracks = component.selectedPlaylist.tracks;
+    expect(tracks.map((track: any) => component.mixChoice(track))).toEqual([null, 'pick', 'pick']);
+    expect(component.mixChoice({ ...tracks[1], source: 'ytmusic' })).toBeNull();
+    component.mixWith(2, event);
+    expect(mix.mixWith.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ path: 'second.mp3', mixList: '4' }));
+    expect(mix.mixWith.calls.mostRecent().args[1]).toBe(8);
+    mix.choice.and.returnValue('next');
+    component.mixWith(2, event);
+    expect(mix.hear).toHaveBeenCalledTimes(1);
+    expect(event.stopPropagation).toHaveBeenCalledTimes(2);
+    music.mainPlayer.state.currentTrack = null;
+    expect(component.mixChoice(tracks[1])).toBeNull();
+  });
+
   it('changes the name of a playlist', () => {
     const list: any = { id: 4, name: 'Mix', tracks: [] };
     component.selectedPlaylist = list;

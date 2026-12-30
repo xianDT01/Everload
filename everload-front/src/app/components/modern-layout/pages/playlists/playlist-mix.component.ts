@@ -24,6 +24,7 @@ const name = (track: any): string => track?.title || track?.name || '';
     .pm .pm-how small { margin: 0; white-space: normal; }
     .pm .pm-how button { padding: 6px 12px; font-weight: 600; color: var(--ml-muted); background: color-mix(in srgb, var(--ml-text) 8%, transparent); }
     .pm .pm-how button.on { color: var(--ml-text); background: color-mix(in srgb, var(--ml-accent) 40%, transparent); }
+    .pm .pm-tip { flex: 0 0 100%; margin: 0; }
     small { margin-top: 2px; font-size: 12px; color: var(--ml-muted); }
     button { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ml-bg); background: var(--ml-accent); }
     button:disabled { opacity: .5; cursor: default; }
@@ -54,6 +55,7 @@ const name = (track: any): string => track?.title || track?.name || '';
             <button type="button" *ngIf="view.key === 'SOON'" [disabled]="view.near" (click)="mix.other()">{{ 'AUTO_MIX.OTHER' | translate }}</button></ng-container>
         </ng-container>
       </div>
+      <small class="pm-tip" *ngIf="view.title && view.key !== 'NOW'">{{ 'AUTO_MIX.PICK_HINT' | translate }}</small>
       <div class="pm-how">
         <button type="button" [class.on]="mix.smart" [attr.aria-pressed]="mix.smart" [title]="'AUTO_MIX.SMART_HINT' | translate" (click)="mix.setSmart(!mix.smart)">
           <mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ 'AUTO_MIX.SMART' | translate }}</button>

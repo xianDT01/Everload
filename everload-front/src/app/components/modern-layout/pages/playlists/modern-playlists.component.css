@@ -508,4 +508,9 @@
 @media (max-width: 800px) { .mpl-track-remove::after { width: 34px; } }
 
 .mpl-btn-mix.on { border-color: var(--ml-accent); color: var(--ml-accent); }
+.mpl-mix-with { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 5px 10px; border: 0; border-radius: 999px; font: inherit; font-size: 11px; font-weight: 700; color: var(--ml-muted); background: color-mix(in srgb, var(--ml-text) 8%, transparent); cursor: pointer; }
+.mpl-mix-with mat-icon { width: 16px; height: 16px; font-size: 16px; }
+.mpl-mix-with:hover, .mpl-mix-with:focus-visible { color: var(--ml-text); background: color-mix(in srgb, var(--ml-accent) 40%, transparent); }
+.mpl-mix-with.on { color: var(--ml-bg); background: var(--ml-accent); }
+@media (max-width: 800px) { .mpl-mix-with { padding: 7px; } .mpl-mix-with span { display: none; } }
 .mpl-bpm { display: block; margin-top: 2px; font-size: 10px; font-weight: 700; white-space: nowrap; color: var(--ml-accent); }
