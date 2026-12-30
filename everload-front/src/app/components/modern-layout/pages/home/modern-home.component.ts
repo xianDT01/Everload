@@ -7,6 +7,7 @@ import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
 import { homeArtistNames, homePersonalization, rankHomeArtists } from '../../../../services/home-artist-ranking';
 import { ModernAppearanceService } from '../../modern-appearance.service';
+import { FeaturedSong, featuredKey, featuredMix, rememberFeatured } from './featured-mix';
 
 interface AlbumCard {
   album: string;
@@ -51,9 +52,11 @@ const LS_LISTEN_STYLE = 'modern_home_listen_style';
   styleUrls: ['./modern-home.component.css']
 })
 export class ModernHomeComponent implements OnInit, OnDestroy {
-  featured: { track: MusicMetadataDto; pathId: number } | null = null;
-  // Pool de "lo más escuchado" que rota en el hero con un fundido suave.
-  featuredPool: { track: MusicMetadataDto; pathId: number }[] = [];
+  featured: FeaturedSong | null = null;
+  /** Albums taking turns in the banner. */
+  featuredPool: FeaturedSong[] = [];
+  /** Where the next ones come from: the person's music, the library and what is new. */
+  private featuredSources: FeaturedSong[][] = [];
   featuredFav = false;
   /** The page stays alive while another one is shown. */
   private onScreen = true;
@@ -165,7 +168,7 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
     this.stopFeaturedRotation();
   }
 
-  /** Rota el hero "Álbum destacado" entre lo más escuchado, con un fundido suave. */
+  /** Rota el hero "Álbum destacado" con un fundido suave. */
   private startFeaturedRotation() {
     this.stopFeaturedRotation();
     if (this.featuredPool.length <= 1) return;
@@ -179,9 +182,29 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
 
   private rotateFeatured() {
     if (this.featuredPool.length <= 1 || !this.onScreen || document.hidden) return;
-    this.featuredIndex = (this.featuredIndex + 1) % this.featuredPool.length;
-    this.featured = this.featuredPool[this.featuredIndex];
+    this.featuredIndex++;
+    if (this.featuredIndex >= this.featuredPool.length) {
+      this.featuredPool = featuredMix(this.featuredSources);
+      this.featuredIndex = 0;
+    }
+    this.showFeatured(this.featuredPool[this.featuredIndex] ?? null);
+  }
+
+  private showFeatured(song: FeaturedSong | null) {
+    this.featured = song;
+    if (song) rememberFeatured(song);
     this.checkFeaturedFav();
+  }
+
+  /** What is on screen stays there when more of the library arrives. */
+  private fillFeatured(sources: FeaturedSong[][]) {
+    this.featuredSources = sources;
+    const mix = featuredMix(sources);
+    const current = this.featured;
+    this.featuredPool = current ? [current, ...mix.filter(song => featuredKey(song) !== featuredKey(current))] : mix;
+    this.featuredIndex = 0;
+    if (!current) this.showFeatured(this.featuredPool[0] ?? null);
+    if (!this.featuredTimer) this.startFeaturedRotation();
   }
 
   // ── Home config (localStorage) ────────────────────────────────
@@ -270,6 +293,10 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
 
   private load(pathId: number, background = false) {
     this.loading = !background;
+    if (!background) {
+      this.featured = null;
+      this.stopFeaturedRotation();
+    }
     this.loadSub?.unsubscribe();
     if (this.indexPoll) clearTimeout(this.indexPoll);
 
@@ -336,45 +363,17 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
         const maxGlobalTrack = this.maxCount(candidateScores.map(candidate => candidate.global));
         candidateScores.sort((a, b) => this.blendedScore(b.own, b.global, personalWeight, maxOwnTrack, maxGlobalTrack)
           - this.blendedScore(a.own, a.global, personalWeight, maxOwnTrack, maxGlobalTrack));
-        const seenAlbum = new Set<string>();
-        const pool: { track: MusicMetadataDto; pathId: number }[] = [];
-        if (existingAccount) {
-          const frequency = new Map<string, number>();
-          items.forEach((item: any) => {
-            const key = (item.trackPath || '').trim();
-            if (key) frequency.set(key, (frequency.get(key) || 0) + 1);
-          });
-          [...items].sort((a: any, b: any) =>
-            (frequency.get((b.trackPath || '').trim()) || 0) - (frequency.get((a.trackPath || '').trim()) || 0))
-            .forEach((item: any) => {
-              const albumKey = (item.album || item.title || '').trim().toLowerCase();
-              if (albumKey && !seenAlbum.has(albumKey)) {
-                seenAlbum.add(albumKey);
-                pool.push({ track: this.toTrack(item, pathId), pathId: item.nasPathId ?? pathId });
-              }
-            });
-          if (!pool.length) tracks.forEach(track => {
-            const albumKey = (track.album || track.title || '').trim().toLowerCase();
-            if (albumKey && !seenAlbum.has(albumKey)) {
-              seenAlbum.add(albumKey);
-              pool.push({ track, pathId: track.nasPathId ?? pathId });
-            }
-          });
-        } else {
-          candidateScores.forEach(candidate => {
-            const albumKey = this.albumRecommendationKey(candidate.track.artist, candidate.track.album);
-            if (albumKey && !seenAlbum.has(albumKey)) {
-              seenAlbum.add(albumKey);
-              pool.push({ track: candidate.track, pathId: candidate.pathId });
-            }
-          });
-        }
-        this.featuredPool = pool.slice(0, 8);
-        this.featuredIndex = 0;
-        this.featured = this.featuredPool[0]
-          || (tracks[0] ? { track: tracks[0], pathId: tracks[0].nasPathId ?? pathId } : null);
-        this.checkFeaturedFav();
-        this.startFeaturedRotation();
+        const known = (item: any): FeaturedSong => {
+          const itemPathId = item.nasPathId ?? pathId;
+          return candidateTracks.get(`${itemPathId}:${item.trackPath}`) ?? { track: this.toTrack(item, pathId), pathId: itemPathId };
+        };
+        const own = existingAccount ? [...items, ...availableFavorites].map(known)
+          : candidateScores.filter(candidate => candidate.own || candidate.global).slice(0, 40).map(({ track, pathId: id }) => ({ track, pathId: id }));
+        const withArt = (songs: MusicMetadataDto[]) => {
+          const pictured = songs.filter(track => track.hasCover);
+          return (pictured.length ? pictured : songs).map(track => ({ track, pathId: track.nasPathId ?? pathId }));
+        };
+        this.fillFeatured([own, withArt(tracks), withArt(recent || [])]);
 
         // Listen Now = unique albums from history + overview
         const albumMap = new Map<string, AlbumCard>();

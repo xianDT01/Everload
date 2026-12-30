@@ -62,6 +62,17 @@ describe('HomeListsComponent', () => {
     mixes.ngOnDestroy();
   });
 
+  it('tries the next songs of a mix when one has no artwork', () => {
+    music.getAutoPlaylists.and.returnValue(of([{ id: 'new', tracks: [1, 2].map(id => song(id)) }]));
+    const mixes = create('auto');
+    const [list] = mixes.lists;
+    mixes.coverFailed(mixes.cover(list));
+    expect(mixes.cover(list)).toBe('3|2.mp3|nas');
+    mixes.coverFailed(mixes.cover(list));
+    expect(mixes.cover(list)).toBe('');
+    mixes.ngOnDestroy();
+  });
+
   it('catches up when coming back, keeps what it had on errors and hides when there is nothing', fakeAsync(() => {
     const go = (url: string) => router.events.next(new NavigationEnd(1, url, url));
     const lists = create('mine');

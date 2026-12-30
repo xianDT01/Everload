@@ -15,6 +15,7 @@ describe('ModernHomeComponent page', () => {
   beforeEach(() => {
     localStorage.removeItem('modern_home_sections');
     localStorage.removeItem('modern_home_listen_style');
+    localStorage.removeItem('modern_home_featured_seen');
     music = {
       BASE: 'http://backend', coverReady$: NEVER,
       mainPlayer: { state: { currentTrack: null }, load: jasmine.createSpy().and.resolveTo(), play: jasmine.createSpy() },
@@ -34,6 +35,7 @@ describe('ModernHomeComponent page', () => {
     home.ngOnDestroy();
     localStorage.removeItem('modern_home_sections');
     localStorage.removeItem('modern_home_listen_style');
+    localStorage.removeItem('modern_home_featured_seen');
   });
 
   it('remembers which sections are shown, their order and the list style', () => {
@@ -110,6 +112,20 @@ describe('ModernHomeComponent page', () => {
     expect(home.topArtists).toEqual([]);
     tick(8000);
     expect(home.featured).toBeNull();
+    home.ngOnDestroy();
+  }));
+
+  it('keeps the album on screen when the rest of the library arrives, and goes on changing', fakeAsync(() => {
+    const full = new Subject<any>();
+    state.getOverview = (_id: number, limit?: number) => limit ? of({ tracks: [song('a', { artist: 'a' })] }) : full;
+    home.ngOnInit();
+    const shown = home.featured;
+    expect(shown?.track.path).toBe('a');
+    full.next({ tracks: ['a', 'b', 'c'].map(name => song(name, { artist: name })) });
+    expect(home.featured).toBe(shown);
+    expect(home.featuredPool.length).toBe(3);
+    tick(8000);
+    expect(home.featured).not.toBe(shown);
     home.ngOnDestroy();
   }));
 

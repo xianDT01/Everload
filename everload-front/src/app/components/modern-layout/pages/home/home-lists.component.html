@@ -27,7 +27,7 @@
 <div class="mixes" *ngIf="kind === 'auto'">
   <div role="button" tabindex="0" class="mix" *ngFor="let list of lists; trackBy: byId" [style.--hue]="hue(list)" (click)="open(list)"
        (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()">
-    <img alt="" [src]="cover(list)" loading="lazy" (error)="$any($event.target).style.display = 'none'" />
+    <img alt="" *ngIf="cover(list) as url" [src]="url" loading="lazy" (error)="coverFailed(url)" />
     <strong>{{ list.name }}</strong>
     <small>{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: list.tracks.length } }}</small>
     <ng-container [ngTemplateOutlet]="playButton" [ngTemplateOutletContext]="{ $implicit: list }"></ng-container>

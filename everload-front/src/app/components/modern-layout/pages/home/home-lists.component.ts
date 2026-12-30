@@ -8,6 +8,8 @@ import { autoPlaylistView, playlistQueue } from '../playlists/playlist-queue';
 
 const MAX_LISTS = 9;
 const MAX_MIXES = 6;
+/** Songs whose artwork is tried before leaving a mix without a picture. */
+const COVER_TRIES = 15;
 /** Mixes change once a day and are costly to work out. */
 const MIXES_FRESH_MS = 30 * 60 * 1000;
 const FIRST_MIXES = ['most', 'again', 'new'];
@@ -24,6 +26,7 @@ export class HomeListsComponent implements OnInit, OnDestroy {
   lists: any[] = [];
   favorites: any = null;
   private loadedAt = 0;
+  private readonly withoutCover = new Set<string>();
   private readonly subs = new Subscription();
   private loading?: Subscription;
 
@@ -57,10 +60,16 @@ export class HomeListsComponent implements OnInit, OnDestroy {
     if (queue) this.music.setQueue(queue.pathId, queue.tracks, queue.index);
   }
 
+  /** Artwork of the first song that has any. */
   cover(list: any): string {
-    const track = list.tracks[0];
-    return this.music.getCoverUrlWithCache(track.nasPathId ?? this.state.pathId ?? 0, track.trackPath, track.source || 'nas');
+    for (const track of list.tracks.slice(0, COVER_TRIES)) {
+      const url = this.music.getCoverUrlWithCache(track.nasPathId ?? this.state.pathId ?? 0, track.trackPath, track.source || 'nas');
+      if (!this.withoutCover.has(url)) return url;
+    }
+    return '';
   }
+
+  coverFailed(url: string): void { this.withoutCover.add(url); }
 
   hue(list: any): number { return HUES[list.kind] ?? 0; }
 
