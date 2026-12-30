@@ -154,7 +154,7 @@ public class ChatService {
 
         // The last 100, or the 100 that come before one already on screen, in ascending order
         List<ChatMessage> messages = new ArrayList<>(before == null
-                ? chatMessageRepository.findTop100ByGroupOrderBySentAtDesc(group)
+                ? chatMessageRepository.findTop100ByGroupOrderBySentAtDescIdDesc(group)
                 : chatMessageRepository.findTop100ByGroupAndIdLessThanOrderByIdDesc(group, before));
         Collections.reverse(messages);
         return toMessageDtos(messages, user);
@@ -590,7 +590,7 @@ public class ChatService {
     public List<ChatMessageDto> adminGetMessages(Long groupId) {
         ChatGroup group = chatGroupRepository.findById(groupId)
                 .orElseThrow(() -> new ChatServiceException(GROUP_NOT_FOUND));
-        return chatMessageRepository.findByGroupOrderBySentAtAsc(group)
+        return chatMessageRepository.findByGroupOrderBySentAtAscIdAsc(group)
                 .stream().map(this::toMessageDto).toList();
     }
 
@@ -724,7 +724,7 @@ public class ChatService {
                 .count();
 
         // Get last message
-        ChatMessage lm = chatMessageRepository.findFirstByGroupOrderBySentAtDesc(g).orElse(null);
+        ChatMessage lm = chatMessageRepository.findFirstByGroupOrderBySentAtDescIdDesc(g).orElse(null);
         String lastMessage = null;
         LocalDateTime lastMessageTime = null;
         String lastSenderAvatarUrl = null;

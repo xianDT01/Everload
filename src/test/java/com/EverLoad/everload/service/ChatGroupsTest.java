@@ -100,7 +100,7 @@ class ChatGroupsTest {
         ChatGroup news = group(11L, GroupType.ANNOUNCEMENT, ana);
         when(groups.findAllByType(GroupType.ANNOUNCEMENT)).thenReturn(List.of(news));
         when(groups.findGroupsByUserId(2L)).thenReturn(List.of(news, band));
-        when(messages.findFirstByGroupOrderBySentAtDesc(band)).thenReturn(Optional.of(ChatMessage.builder().group(band).sender(ana)
+        when(messages.findFirstByGroupOrderBySentAtDescIdDesc(band)).thenReturn(Optional.of(ChatMessage.builder().group(band).sender(ana)
                 .messageType(MessageType.TEXT).content("hola").sentAt(LocalDateTime.of(2026, Month.JANUARY, 1, 0, 0)).build()));
 
         List<ChatGroupDto> list = chat.getGroupsForUser(beto);

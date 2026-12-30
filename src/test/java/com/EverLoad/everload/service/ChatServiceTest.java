@@ -121,7 +121,7 @@ class ChatServiceTest {
         ChatMessage text = message(12L, group, user, MessageType.TEXT, "hello", null, buzz);
         when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
         when(memberRepository.existsByGroupAndUser(group, user)).thenReturn(true);
-        when(messageRepository.findTop100ByGroupOrderBySentAtDesc(group))
+        when(messageRepository.findTop100ByGroupOrderBySentAtDescIdDesc(group))
                 .thenReturn(new ArrayList<>(List.of(text, buzz, youtube)));
 
         List<ChatMessageDto> result = service.getMessages(2L, user, null);
@@ -150,7 +150,7 @@ class ChatServiceTest {
         when(groupRepository.findAllByType(GroupType.ANNOUNCEMENT)).thenReturn(List.of());
         when(groupRepository.findGroupsByUserId(1L)).thenReturn(List.of(group));
         when(memberRepository.findByGroup(group)).thenReturn(members);
-        when(messageRepository.findFirstByGroupOrderBySentAtDesc(group)).thenReturn(Optional.of(latest));
+        when(messageRepository.findFirstByGroupOrderBySentAtDescIdDesc(group)).thenReturn(Optional.of(latest));
         when(presenceService.isOnline("current")).thenReturn(true);
         when(presenceService.isOnline("partner")).thenReturn(false);
 
@@ -242,8 +242,8 @@ class ChatServiceTest {
         when(memberRepository.findByGroup(group)).thenReturn(List.of(member));
         when(messageRepository.findByGroupAndContentContainingIgnoreCaseOrderBySentAtDesc(group, "hello"))
                 .thenReturn(List.of(text));
-        when(messageRepository.findByGroupOrderBySentAtAsc(group)).thenReturn(List.of(text));
-        when(messageRepository.findFirstByGroupOrderBySentAtDesc(group)).thenReturn(Optional.of(youtube));
+        when(messageRepository.findByGroupOrderBySentAtAscIdAsc(group)).thenReturn(List.of(text));
+        when(messageRepository.findFirstByGroupOrderBySentAtDescIdDesc(group)).thenReturn(Optional.of(youtube));
 
         assertEquals(1, service.getGroupMembers(3L, requester).size());
         assertEquals(1, service.searchMessages(3L, " hello ", requester).size());
@@ -260,7 +260,7 @@ class ChatServiceTest {
         service.adminClearGroupMessages(3L);
 
         verify(messageRepository).deleteByGroup(group);
-        verify(messageRepository, never()).findByGroupOrderBySentAtAsc(group);
+        verify(messageRepository, never()).findByGroupOrderBySentAtAscIdAsc(group);
     }
 
     @Test
@@ -313,7 +313,7 @@ class ChatServiceTest {
         ChatMessage reply = message(11L, group, user, MessageType.TEXT, "reply", null, original);
         when(groupRepository.findById(2L)).thenReturn(Optional.of(group));
         when(memberRepository.existsByGroupAndUser(group, user)).thenReturn(true);
-        when(messageRepository.findTop100ByGroupOrderBySentAtDesc(group))
+        when(messageRepository.findTop100ByGroupOrderBySentAtDescIdDesc(group))
                 .thenReturn(new ArrayList<>(List.of(reply)));
 
         ChatMessageDto result = service.getMessages(2L, user, null).get(0);

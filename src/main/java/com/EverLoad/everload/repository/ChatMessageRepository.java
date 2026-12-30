@@ -14,13 +14,13 @@ import java.util.Optional;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    List<ChatMessage> findByGroupOrderBySentAtAsc(ChatGroup group);
+    List<ChatMessage> findByGroupOrderBySentAtAscIdAsc(ChatGroup group);
 
-    List<ChatMessage> findTop100ByGroupOrderBySentAtDesc(ChatGroup group);
+    List<ChatMessage> findTop100ByGroupOrderBySentAtDescIdDesc(ChatGroup group);
 
     List<ChatMessage> findTop100ByGroupAndIdLessThanOrderByIdDesc(ChatGroup group, Long id);
 
-    Optional<ChatMessage> findFirstByGroupOrderBySentAtDesc(ChatGroup group);
+    Optional<ChatMessage> findFirstByGroupOrderBySentAtDescIdDesc(ChatGroup group);
 
     long countByGroup(ChatGroup group);
 
