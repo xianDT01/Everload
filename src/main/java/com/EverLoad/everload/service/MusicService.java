@@ -326,6 +326,24 @@ public class MusicService {
         return images;
     }
 
+    /** Photos of artists of the library already saved here, in a different order each time. */
+    public List<String> randomArtistImages(int limit) {
+        Path autoDir = getArtistAutoImageDir();
+        if (!Files.isDirectory(autoDir)) return List.of();
+        try (var files = Files.list(autoDir)) {
+            List<String> images = files
+                    .filter(file -> file.toFile().length() > 0)
+                    .map(file -> file.getFileName().toString())
+                    .filter(name -> name.matches("(?i)[^\\s%?#\"]+\\.(jpe?g|png|webp)"))
+                    .collect(Collectors.toCollection(ArrayList::new));
+            Collections.shuffle(images);
+            return images.stream().limit(limit).map(name -> "/api/music/artist-auto-image/" + name).toList();
+        } catch (IOException e) {
+            log.debug("Could not list the artist images: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
     private Map<String, Object> artistImageResult(Optional<String> image) {
         return image.<Map<String, Object>>map(url -> Map.of(FOUND_KEY, true, IMAGE_URL_KEY, url))
                 .orElseGet(() -> Map.of(FOUND_KEY, false));

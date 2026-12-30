@@ -1,6 +1,7 @@
 package com.everload.everload.controller;
 
 import com.everload.everload.config.AdminConfigService;
+import com.everload.everload.service.MusicService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +17,10 @@ import java.util.Map;
 @Slf4j
 public class PublicConfigController {
 
+    private static final int MORE_IMAGES = 48;
+
     private final AdminConfigService configService;
+    private final MusicService musicService;
 
     @GetMapping("/api/public/auth-hero-images")
     @SuppressWarnings("java:S6863") // A valid default configuration is returned when the optional file cannot be read.
@@ -29,10 +33,10 @@ public class PublicConfigController {
                     .map(url -> url.startsWith("/") || url.startsWith("http://") || url.startsWith("https://") ? url : "")
                     .limit(12)
                     .toList();
-            return ResponseEntity.ok(Map.of("images", images));
+            return ResponseEntity.ok(Map.of("images", images, "more", musicService.randomArtistImages(MORE_IMAGES)));
         } catch (Exception e) {
             log.warn("Could not read configured authentication hero images; using defaults", e);
-            return ResponseEntity.ok(Map.of("images", List.of()));
+            return ResponseEntity.ok(Map.of("images", List.of(), "more", List.of()));
         }
     }
 }

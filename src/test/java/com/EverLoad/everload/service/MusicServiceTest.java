@@ -451,6 +451,20 @@ class MusicServiceTest {
     }
 
     @Test
+    void randomArtistImagesOffersOnlyRealPhotosUpToTheLimit() throws Exception {
+        assertEquals(List.of(), musicService.randomArtistImages(10));
+        Path artistDir = Files.createDirectories(tempDir.resolve("artists-auto"));
+        Files.writeString(artistDir.resolve("rosalia.jpg"), "image");
+        Files.writeString(artistDir.resolve("aitana.png"), "image");
+        Files.writeString(artistDir.resolve("notes.txt"), "text");
+        Files.createFile(artistDir.resolve("orquesta_cinema.jpg"));
+
+        assertEquals(java.util.Set.of("/api/music/artist-auto-image/rosalia.jpg", "/api/music/artist-auto-image/aitana.png"),
+                java.util.Set.copyOf(musicService.randomArtistImages(10)));
+        assertEquals(1, musicService.randomArtistImages(1).size());
+    }
+
+    @Test
     void savedArtistImagesTellsPhotosKnownGapsAndSkipsTheRest() throws Exception {
         Path artistDir = Files.createDirectories(tempDir.resolve("artists-auto"));
         Files.writeString(artistDir.resolve("rosalia.jpg"), "image");
