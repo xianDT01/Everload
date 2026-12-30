@@ -73,7 +73,7 @@ describe('AutoMixService', () => {
     expect(mix.next?.track).toBe(next);
     state({ playing: false });
     mix.hear();
-    expect(player.seek.calls.mostRecent().args[0]).toBeCloseTo(mix.next!.mix!.start - 8.2, 1);
+    expect(player.seek.calls.mostRecent().args[0]).toBeCloseTo(mix.next!.mix!.start - 7, 1);
     expect(player.play).toHaveBeenCalled();
     next = null;
     expect(mix.next).toBeNull();
@@ -84,11 +84,22 @@ describe('AutoMixService', () => {
     const mix = new AutoMixService(music);
     mix.toggle(7);
     state({ currentTime: 11 });
-    expect(mix.next!.mix!.start).toBe(106);
+    expect(mix.next!.mix!.start).toBe(102);
     mix.setWhole(true);
     state({ currentTime: 12 });
     expect(mix.next!.mix!.start).toBeGreaterThan(180);
     expect(new AutoMixService(music).whole).toBeTrue();
+  });
+
+  it('asks for exact copies of the songs it mixes and lets the one that arrives settle by itself', () => {
+    const mix = new AutoMixService(music);
+    expect(music.exact(song('a.mp3'))).toBeFalse();
+    mix.toggle(7);
+    expect([music.exact(song('a.mp3')), music.exact(song('a.wma')), music.exact(song('a.mp3', { mixList: '8' }))]).toEqual([true, false, false]);
+    const arrived = next;
+    next = song('c.mp3');
+    state({ currentTrack: arrived, currentTime: 40 });
+    expect(player.cancelMix).not.toHaveBeenCalled();
   });
 
   it('mixes a queue made before Auto-Mix when it knows its playlist', () => {

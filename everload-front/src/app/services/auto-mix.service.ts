@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, EMPTY, Subscription, catchError, concatMap, from, tap } from 'rxjs';
-import { LEAD, MixPlan, MixPoints, planMix } from './auto-mix-plan';
+import { MixPlan, MixPoints, leadOf, matchLevel, planMix } from './auto-mix-plan';
 import { MusicMetadataDto, MusicService, PlayerState } from './music.service';
 
 const LISTS_KEY = 'ev_auto_mix';
@@ -30,10 +30,12 @@ export class AutoMixService {
   private timer?: ReturnType<typeof setTimeout>;
   private lastTime = 0;
   private pairKey = '';
+  private leaving: MusicMetadataDto | null = null;
   private tries = 0;
 
   constructor(private readonly music: MusicService) {
     music.mixes = () => !!this.pair();
+    music.exact = track => this.mixes(track) && !['wma', 'alac', 'aiff', 'aif', 'mp2', 'mid', 'midi'].includes(track.path.split('.').pop()!.toLowerCase());
     music.mainPlayer.state$.subscribe(state => this.watch(state));
     // Browsers only allow the second channel after the person has pressed something.
     document.addEventListener('click', () => { if (this.listsSubject.value.size) music.mainPlayer.readyMix(); }, true);
@@ -57,7 +59,7 @@ export class AutoMixService {
   hear(): void {
     const mix = this.next?.mix;
     if (!mix) return;
-    this.music.mainPlayer.seek(Math.max(0, mix.start - LEAD - BEFORE));
+    this.music.mainPlayer.seek(Math.max(0, mix.start - leadOf(mix) - BEFORE));
     if (!this.music.mainPlayer.state.playing) this.music.mainPlayer.play();
   }
 
@@ -115,9 +117,11 @@ export class AutoMixService {
     if (player.mixing$.value) { this.forget(); return; }
     const pair = this.pair();
     if (pair?.key !== this.pairKey) {
-      if (this.pairKey) player.cancelMix();
+      // The song that has just arrived in a mix still has its own way back to its speed.
+      if (this.pairKey && this.leaving === state.currentTrack) player.cancelMix();
       this.forget();
       this.pairKey = pair?.key ?? '';
+      this.leaving = pair?.track ?? null;
       this.tries = 0;
     }
     if (!pair || !(state.duration > 0)) return;
@@ -134,7 +138,8 @@ export class AutoMixService {
     }
     const mix = this.plan.mix;
     if (!mix) return;
-    const lead = mix.kind === 'beat' ? LEAD : 0;
+    mix.gain = matchLevel(out, next);
+    const lead = leadOf(mix);
     const left = mix.start - lead - state.currentTime;
     if (left > PREPARE) return;
     player.prepareMix(pair.next, pair.nextPathId, mix.enter - lead * mix.rate);

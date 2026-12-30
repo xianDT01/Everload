@@ -1,7 +1,7 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import { MixPlan } from './auto-mix-plan';
-import { MixChannel } from './mix-channel';
+import { Fader, mixShape } from './mix-channel';
 import { DeckPlayer, MusicService } from './music.service';
 
 describe('Automatic mix in the player', () => {
@@ -52,7 +52,7 @@ describe('Automatic mix in the player', () => {
     tick(4000);
     expect([player.mixing$.value, first.paused]).toEqual([false, true]);
     expect(second.playbackRate).toBeLessThan(1);
-    tick(8300);
+    tick(16300);
     expect(second.playbackRate).toBe(1);
     expect(player.canMix).toBeTrue();
   }));
@@ -90,18 +90,41 @@ describe('Automatic mix in the player', () => {
     player.cancelMix();
   }));
 
-  it('only lets one bass sound at a time', () => {
-    const curves: Record<string, Float32Array> = {};
-    const names = ['bass', 'body'];
-    const param = (name: string) => ({ value: 0, cancelScheduledValues() {}, setValueAtTime() {}, setValueCurveAtTime: (values: Float32Array) => { curves[name] = values; } });
-    const node = (name: string) => ({ gain: param(name), frequency: { value: 0 }, connect() {} });
-    const ctx: any = { currentTime: 0, createBiquadFilter: () => node(names.shift()!), createGain: () => node('gain') };
-    const channel = new MixChannel(ctx, {} as any, node('source') as any, {} as any);
-    channel.arrive(0, 8, 0.06);
-    const arriving = { ...curves };
-    channel.leave(0, 8, 0.06);
-    arriving['gain'].forEach((value, i) => expect(value ** 2 + curves['gain'][i] ** 2).toBeCloseTo(1, 5));
-    arriving['bass'].forEach((value, i) => expect(Math.min(value, curves['bass'][i])).toBeLessThan(-12));
+  it('knows where a control is while it moves, also in browsers that do not say it', () => {
+    const ctx = { currentTime: 10 };
+    const calls: unknown[] = [];
+    const param: any = { value: 0, cancelScheduledValues: (time: number) => calls.push(['cancel', time]), setValueAtTime: (value: number, time: number) => calls.push([value, time]),
+      linearRampToValueAtTime: (value: number, time: number) => calls.push(['to', value, time]) };
+    const fader = new Fader(ctx as any, param, 1);
+    fader.follow(x => 1 - x, 12, 8);
+    expect(fader.value).toBe(1);
+    ctx.currentTime = 16;
+    expect(fader.value).toBeCloseTo(0.5, 5);
+    calls.length = 0;
+    fader.move([[15, 9], [17, 1]]);
+    expect(calls).toEqual([['cancel', 16], [fader.value, 16], ['to', 1, 17]]);
+    ctx.currentTime = 30;
+    expect(fader.value).toBe(1);
+  });
+
+  it('changes voices and bass between the songs without leaving a hole', () => {
+    const { arrive, leave } = mixShape({ ...plan, seconds: 16 });
+    const power = (decibels: number) => 10 ** (decibels / 10);
+    for (let x = 0; x <= 1; x += 0.01) {
+      const level = (side: typeof arrive, band: 'bass' | 'voice') => side.gain(x) ** 2 * power(side[band](x));
+      for (const band of ['bass', 'voice'] as const) {
+        const total = level(arrive, band) + level(leave, band);
+        expect(total).toBeGreaterThan(0.8);
+        expect(total).toBeLessThan(1.25);
+      }
+    }
+    expect([arrive.gain(0), leave.gain(1)]).toEqual([0, 0]);
+    expect([arrive.bass(0.3), leave.bass(0.6), arrive.bass(0.5), leave.bass(0.3)]).toEqual([-30, -30, 0, 0]);
+  });
+
+  it('lets a song with another rhythm go before the next one is heard in full', () => {
+    const { arrive, leave } = mixShape({ ...plan, kind: 'blend', beat: 0, rate: 1, seconds: 6, echo: 0.4 });
+    expect([arrive.gain(0.25), leave.gain(0.25), leave.gain(0.6), arrive.gain(0.6)]).toEqual([0, 1, 0, 1]);
   });
 
   it('moves the queue on and counts the song that left as heard', () => {

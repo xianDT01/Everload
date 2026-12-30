@@ -996,7 +996,7 @@ export class DeckPlayer {
 
   /** Whether the current song can overlap with another one. */
   get canMix(): boolean {
-    return !!this.channel && this.activeSource === 'nas' && !this.hls && !this.loopActive && this.audio.playbackRate === 1;
+    return !!this.channel && this.activeSource === 'nas' && !this.hls && !this.loopActive && (this.audio.playbackRate === 1 || !!this.mixed);
   }
 
   /** Browsers only let the second channel sound by itself if it was touched while the person was pressing something. */
@@ -1278,6 +1278,8 @@ export class MusicService {
   crossfadeDuration = 0;
   /** Says whether the current song will be mixed with the next one; then nothing else fades or preloads. */
   mixes: (() => boolean) | null = null;
+  /** Songs that have to be found to the hundredth of a second, because they are going to be mixed. */
+  exact: (track: MusicMetadataDto) => boolean = () => false;
   /** Set while listening in a room. */
   remote: PlaybackRemote | null = null;
   /** Lets the sleep timer stop at the end of a song: return true to stay on it. */
@@ -1684,7 +1686,7 @@ export class MusicService {
 
   getStreamUrl(pathId: number, trackPath: string, track?: MusicMetadataDto): string {
     const token = this.auth.getToken();
-    const quality = this.getEffectiveStreamQuality(trackPath, track);
+    const quality = track && this.exact(track) ? 'exact' : this.getEffectiveStreamQuality(trackPath, track);
     return `${this.api}/stream?pathId=${pathId}&subPath=${encodeURIComponent(trackPath)}&token=${token}&quality=${quality}`;
   }
 

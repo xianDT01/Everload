@@ -45,4 +45,6 @@ public class SongMixPoints {
     private Double riseAt;
     private Double fallBpm;
     private Double fallAt;
+    /** How loud it feels, in decibels. */
+    private Double level;
 }

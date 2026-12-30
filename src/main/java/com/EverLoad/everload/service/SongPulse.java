@@ -28,9 +28,25 @@ final class SongPulse {
     /**
      * [head] and [tail] are null when that part has no clear pulse. [rise] is where the song gets going and [fall]
      * where a strong part ends, to go from song to song without hearing them whole; null when nothing stands out.
+     * [level] is how loud it feels, in decibels.
      */
-    record Points(double start, double end, double bpm, Beat head, Beat tail, Beat rise, Beat fall) {}
+    record Points(double start, double end, double bpm, Beat head, Beat tail, Beat rise, Beat fall,
+                  double level) {}
 
+    /** Weight of the accent of the drums next to the changes of chord. */
+    private static final double KICK = 1;
+    /** Notes that are followed to know when the harmony changes, from a low A. */
+    private static final int NOTES = 36;
+    /** How long each note rings: enough to tell it from its neighbours. */
+    private static final double CLOSE = 0.9985;
+    /** Instants per picture of the notes. */
+    private static final int PICTURE = 8;
+
+    private final double[] turn = new double[NOTES];
+    private final double[] near = new double[NOTES];
+    private final double[] far = new double[NOTES];
+    private final double[] noteSum = new double[NOTES];
+    private float[][] notes = new float[4096][];
     private float[] energy = new float[32_768];
     private float[] bass = new float[32_768];
     private int frames;
@@ -39,7 +55,17 @@ final class SongPulse {
     private double sum;
     private double lowSum;
 
+    SongPulse() {
+        for (int i = 0; i < NOTES; i++) turn[i] = 2 * CLOSE * Math.cos(2 * Math.PI * 55 * Math.pow(2, i / 12.0) / RATE);
+    }
+
     void add(double sample) {
+        for (int i = 0; i < NOTES; i++) {
+            double now = sample + turn[i] * near[i] - CLOSE * CLOSE * far[i];
+            far[i] = near[i];
+            near[i] = now;
+            noteSum[i] += now * now;
+        }
         low += (sample - low) * 0.08;
         sum += sample * sample;
         lowSum += low * low;
@@ -51,8 +77,19 @@ final class SongPulse {
         energy[frames] = (float) (sum / HOP);
         bass[frames++] = (float) (lowSum / HOP);
         inFrame = 0;
+        if (frames % PICTURE == 0) picture(frames / PICTURE - 1);
         sum = 0;
         lowSum = 0;
+    }
+
+    private void picture(int index) {
+        if (index == notes.length) notes = Arrays.copyOf(notes, index * 2);
+        float[] now = new float[NOTES];
+        for (int i = 0; i < NOTES; i++) {
+            now[i] = (float) Math.log(1e-3 + noteSum[i]);
+            noteSum[i] = 0;
+        }
+        notes[index] = now;
     }
 
     double seconds() { return frames / FPS; }
@@ -65,15 +102,19 @@ final class SongPulse {
         center(growth);
         double middle = seconds() / 2;
         double bpm = tempo(part(growth, middle - 45, middle + 45));
-        if (bpm == 0) return new Points(edges[0], edges[1], 0, null, null, null, null);
+        if (bpm == 0) return new Points(edges[0], edges[1], 0, null, null, null, null, level());
         Beat head = beat(growth, lowGrowth, bpm, edges[0], Math.min(edges[1], edges[0] + WINDOW_SECONDS), edges[0]);
         double from = Math.max(edges[0], edges[1] - WINDOW_SECONDS);
         Beat tail = beat(growth, lowGrowth, bpm, from, edges[1], from);
+        Bars bars = bars(growth, lowGrowth, bpm, edges);
+        if (bars == null) return new Points(edges[0], edges[1], Math.round(bpm * 10) / 10.0, head, tail, null, null, level());
+        if (head != null) head = onBar(head, nearestBar(bars, edges[0] + 10), edges[0]);
+        if (tail != null) tail = onBar(tail, nearestBar(bars, (from + edges[1]) / 2), from);
         double length = edges[1] - edges[0];
-        Beat rise = change(growth, lowGrowth, bpm, edges[0] + 8, edges[0] + length * 0.45, 1);
+        Beat rise = change(bars, edges[0] + 8, edges[0] + length * 0.45, 1);
         double heard = (rise == null ? edges[0] : rise.bar()) + SHORTEST_PART;
-        Beat fall = change(growth, lowGrowth, bpm, Math.max(heard, edges[0] + length * 0.4), edges[0] + length * 0.85, -1);
-        return new Points(edges[0], edges[1], Math.round(bpm * 10) / 10.0, head, tail, rise, fall);
+        Beat fall = change(bars, Math.max(heard, edges[0] + length * 0.4), edges[0] + length * 0.85, -1);
+        return new Points(edges[0], edges[1], Math.round(bpm * 10) / 10.0, head, tail, rise, fall, level());
     }
 
     // ── Where the music is ──
@@ -213,6 +254,115 @@ final class SongPulse {
         return new Beat(Math.round(local * 100) / 100.0, Math.round(bar * 1000) / 1000.0);
     }
 
+    /** Loudness of the louder half of the song. The bass counts less, as for the ear. */
+    private double level() {
+        double[] blocks = new double[frames / BLOCK];
+        for (int i = 0; i < blocks.length; i++) {
+            for (int j = i * BLOCK; j < (i + 1) * BLOCK; j++) blocks[i] += Math.max(0, energy[j] - 0.7 * bass[j]) / BLOCK;
+        }
+        Arrays.sort(blocks);
+        double loud = Arrays.stream(blocks, blocks.length / 2, blocks.length).average().orElse(0);
+        return Math.round(100 * Math.log10(loud + 1e-7)) / 10.0;
+    }
+
+    /** Seconds of every beat of the song, following small changes of tempo. */
+    private double[] beats(float[] growth, double bpm, double start, double end) {
+        double middle = 0;
+        Beat pulse = null;
+        // Breaks without drums are not a good place to begin counting.
+        for (double place : new double[] {0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85}) {
+            middle = start + (end - start) * place;
+            pulse = pulse(growth, growth, bpm, middle);
+            if (pulse != null) break;
+        }
+        if (pulse == null) return new double[0];
+        double step = 60 / pulse.bpm();
+        double anchor = pulse.bar() + Math.round((middle - pulse.bar()) / step) * step;
+        int before = (int) Math.max(0, (anchor - start) / step);
+        int after = (int) Math.max(0, (end - anchor) / step);
+        double[] result = new double[before + after + 1];
+        result[before] = anchor;
+        for (int i = before + 1; i < result.length; i++) result[i] = near(growth, result[i - 1] + step, step);
+        for (int i = before - 1; i >= 0; i--) result[i] = near(growth, result[i + 1] - step, step);
+        return result;
+    }
+
+    private static double near(float[] growth, double expected, double step) {
+        double best = 0;
+        double place = 0;
+        double reach = step * 0.08;
+        for (double move = -reach; move <= reach; move += 1 / FPS) {
+            double value = at(growth, (expected + move) * FPS) * (1 - 0.5 * Math.abs(move) / reach);
+            if (value > best) { best = value; place = move; }
+        }
+        return expected + place * 0.15;
+    }
+
+    /** Which of every four beats is the first of the bar around a moment of the song. */
+    private int firstOfBar(double[] beats, float[][] sound, float[] lowGrowth, double moment) {
+        int here = 0;
+        while (here < beats.length - 1 && beats[here] < moment) here++;
+        // The whole song says it best, but some have a shorter bar somewhere.
+        double[] all = evidence(beats, sound, lowGrowth, 0, beats.length);
+        double[] around = evidence(beats, sound, lowGrowth, here - 64, here + 64);
+        int best = 0;
+        for (int i = 1; i < 4; i++) if (all[i] + around[i] > all[best] + around[best]) best = i;
+        return best;
+    }
+
+    /** How much each of the four beats looks like the first: chords and parts of the song change on it. */
+    private double[] evidence(double[] beats, float[][] sound, float[] lowGrowth, int from, int to) {
+        double[] total = new double[4];
+        for (int clue = 0; clue < 6; clue++) {
+            double[] score = new double[4];
+            double sum = 0;
+            for (int i = Math.max(from, 8); i < Math.min(to, beats.length - 9); i++) {
+                double value = switch (clue) {
+                    case 3 -> Math.pow(distance(sound, i, 8), 2);
+                    case 4 -> peak(lowGrowth, beats[i]);
+                    case 5 -> Math.pow(loudness(beats[i], beats[i + 8]) - loudness(beats[i - 8], beats[i]), 2);
+                    default -> distance(sound, i, 1 << clue);
+                };
+                score[i % 4] += value;
+                sum += value;
+            }
+            for (int i = 0; i < 4; i++) total[i] += (clue == 4 ? KICK : 1) * score[i] / (sum + 1e-9);
+        }
+        return total;
+    }
+
+    private static double peak(float[] values, double time) {
+        double best = 0;
+        for (int i = -4; i <= 4; i++) best = Math.max(best, at(values, time * FPS + i));
+        return best;
+    }
+
+    private float[] notes(double from, double to) {
+        float[] result = new float[NOTES];
+        double start = Math.max(0, from * FPS / PICTURE);
+        double end = Math.min(frames / PICTURE, to * FPS / PICTURE);
+        for (int i = (int) start; i < end; i++) {
+            // The pictures at both ends only belong in part to these seconds.
+            float share = (float) ((Math.min(end, i + 1.0) - Math.max(start, i)) / (end - start));
+            for (int n = 0; n < NOTES; n++) result[n] += notes[i][n] * share;
+        }
+        float mean = 0;
+        for (float value : result) mean += value / NOTES;
+        for (int n = 0; n < NOTES; n++) result[n] -= mean;
+        return result;
+    }
+
+    /** How different the notes of some beats are from the ones just before. */
+    private static double distance(float[][] sound, int beat, int beats) {
+        double total = 0;
+        for (int n = 0; n < NOTES; n++) {
+            double difference = 0;
+            for (int i = 0; i < beats; i++) difference += (sound[beat + i][n] - sound[beat - 1 - i][n]) / beats;
+            total += difference * difference;
+        }
+        return Math.sqrt(total);
+    }
+
     // ── Parts of the song ──
 
     /** Loudness between two seconds, where the bass counts as much as the whole. */
@@ -226,13 +376,14 @@ final class SongPulse {
         return 10 * Math.log10(all / count + 1e-7) + 10 * Math.log10(low / count + 1e-7);
     }
 
-    /** The beat between two seconds where the song grows the most ([sign] 1) or falls the most (-1). */
-    private Beat change(float[] growth, float[] lowGrowth, double bpm, double from, double to, int sign) {
-        double beat = 60 / bpm;
+    /** The first beat of a bar between two seconds where the song grows the most ([sign] 1) or falls the most (-1). */
+    private Beat change(Bars bars, double from, double to, int sign) {
+        double beat = 60 / bars.bpm();
         double usual = loudness(0, seconds());
         double best = Double.NEGATIVE_INFINITY;
         double place = 0;
-        for (double time = from; time <= to; time += beat) {
+        for (double time : bars.beats()) {
+            if (time < from || time > to) continue;
             double before = loudness(time - 16 * beat, time);
             double after = loudness(time, time + 16 * beat);
             double difference = sign * (after - before);
@@ -240,19 +391,49 @@ final class SongPulse {
             double score = difference + 0.5 * ((sign > 0 ? after : before) - usual);
             if (difference >= CLEAR_CHANGE && score > best) { best = score; place = time; }
         }
-        if (best == Double.NEGATIVE_INFINITY) return null;
-        double around = Math.max(0, place - WINDOW_SECONDS / 2);
-        Beat pulse = beat(growth, lowGrowth, bpm, around, Math.min(seconds(), around + WINDOW_SECONDS), around);
+        return best == Double.NEGATIVE_INFINITY ? null : exact(bars, nearestBar(bars, place));
+    }
+
+    /** Beats of the song and the notes heard in each one. */
+    private record Bars(double bpm, double[] beats, float[][] sound, float[] growth, float[] lowGrowth) {}
+
+    private Bars bars(float[] growth, float[] lowGrowth, double bpm, double[] edges) {
+        double[] beats = beats(growth, bpm, edges[0], edges[1]);
+        if (beats.length < 32) return null;
+        float[][] sound = new float[beats.length][];
+        for (int i = 0; i < beats.length; i++) sound[i] = notes(beats[i], beats[i] + 60 / bpm);
+        return new Bars(bpm, beats, sound, growth, lowGrowth);
+    }
+
+    private double nearestBar(Bars bars, double moment) {
+        double[] beats = bars.beats();
+        double best = beats[0];
+        for (int i = firstOfBar(beats, bars.sound(), bars.lowGrowth(), moment); i < beats.length; i += 4) {
+            if (Math.abs(beats[i] - moment) < Math.abs(best - moment)) best = beats[i];
+        }
+        return best;
+    }
+
+    private Beat pulse(float[] growth, float[] lowGrowth, double bpm, double moment) {
+        double from = Math.max(0, moment - WINDOW_SECONDS / 2);
+        return beat(growth, lowGrowth, bpm, from, Math.min(seconds(), from + WINDOW_SECONDS), from);
+    }
+
+    /** The same moment moved to where the drums around it say exactly. */
+    private Beat exact(Bars bars, double moment) {
+        Beat pulse = pulse(bars.growth(), bars.lowGrowth(), bars.bpm(), moment);
         if (pulse == null) return null;
         double step = 60 / pulse.bpm();
-        double first = pulse.bar() + Math.ceil((place - 4 * beat - pulse.bar()) / step) * step;
-        double exact = first;
-        best = Double.NEGATIVE_INFINITY;
-        for (double time = first; time <= place + 4 * beat; time += step) {
-            double difference = sign * (loudness(time, time + 4 * step) - loudness(time - 4 * step, time));
-            if (difference > best) { best = difference; exact = time; }
-        }
-        return new Beat(pulse.bpm(), Math.round(exact * 1000) / 1000.0);
+        return new Beat(pulse.bpm(), Math.round((pulse.bar() + Math.round((moment - pulse.bar()) / step) * step) * 1000) / 1000.0);
+    }
+
+    /** The pulse of a part of the song, counted from the first beat of one of its bars. */
+    private static Beat onBar(Beat part, double bar, double after) {
+        double step = 60 / part.bpm();
+        double length = 4 * step;
+        double first = part.bar() + Math.round((bar - part.bar()) / step) * step;
+        first += Math.ceil((after - first) / length - 1e-6) * length;
+        return new Beat(part.bpm(), Math.round(first * 1000) / 1000.0);
     }
 
     private static double comb(float[] values, double phase, double period) {

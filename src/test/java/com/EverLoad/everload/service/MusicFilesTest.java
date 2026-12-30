@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
 
 import javax.imageio.ImageIO;
@@ -139,6 +140,16 @@ class MusicFilesTest {
         music.ensureMetadata(file.toFile(), "Other", "Other");
         assertEquals("Video", tag("a.mp3", FieldKey.TITLE));
         assertDoesNotThrow(() -> music.ensureMetadata(library.resolve("notes.txt").toFile(), "x", "x"));
+    }
+
+    @Test void aSongIsHeardAsItIsWhenItsExactCopyCannotBeMade() throws Exception {
+        ReflectionTestUtils.setField(music, "ffmpegPath", library.resolve("no-such-program").toString());
+        for (String name : new String[] {"a.mp3", "b.m4a"}) {
+            byte[] bytes = Files.readAllBytes(song(name));
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            music.streamAudioToResponse(1L, name, null, "exact", "ana", response);
+            assertArrayEquals(bytes, response.getContentAsByteArray());
+        }
     }
 
     @Test void songsArePlayedWholeOrByPieces() throws Exception {

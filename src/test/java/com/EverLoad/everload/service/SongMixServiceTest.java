@@ -24,7 +24,7 @@ class SongMixServiceTest {
     private final NasService nas = mock(NasService.class);
     private final SongMixPointsRepository repository = mock(SongMixPointsRepository.class);
 
-    /** Silence, drums with a stronger first beat of each bar, a quiet ending and silence again. */
+    /** Silence, drums with a stronger first beat of each bar and a chord for each one, a quiet ending and silence again. */
     private static byte[] song(double bpm, double silence, double music, double quiet, double end) {
         int rate = SongPulse.RATE;
         double beat = 60 / bpm;
@@ -37,7 +37,8 @@ class SongMixServiceTest {
                 int number = (int) (time / beat);
                 double since = time - number * beat;
                 value = (number % 4 == 0 ? 0.8 : 0.4) * Math.exp(-since * 18) * Math.sin(2 * Math.PI * 60 * since)
-                        + 0.15 * Math.exp(-since * 60) * (random.nextDouble() * 2 - 1) + 0.03 * Math.sin(2 * Math.PI * 440 * time);
+                        + 0.15 * Math.exp(-since * 60) * (random.nextDouble() * 2 - 1)
+                        + 0.03 * Math.sin(2 * Math.PI * new double[] {220, 262, 330, 294}[number / 4 % 4] * time);
             } else if (time >= music && time < music + quiet) {
                 value = 0.004 * Math.sin(2 * Math.PI * 440 * time);
             }
@@ -78,6 +79,13 @@ class SongMixServiceTest {
         SongPulse.Points flat = listen(withChorus(120, 0, 180, 180));
         assertNull(flat.rise());
         assertNull(flat.fall());
+        byte[] half = withChorus(120, 0, 180, 180);
+        for (int i = 0; i < half.length; i += 2) {
+            int sample = (short) ((half[i] & 0xff) | half[i + 1] << 8) / 2;
+            half[i] = (byte) sample;
+            half[i + 1] = (byte) (sample >> 8);
+        }
+        assertEquals(6, flat.level() - listen(half).level(), 0.3);
     }
 
     private static double away(double time, double from, double step) {

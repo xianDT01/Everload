@@ -1,4 +1,4 @@
-import { LEAD, MixPoints, matchRate, offBeat, planMix } from './auto-mix-plan';
+import { MixPoints, SHORTEST_LEAD, leadOf, matchLevel, matchRate, offBeat, planMix } from './auto-mix-plan';
 
 describe('Automatic mix plan', () => {
   const song = (bpm: number, extra: Partial<MixPoints> = {}): MixPoints =>
@@ -20,7 +20,8 @@ describe('Automatic mix plan', () => {
     expect(plan.start + plan.seconds).toBeGreaterThan(192.9);
     const bars = (plan.enter - 0.6) / (240 / 124);
     expect(bars).toBeCloseTo(Math.round(bars), 5);
-    expect(plan.enter).toBeGreaterThanOrEqual(LEAD * plan.rate);
+    expect(plan.enter).toBeGreaterThanOrEqual(SHORTEST_LEAD * plan.rate);
+    expect(leadOf(plan)).toBeCloseTo(Math.min(3, plan.enter / plan.rate), 5);
     for (const bpm of [66, 85, 100, 128, 150, 188]) {
       const { seconds } = planMix(song(bpm), song(bpm), 200, 200)!;
       expect(seconds).toBeGreaterThan(5);
@@ -37,16 +38,23 @@ describe('Automatic mix plan', () => {
   it('goes from a strong part to where the next song gets going', () => {
     const out = song(120, { fallBpm: 120, fallAt: 110 });
     const plan = planMix(out, song(124, { riseBpm: 124, riseAt: 40 }), 200, 200, 0, false)!;
-    expect([plan.kind, plan.start, plan.seconds]).toEqual(['beat', 106, 8]);
-    expect(plan.enter + 4 * plan.rate).toBeCloseTo(40, 5);
+    expect([plan.kind, plan.start, plan.seconds]).toEqual(['beat', 102, 16]);
+    expect(plan.enter + 8 * plan.rate).toBeCloseTo(40, 5);
     expect(planMix(out, song(124, { riseBpm: 124, riseAt: 40 }), 200, 200, 0)!.start).toBeGreaterThan(180);
-    expect(planMix(out, song(90, { riseBpm: 90, riseAt: 40 }), 200, 200, 0, false)).toEqual({ kind: 'blend', start: 107, enter: 37, seconds: 6, rate: 1, beat: 0 });
+    expect(planMix(out, song(90, { riseBpm: 90, riseAt: 40 }), 200, 200, 0, false)).toEqual({ kind: 'blend', start: 107, enter: 37, seconds: 6, rate: 1, beat: 0, echo: 0.375 });
+    expect(planMix(out, song(120, { riseBpm: 120, riseAt: 6 }), 200, 200, 0, false)).toEqual(jasmine.objectContaining({ seconds: 8, enter: 2 }));
     expect(planMix(out, song(90), 200, 200, 0, false)!.enter).toBe(0.5);
     const early = planMix(out, song(120), 200, 200, 0, false)!;
     expect((early.enter - 0.6) / 2).toBeCloseTo(1, 5);
     // Past that moment, or without one, it waits for the end.
     expect(planMix(out, song(124), 200, 200, 108, false)!.start).toBeGreaterThan(180);
     expect(planMix(song(120), song(124), 200, 200, 0, false)!.start).toBeGreaterThan(180);
+  });
+
+  it('matches how loud two songs are, up to a point', () => {
+    expect(matchLevel(song(1, { level: -16 }), song(1, { level: -10 }))).toBeCloseTo(0.5, 2);
+    expect(matchLevel(song(1, { level: -8 }), song(1, { level: -20 }))).toBe(1.25);
+    expect(matchLevel(song(1), null)).toBe(1);
   });
 
   it('uses what is left of the song, or nothing when it is too little or the song is short', () => {

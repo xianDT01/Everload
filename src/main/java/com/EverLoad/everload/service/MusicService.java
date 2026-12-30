@@ -41,6 +41,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -70,6 +71,8 @@ public class MusicService {
     private static final Set<String> BROWSER_DIRECT_EXTS = Set.of("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac");
     private static final long BROWSE_RESULT_TTL_MS = 5 * 60_000L;
     private final ConcurrentHashMap<String, Object[]> browseResultCache = new ConcurrentHashMap<>();
+    private static final String EXACT_COPY = ".m4a";
+    private final Object exactCopies = new Object();
     private final java.util.Set<String> transcoding = ConcurrentHashMap.newKeySet();
     /** For the last songs of each listener and device, whether they are hearing the light copy or the original. */
     private record SongStart(boolean light, long at) {}
@@ -925,6 +928,10 @@ public class MusicService {
             streamFileToResponse(file, rangeHeader, response);
             return;
         }
+        if ("exact".equals(quality) && BROWSER_DIRECT_EXTS.contains(getExtension(file.getName()))) {
+            streamFileToResponse(exactCopy(file, pathId, relativePath), rangeHeader, response);
+            return;
+        }
         int bitrateKbps = switch (quality) {
             case "low"  -> 96;
             case "high" -> 192;
@@ -976,6 +983,35 @@ public class MusicService {
             startedSongs.put(key, started);
         }
         return ready && (started == null || started.light());
+    }
+
+    /**
+     * Browsers only guess where a second of an MP3 is, and can miss it by two. The same sound with an index lets them
+     * go exactly there, which mixing one song with another needs.
+     */
+    private File exactCopy(File file, Long pathId, String relativePath) {
+        if (!"mp3".equals(getExtension(file.getName()))) return file;
+        File copy = new File(getTranscodeCache(pathId, relativePath + ':' + file.lastModified(), "exact").getPath().replace(".ogg", EXACT_COPY));
+        synchronized (exactCopies) {
+            if (copy.exists()) return copy;
+            File tmp = new File(copy.getPath() + ".tmp");
+            try {
+                Process process = new ProcessBuilder(ffmpegPath, "-v", "error", "-nostdin", "-y", "-i", file.getAbsolutePath(), "-map", "0:a:0",
+                        "-c", "copy", "-map_metadata", "-1", "-movflags", "+faststart", "-f", "mp4", tmp.getAbsolutePath())
+                        .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+                if (!process.waitFor(30, TimeUnit.SECONDS)) process.destroyForcibly();
+                else if (process.exitValue() == 0 && tmp.length() > 0) {
+                    Files.move(tmp.toPath(), copy.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    return copy;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (IOException e) {
+                log.debug("No exact copy of {}: {}", file.getName(), e.getMessage());
+            }
+            deleteCacheFile(tmp.toPath());
+            return file;
+        }
     }
 
     private void startBackgroundTranscode(File file, File cached, int bitrateKbps) {
@@ -1047,7 +1083,9 @@ public class MusicService {
         if (files == null) return;
         int deleted = 0;
         for (File f : files) {
-            if (f.lastModified() < cutoff && deleteCacheFile(f.toPath())) deleted++;
+            // Exact copies are as big as the songs and take no time to make again.
+            long oldest = f.getName().endsWith(EXACT_COPY) ? cutoff + 6L * 86_400_000L : cutoff;
+            if (f.lastModified() < oldest && deleteCacheFile(f.toPath())) deleted++;
         }
         if (deleted > 0) log.info("Transcode cache: deleted {} stale files", deleted);
     }
