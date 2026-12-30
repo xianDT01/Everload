@@ -52,6 +52,34 @@ class SongMixServiceTest {
         return SongMixService.read(new ByteArrayInputStream(sound)).points();
     }
 
+    /** Drums all along, with a strong part between two seconds. */
+    private static byte[] withChorus(double bpm, double from, double to, double length) {
+        int rate = SongPulse.RATE;
+        double beat = 60 / bpm;
+        byte[] bytes = new byte[2 * (int) (length * rate)];
+        for (int i = 0; i < bytes.length / 2; i++) {
+            double time = (double) i / rate;
+            double since = time % beat;
+            double value = 0.5 * Math.exp(-since * 18) * Math.sin(2 * Math.PI * 60 * since) + 0.02 * Math.sin(2 * Math.PI * 440 * time);
+            if (time < from || time >= to) value *= 0.35;
+            short sample = (short) (value * 32000);
+            bytes[2 * i] = (byte) sample;
+            bytes[2 * i + 1] = (byte) (sample >> 8);
+        }
+        return bytes;
+    }
+
+    @Test
+    void findsWhereTheSongGetsGoingAndWhereItsStrongPartEnds() throws Exception {
+        SongPulse.Points points = listen(withChorus(120, 32, 112, 180));
+        assertEquals(32, points.rise().bar(), 0.05);
+        assertEquals(112, points.fall().bar(), 0.05);
+        assertEquals(120, points.fall().bpm(), 0.1);
+        SongPulse.Points flat = listen(withChorus(120, 0, 180, 180));
+        assertNull(flat.rise());
+        assertNull(flat.fall());
+    }
+
     private static double away(double time, double from, double step) {
         double rest = Math.abs(time - from) % step;
         return Math.min(rest, step - rest);

@@ -34,6 +34,21 @@ describe('Automatic mix plan', () => {
     expect(planMix(null, null, 200, 0)).toEqual({ kind: 'blend', start: 193.7, enter: 0, seconds: 6, rate: 1, beat: 0 });
   });
 
+  it('goes from a strong part to where the next song gets going', () => {
+    const out = song(120, { fallBpm: 120, fallAt: 110 });
+    const plan = planMix(out, song(124, { riseBpm: 124, riseAt: 40 }), 200, 200, 0, false)!;
+    expect([plan.kind, plan.start, plan.seconds]).toEqual(['beat', 106, 8]);
+    expect(plan.enter + 4 * plan.rate).toBeCloseTo(40, 5);
+    expect(planMix(out, song(124, { riseBpm: 124, riseAt: 40 }), 200, 200, 0)!.start).toBeGreaterThan(180);
+    expect(planMix(out, song(90, { riseBpm: 90, riseAt: 40 }), 200, 200, 0, false)).toEqual({ kind: 'blend', start: 107, enter: 37, seconds: 6, rate: 1, beat: 0 });
+    expect(planMix(out, song(90), 200, 200, 0, false)!.enter).toBe(0.5);
+    const early = planMix(out, song(120), 200, 200, 0, false)!;
+    expect((early.enter - 0.6) / 2).toBeCloseTo(1, 5);
+    // Past that moment, or without one, it waits for the end.
+    expect(planMix(out, song(124), 200, 200, 108, false)!.start).toBeGreaterThan(180);
+    expect(planMix(song(120), song(124), 200, 200, 0, false)!.start).toBeGreaterThan(180);
+  });
+
   it('uses what is left of the song, or nothing when it is too little or the song is short', () => {
     expect(planMix(song(120), song(120), 200, 200, 190)).toEqual(jasmine.objectContaining({ kind: 'blend', start: 190, seconds: 5 }));
     expect(planMix(song(120), song(120), 200, 200, 194)).toBeNull();

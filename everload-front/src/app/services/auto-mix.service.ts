@@ -4,6 +4,7 @@ import { LEAD, MixPlan, MixPoints, planMix } from './auto-mix-plan';
 import { MusicMetadataDto, MusicService, PlayerState } from './music.service';
 
 const LISTS_KEY = 'ev_auto_mix';
+const WHOLE_KEY = 'ev_auto_mix_whole';
 /** The next song starts to download this many seconds before the mix. */
 const PREPARE = 25;
 const TRIES = 3;
@@ -23,6 +24,8 @@ export class AutoMixService {
   readonly lists$ = this.listsSubject.asObservable();
   /** Songs already asked for; null while the answer comes or when there is none. */
   private readonly points = new Map<string, MixPoints | null>();
+  /** Songs heard to their end instead of only their best part. */
+  whole = this.readWhole();
   private plan: { key: string; mix: MixPlan | null } | null = null;
   private timer?: ReturnType<typeof setTimeout>;
   private lastTime = 0;
@@ -75,6 +78,18 @@ export class AutoMixService {
     this.watch(this.music.mainPlayer.state);
   }
 
+  setWhole(whole: boolean): void {
+    this.whole = whole;
+    try { localStorage.setItem(WHOLE_KEY, String(whole)); } catch { /* It lasts until the page closes. */ }
+    if (this.pairKey) this.music.mainPlayer.cancelMix();
+    this.forget();
+    this.watch(this.music.mainPlayer.state);
+  }
+
+  private readWhole(): boolean {
+    try { return localStorage.getItem(WHOLE_KEY) === 'true'; } catch { return false; }
+  }
+
   private read(): Set<string> {
     try {
       const saved = JSON.parse(localStorage.getItem(LISTS_KEY) || '[]');
@@ -115,7 +130,7 @@ export class AutoMixService {
     const key = `${pair.key}|${!!out}|${!!next}|${state.duration}`;
     if (this.plan?.key !== key) {
       this.forget();
-      this.plan = { key, mix: planMix(out, next, state.duration, pair.next.duration, state.currentTime) };
+      this.plan = { key, mix: planMix(out, next, state.duration, pair.next.duration, state.currentTime, this.whole) };
     }
     const mix = this.plan.mix;
     if (!mix) return;

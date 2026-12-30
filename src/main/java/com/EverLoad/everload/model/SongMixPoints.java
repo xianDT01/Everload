@@ -39,4 +39,10 @@ public class SongMixPoints {
     private double headBar;
     private double tailBpm;
     private double tailBar;
+    // Added later: empty in the songs heard before.
+    /** Where the song gets going and where a strong part of it ends. */
+    private Double riseBpm;
+    private Double riseAt;
+    private Double fallBpm;
+    private Double fallAt;
 }

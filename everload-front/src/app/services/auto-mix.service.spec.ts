@@ -19,7 +19,7 @@ describe('AutoMixService', () => {
     music = { mainPlayer: player, remote: null, interceptTrackEnd: null, repeat: 'none', peekNextTrack: () => next && { track: next, pathId: 2 },
       shouldUseHls: () => false, mixedInto: jasmine.createSpy('mixedInto'), getMixPoints: jasmine.createSpy('getMixPoints').and.returnValue(throwError(() => new Error())) };
   });
-  afterEach(() => localStorage.removeItem('ev_auto_mix'));
+  afterEach(() => ['ev_auto_mix', 'ev_auto_mix_whole'].forEach(key => localStorage.removeItem(key)));
 
   it('mixes only the playlists that have it on, and remembers them', () => {
     const mix = new AutoMixService(music);
@@ -77,6 +77,18 @@ describe('AutoMixService', () => {
     expect(player.play).toHaveBeenCalled();
     next = null;
     expect(mix.next).toBeNull();
+  });
+
+  it('leaves songs at their best moment unless they are wanted whole', () => {
+    music.getMixPoints.and.returnValue(of({ startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150, riseBpm: 120, riseAt: 30, fallBpm: 120, fallAt: 110 }));
+    const mix = new AutoMixService(music);
+    mix.toggle(7);
+    state({ currentTime: 11 });
+    expect(mix.next!.mix!.start).toBe(106);
+    mix.setWhole(true);
+    state({ currentTime: 12 });
+    expect(mix.next!.mix!.start).toBeGreaterThan(180);
+    expect(new AutoMixService(music).whole).toBeTrue();
   });
 
   it('mixes a queue made before Auto-Mix when it knows its playlist', () => {

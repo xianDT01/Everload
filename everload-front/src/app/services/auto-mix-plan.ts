@@ -2,6 +2,8 @@
 export interface MixPoints {
   startAt: number; endAt: number; bpm: number;
   headBpm: number; headBar: number; tailBpm: number; tailBar: number;
+  /** Where the song gets going and where a strong part ends; 0 or nothing when they are not clear. */
+  riseBpm?: number | null; riseAt?: number | null; fallBpm?: number | null; fallAt?: number | null;
 }
 
 /** One transition. Made by itself today; a person could write one by hand with the same fields. */
@@ -25,6 +27,9 @@ const LARGEST_CHANGE = 0.06;
 const WANTED = 8;
 const SHORTEST_SONG = 45;
 
+/** Of several lengths, the nearest to the one wanted. */
+const closest = (lengths: number[]) => lengths.sort((a, b) => Math.abs(a - WANTED) - Math.abs(b - WANTED))[0];
+
 /** Speed that makes a tempo match another, also at half or double time. */
 export function matchRate(bpm: number, wanted: number): number | null {
   if (!(bpm > 0) || !(wanted > 0)) return null;
@@ -32,15 +37,33 @@ export function matchRate(bpm: number, wanted: number): number | null {
   return Math.abs(rate - 1) <= LARGEST_CHANGE ? rate : null;
 }
 
-/** How to go from one song to the next, or null when there is no room for it. [from] is the earliest moment to start. */
-export function planMix(out: MixPoints | null, next: MixPoints | null, duration: number, nextDuration: number, from = 0): MixPlan | null {
+/** From the end of a strong part of one song to where the next one gets going: both fall in the middle of the mix. */
+function planCut(out: MixPoints | null, next: MixPoints | null, from: number): MixPlan | null {
+  if (!out?.fallAt || !out.fallBpm || !next) return null;
+  const rate = matchRate(next.riseBpm || next.headBpm, out.fallBpm);
+  const beat = 60 / out.fallBpm;
+  const seconds = rate ? closest([2, 4, 8].map(bars => bars * beat * 4)) : 6;
+  const start = out.fallAt - seconds / 2;
+  if (start < from + LEAD) return null;
+  const arrives = next.riseAt ? next.riseAt - seconds / 2 * (rate ?? 1) : -1;
+  if (!rate) return { kind: 'blend', start, enter: arrives > 0 ? arrives : next.startAt, seconds, rate: 1, beat: 0 };
+  const bar = 240 / (next.riseBpm || next.headBpm);
+  const enter = arrives >= LEAD * rate ? arrives : next.headBar + Math.max(0, Math.ceil((LEAD * rate - next.headBar) / bar)) * bar;
+  return { kind: 'beat', start, enter, seconds, rate, beat: Math.min(beat, bar / 4 / rate) };
+}
+
+/** How to go from one song to the next, or null when there is no room for it. [from] is the earliest moment to start.
+ *  Unless they are heard [whole], songs are left and entered at their best moments. */
+export function planMix(out: MixPoints | null, next: MixPoints | null, duration: number, nextDuration: number, from = 0, whole = true): MixPlan | null {
   if (duration < SHORTEST_SONG || (nextDuration > 0 && nextDuration < SHORTEST_SONG)) return null;
+  const cut = whole ? null : planCut(out, next, from);
+  if (cut) return cut;
   const end = Math.min(out?.endAt || duration, duration - 0.3);
   const rate = out && next ? matchRate(next.headBpm, out.tailBpm) : null;
   if (rate) {
     const beat = 60 / out!.tailBpm;
     const bar = beat * 4;
-    const seconds = [2, 4, 8].map(bars => bars * bar).sort((a, b) => Math.abs(a - WANTED) - Math.abs(b - WANTED))[0];
+    const seconds = closest([2, 4, 8].map(bars => bars * bar));
     const start = out!.tailBar + Math.floor((end - seconds - out!.tailBar) / bar + 1e-6) * bar;
     const nextBar = 240 / next!.headBpm;
     const early = Math.max(0, Math.ceil((LEAD * rate - next!.headBar) / nextBar));

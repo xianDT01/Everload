@@ -13,15 +13,18 @@ const name = (track: any): string => track?.title || track?.name || '';
   selector: 'app-playlist-mix', standalone: true, imports: [CommonModule, MatIconModule, TranslateModule],
   styles: [`
     :host { display: block; margin-top: 14px; }
-    .pm { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ml-accent) 12%, transparent); }
+    .pm { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ml-accent) 12%, transparent); }
     .pm > mat-icon { flex: none; color: var(--ml-accent); }
     .pm div { flex: 1; min-width: 0; }
     strong, small { display: block; overflow: hidden; text-overflow: ellipsis; }
     strong { font-size: 13px; white-space: nowrap; }
+    .pm .pm-how { flex: 0 0 100%; display: flex; gap: 6px; }
+    .pm .pm-how button { padding: 6px 12px; font-weight: 600; color: var(--ml-muted); background: color-mix(in srgb, var(--ml-text) 8%, transparent); }
+    .pm .pm-how button.on { color: var(--ml-text); background: color-mix(in srgb, var(--ml-accent) 40%, transparent); }
     small { margin-top: 2px; font-size: 12px; color: var(--ml-muted); }
     button { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ml-bg); background: var(--ml-accent); }
     button:disabled { opacity: .5; cursor: default; }
-    @media (max-width: 700px) { .pm { flex-wrap: wrap; text-align: left; } button { width: 100%; } }
+    @media (max-width: 700px) { .pm { text-align: left; } .pm > button { width: 100%; } }
   `],
   template: `
     <div class="pm" *ngIf="view$ | async as view" role="status">
@@ -31,6 +34,10 @@ const name = (track: any): string => track?.title || track?.name || '';
         <small *ngIf="view.title">{{ 'AUTO_MIX.' + view.key | translate: view }}</small>
       </div>
       <button type="button" *ngIf="view.key === 'SOON'" [disabled]="view.near" (click)="mix.hear()">{{ 'AUTO_MIX.HEAR' | translate }}</button>
+      <div class="pm-how" role="group">
+        <button type="button" *ngFor="let whole of [false, true]" [class.on]="mix.whole === whole" [attr.aria-pressed]="mix.whole === whole"
+                (click)="mix.setWhole(whole)">{{ (whole ? 'AUTO_MIX.WHOLE' : 'AUTO_MIX.BEST') | translate }}</button>
+      </div>
     </div>`
 })
 export class PlaylistMixComponent {

@@ -19,7 +19,7 @@ import java.util.concurrent.locks.ReentrantLock;
 @RequiredArgsConstructor
 public class SongMixService {
 
-    private static final int REVISION = 1;
+    private static final int REVISION = 2;
     /** Longer files are whole sessions, not songs. */
     static final int LONGEST_SECONDS = 15 * 60;
     private static final int PATIENCE_SECONDS = 90;
@@ -68,6 +68,10 @@ public class SongMixService {
         saved.setHeadBar(points.head() == null ? 0 : points.head().bar());
         saved.setTailBpm(points.tail() == null ? 0 : points.tail().bpm());
         saved.setTailBar(points.tail() == null ? 0 : points.tail().bar());
+        saved.setRiseBpm(points.rise() == null ? 0.0 : points.rise().bpm());
+        saved.setRiseAt(points.rise() == null ? 0.0 : points.rise().bar());
+        saved.setFallBpm(points.fall() == null ? 0.0 : points.fall().bpm());
+        saved.setFallAt(points.fall() == null ? 0.0 : points.fall().bar());
         return saved;
     }
 
