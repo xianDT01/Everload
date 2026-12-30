@@ -7,6 +7,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { MatIconModule } from '@angular/material/icon';
 
 import { UserProfileComponent } from '../user-profile/user-profile.component';
+import { InfoHeaderComponent } from '../info-pages/info-header.component';
 import { AboutAppComponent } from '../about-app/about-app.component';
 
 const routes: Routes = [
@@ -25,6 +26,7 @@ const routes: Routes = [
     MatIconModule,
     HttpClientModule,
     TranslateModule,
+    InfoHeaderComponent,
     RouterModule.forChild(routes),
   ],
 })

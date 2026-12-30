@@ -1,9 +1,11 @@
 import { Component, EventEmitter, Input, NO_ERRORS_SCHEMA, Output } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { HttpEventType } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { MusicService } from '../services/music.service';
-import { AndroidAppComponent } from './android-app/android-app.component';
+import { AndroidAppComponent, noteGroups } from './android-app/android-app.component';
+import { InfoHeaderComponent } from './info-pages/info-header.component';
 import { stickerPlayer } from './chat/sticker-player';
 import { ModernMiniPlayerComponent } from './modern-layout/mini-player/modern-mini-player.component';
 import { ModernMiniPlayerService } from './modern-layout/mini-player/modern-mini-player.service';
@@ -76,25 +78,48 @@ describe('Small pages', () => {
     expect(page.loading).toBeFalse();
   });
 
-  it('downloads the Android app and explains the failures', () => {
-    const releases: any = { getRelease: () => down(), downloadApk: jasmine.createSpy().and.returnValue(of(new Blob(['x']))) };
-    const page = new AndroidAppComponent(releases, translate);
+  it('downloads the Android app telling how much is left, and explains the failures', () => {
+    const file = new Subject<any>();
+    const releases: any = { getRelease: () => down(), downloadApk: jasmine.createSpy().and.returnValue(file) };
+    const page = new AndroidAppComponent(releases);
     page.ngOnInit();
-    expect(page.error).toBe('ANDROID.DOWNLOAD_LOAD_ERROR');
-    expect(page.uploadedDate).toBeNull();
+    expect(page.error).toBe('ANDROID.LOAD_ERROR');
+    expect(page.qr).toContain('h1v1h-1z');
     page.download();
     expect(releases.downloadApk).not.toHaveBeenCalled();
-    releases.getRelease = () => of({ available: true, fileName: 'app.apk', uploadedAt: '2026-01-02T00:00:00Z' });
+    releases.getRelease = () => of({ available: true, fileName: 'app.apk', sizeBytes: 200, minAndroidVersion: 'Android 9+', releaseNotes: 'New:\r\n- One\r\n- Two' });
     page.loadRelease();
-    expect(page.uploadedDate?.getUTCFullYear()).toBe(2026);
+    expect([page.error, page.minAndroid]).toEqual(['', '9']);
+    expect(page.notes).toEqual([{ title: 'New:', lines: ['One', 'Two'] }]);
     let name = '';
     spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { name = this.download; });
-    page.download();
-    expect(name).toBe('app.apk');
+    page.download(); page.download();
+    expect(releases.downloadApk).toHaveBeenCalledTimes(1);
+    file.next({ type: HttpEventType.DownloadProgress, loaded: 50 });
+    expect(page.percent).toBe(25);
+    file.next({ type: HttpEventType.DownloadProgress, loaded: 50, total: 100 });
+    expect([page.percent, page.downloading]).toEqual([50, true]);
+    file.next({ type: HttpEventType.Response, body: new Blob(['x']) });
+    expect([name, page.downloading]).toEqual(['app.apk', false]);
     releases.downloadApk.and.returnValue(down());
     page.download();
-    expect(page.error).toBe('ANDROID.DOWNLOAD_ERROR');
-    expect(page.downloading).toBeFalse();
+    expect([page.error, page.downloading]).toEqual(['ANDROID.DOWNLOAD_ERROR', false]);
+    page.ngOnDestroy();
+  });
+
+  it('reads release notes with and without titles', () => {
+    expect(noteGroups('- One\n\nFixes:\n• Two')).toEqual([{ title: '', lines: ['One'] }, { title: 'Fixes:', lines: ['Two'] }]);
+    expect(noteGroups(null)).toEqual([]);
+  });
+
+  it('changes the language of the information pages and remembers it', () => {
+    const before = localStorage.getItem('lang');
+    const service: any = { currentLang: '', defaultLang: 'es', use(lang: string) { this.currentLang = lang; } };
+    const header = new InfoHeaderComponent(service);
+    expect(header.current).toBe('es');
+    header.use('gl');
+    expect([header.current, localStorage.getItem('lang')]).toEqual(['gl', 'gl']);
+    if (before) localStorage.setItem('lang', before); else localStorage.removeItem('lang');
   });
 });
 

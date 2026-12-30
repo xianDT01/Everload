@@ -21,7 +21,6 @@ import { HomeComponent } from './components/home/home.component';
 import { LoginComponent } from './components/login/login.component';
 import { RegisterComponent } from './components/register/register.component';
 import { PendingApprovalComponent } from './components/pending-approval/pending-approval.component';
-import { AndroidAppComponent } from './components/android-app/android-app.component';
 import { NotificationToastComponent } from './components/notification-toast/notification-toast.component';
 import { NotificationCenterComponent } from './components/notification-center/notification-center.component';
 import { GlobalPlayerComponent } from './components/global-player/global-player.component';
@@ -67,7 +66,6 @@ export function initRuntimeConfig(apiBase: ApiBaseService): () => Promise<void> 
     LoginComponent,
     RegisterComponent,
     PendingApprovalComponent,
-    AndroidAppComponent,
     NotificationToastComponent,
     NotificationCenterComponent,
     GlobalPlayerComponent,

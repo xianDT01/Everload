@@ -5,7 +5,6 @@ import { HomeComponent } from './components/home/home.component';
 import { LoginComponent } from './components/login/login.component';
 import { RegisterComponent } from './components/register/register.component';
 import { PendingApprovalComponent } from './components/pending-approval/pending-approval.component';
-import { AndroidAppComponent } from './components/android-app/android-app.component';
 
 import { AuthGuard } from './guards/auth.guard';
 import { AdminGuard } from './guards/admin.guard';
@@ -21,9 +20,11 @@ const routes: Routes = [
   // ── Phones at a party, without an account ─────────────────────────────────
   { path: 'party/:code', loadComponent: () => import('./components/party/party.component').then(m => m.PartyComponent) },
 
+  // ── The Android app, for phones that are not signed in yet ────────────────
+  { path: 'android-app', loadComponent: () => import('./components/android-app/android-app.component').then(m => m.AndroidAppComponent) },
+
   // ── Home (always-loaded, shown first after login) ─────────────────────────
   { path: '', component: HomeComponent, canActivate: [FirstRunGuard, AuthGuard] },
-  { path: 'android-app', component: AndroidAppComponent, canActivate: [AuthGuard] },
 
   // ── Downloads (lazy) ──────────────────────────────────────────────────────
   {

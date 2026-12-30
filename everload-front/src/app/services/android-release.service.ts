@@ -28,8 +28,8 @@ export class AndroidReleaseService {
     return this.http.get<AndroidRelease>(this.baseUrl);
   }
 
-  downloadApk(): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/download`, { responseType: 'blob' });
+  downloadApk(): Observable<HttpEvent<Blob>> {
+    return this.http.get(`${this.baseUrl}/download`, { responseType: 'blob', observe: 'events', reportProgress: true });
   }
 
   uploadRelease(formData: FormData): Observable<HttpEvent<AndroidRelease>> {

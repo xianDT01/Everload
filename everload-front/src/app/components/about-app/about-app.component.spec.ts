@@ -1,42 +1,21 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Pipe, PipeTransform } from '@angular/core';
-import { of } from 'rxjs';
-
+import { TestBed } from '@angular/core/testing';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterTestingModule } from '@angular/router/testing';
+import { TranslateModule } from '@ngx-translate/core';
+import { InfoHeaderComponent } from '../info-pages/info-header.component';
 import { AboutAppComponent } from './about-app.component';
-import { TranslateService } from '@ngx-translate/core';
-
-/** Stand-in for the real `translate` pipe so the template can render without ngx-translate's loader machinery. */
-@Pipe({ name: 'translate' })
-class FakeTranslatePipe implements PipeTransform {
-  transform(value: string): string { return value; }
-}
 
 describe('AboutAppComponent', () => {
-  let component: AboutAppComponent;
-  let fixture: ComponentFixture<AboutAppComponent>;
-  let translateSpy: jasmine.SpyObj<TranslateService>;
-
-  beforeEach(async () => {
-    translateSpy = jasmine.createSpyObj<TranslateService>(
-      'TranslateService',
-      ['addLangs', 'setDefaultLang', 'getBrowserCultureLang', 'use', 'instant']
-    );
-    translateSpy.getBrowserCultureLang.and.returnValue('es-ES');
-    translateSpy.use.and.returnValue(of({}));
-    translateSpy.instant.and.callFake((key: string) => key);
-
-    await TestBed.configureTestingModule({
-      declarations: [AboutAppComponent, FakeTranslatePipe],
-      providers: [{ provide: TranslateService, useValue: translateSpy }],
-    })
-    .compileComponents();
-
-    fixture = TestBed.createComponent(AboutAppComponent);
-    component = fixture.componentInstance;
+  it('tells what Everload does and links to the project and the downloads', () => {
+    TestBed.configureTestingModule({
+      declarations: [AboutAppComponent],
+      imports: [MatIconModule, RouterTestingModule, TranslateModule.forRoot(), InfoHeaderComponent]
+    });
+    const fixture = TestBed.createComponent(AboutAppComponent);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelectorAll('.three .card').length).toBe(6);
+    expect(Array.from(page.querySelectorAll('.sites a')).map(a => a.getAttribute('href'))).toContain('/youtube-downloads');
+    expect(page.querySelector('.buttons a')?.getAttribute('href')).toBe('https://github.com/xianDT01/Everload');
   });
 });

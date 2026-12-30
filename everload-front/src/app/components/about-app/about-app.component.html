@@ -1,56 +1,36 @@
-  <button class="home-button" routerLink="/">{{ 'HOME' | translate }}</button>
-  <div class="lang-switch">
-    <button class="lang-btn" [class.active]="currentLang()==='es'" (click)="setLang('es')">ES</button>
-    <button class="lang-btn" [class.active]="currentLang()==='gl'" (click)="setLang('gl')">GL</button>
-    <button class="lang-btn" [class.active]="currentLang()==='en'" (click)="setLang('en')">EN</button>
-  </div>
-<section class="about-platforms">
-  <div class="developer-center">
-    <div class="developer-card">
-      <div class="brand-badge">
-        <img src="../../../assets/about-xianDT.png" alt="EverLoad logo">
+<app-info-header></app-info-header>
+<main>
+  <section class="hero">
+    <img class="logo" src="/assets/EverloadLogo.png" alt="Everload">
+    <div>
+      <h1>{{ 'ABOUT.TITLE' | translate }}</h1>
+      <p class="lead">{{ 'ABOUT.LEAD' | translate }}</p>
+      <div class="buttons">
+        <a class="pill light" href="https://github.com/xianDT01/Everload" target="_blank" rel="noopener"><mat-icon aria-hidden="true">code</mat-icon>{{ 'ABOUT.PROJECT' | translate }}</a>
+        <a class="pill" routerLink="/android-app"><mat-icon aria-hidden="true">android</mat-icon>{{ 'ABOUT.ANDROID' | translate }}</a>
       </div>
-
-       <p class="role-label">{{ 'ABOUT.ROLE' | translate }}</p>
-      <h1>{{ 'ABOUT.NAME' | translate:{ name:'Xián Durán Taboada' } }}</h1>
-      <p class="description">{{ 'ABOUT.CREATOR' | translate }}</p>      
-      <p class="by">📧 {{ 'ABOUT.EMAIL' | translate:{ email:'xiandt01@gmail.com' } }}</p>
-      <a class="github-link" href="https://github.com/xianDT01" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38 
-    0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
-    -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 
-    2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 
-    0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.12 
-    0 0 .67-.21 2.2.82a7.68 7.68 0 012.01-.27c.68 0 1.36.09 
-    2.01.27 1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.92.08 
-    2.12.51.56.82 1.27.82 2.15 
-    0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 
-    0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.001 8.001 0 008 0z" />
-        </svg>
-        GitHub
-      </a>
     </div>
+  </section>
 
-    <div class="icons-ring">
-      <a class="icon fb" routerLink="/facebook-downloads" aria-label="Facebook">
-        <img src="/assets/fb sin fondo.png" alt="Facebook" />
-      </a>
-      <a class="icon ig" routerLink="/instagram-downloads" aria-label="Instagram">
-        <img src="/assets/instagram-icon.png" alt="Instagram" />
-      </a>
-      <a class="icon tw" routerLink="/twitter-downloads" aria-label="Twitter / X">
-        <img src="/assets/twitter-icon.png" alt="Twitter/X" />
-      </a>
-      <a class="icon yt" routerLink="/youtube-downloads" aria-label="YouTube">
-        <img src="/assets/youtube-icon-logo-719479.png" alt="YouTube" />
-      </a>
-      <a class="icon sp" routerLink="/spotify-downloads" aria-label="Spotify">
-        <img src="/assets/Spotify.png" alt="Spotify" />
-      </a>
-      <a class="icon tk" routerLink="/tiktok-downloads" aria-label="TikTok">
-        <img src="/assets/tiktok_logo.png" alt="TikTok" />
-      </a>
+  <section class="three" [attr.aria-label]="'ABOUT.FEATURES' | translate">
+    <div class="card" *ngFor="let one of FEATURES">
+      <span class="icon"><mat-icon aria-hidden="true">{{ one.icon }}</mat-icon></span>
+      <div>
+        <h2>{{ 'ABOUT.' + one.id | translate }}</h2>
+        <p>{{ 'ABOUT.' + one.id + '_TEXT' | translate }}</p>
+        <div class="sites" *ngIf="one.id === 'DOWNLOADS'">
+          <a *ngFor="let site of SITES" [routerLink]="site.route" [title]="site.name"><img [src]="site.image" [alt]="site.name"></a>
+        </div>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+
+  <section class="card author">
+    <img src="/assets/about-xianDT.png" alt="">
+    <div><h2>{{ 'ABOUT.MADE_BY' | translate }}</h2><p>{{ 'ABOUT.ROLE' | translate }}</p></div>
+    <div class="contact">
+      <a class="pill" href="mailto:xiandt01@gmail.com" title="xiandt01@gmail.com"><mat-icon aria-hidden="true">mail</mat-icon>{{ 'ABOUT.WRITE' | translate }}</a>
+      <a class="pill" href="https://github.com/xianDT01" target="_blank" rel="noopener"><mat-icon aria-hidden="true">person</mat-icon>GitHub</a>
+    </div>
+  </section>
+</main>

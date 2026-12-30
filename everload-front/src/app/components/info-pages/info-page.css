@@ -1,0 +1,38 @@
+:host { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--player-offset, 0px); background: #0c0c0e; color: #f0f0f0; font: 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', Inter, sans-serif; letter-spacing: 0; color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; color: inherit; }
+mat-icon { flex: none; width: 22px; height: 22px; font-size: 22px; }
+main { display: grid; gap: 14px; max-width: 1120px; margin: 0 auto; padding: 26px 30px 40px; }
+
+.hero { display: flex; align-items: center; gap: 34px; padding: 34px 38px; overflow: hidden; border-radius: 26px; background: linear-gradient(105deg, #2c5a56, #1c2b2e 55%, #17181b); }
+.hero h1 { font-size: 44px; font-weight: 750; line-height: 1.08; letter-spacing: -1.3px; }
+.hero .lead { max-width: 560px; margin-top: 10px; color: #d5dcdd; font-size: 17px; }
+.hero .meta { margin-top: 14px; color: #b6c0c1; font-size: 13.5px; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.pill { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 20px; overflow: hidden; border: 0; border-radius: 99px; background: #ffffff1c; box-shadow: none; color: #f0f0f0; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+.pill:hover { background: #ffffff2b; transform: none; filter: none; }
+.pill.light { background: #f0f0f0; color: #111; }
+.pill.light:hover { background: #fff; }
+.pill:disabled { cursor: default; }
+.pill mat-icon { width: 20px; height: 20px; font-size: 20px; }
+:is(a, button):focus-visible { outline: 2px solid #7be0d3; outline-offset: 2px; }
+
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { min-width: 0; padding: 19px 21px; border: 1px solid #ffffff0f; border-radius: 20px; background: #17181b; }
+.card :is(h2, h3) { font-size: 16px; font-weight: 650; line-height: 1.4; }
+.card p { margin-top: 3px; color: #a0a2a9; font-size: 14px; }
+.icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 12px; border-radius: 13px; background: #20302f; color: #7be0d3; }
+
+@media (max-width: 900px) { .three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  main { gap: 11px; padding: 14px 14px 30px; }
+  .hero { flex-direction: column; align-items: flex-start; gap: 18px; padding: 24px 20px; border-radius: 22px; }
+  .hero h1 { font-size: 33px; }
+  .hero .lead { font-size: 15.5px; }
+  .buttons, .buttons .pill { width: 100%; }
+  .pill { min-height: 48px; }
+  .three { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .three .card { display: flex; gap: 14px; }
+  .icon { flex: none; margin: 0; }
+}
