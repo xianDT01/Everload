@@ -1,5 +1,5 @@
-import { fakeAsync, tick } from '@angular/core/testing';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { AutoMixService } from './auto-mix.service';
 
 describe('AutoMixService', () => {
@@ -16,17 +16,17 @@ describe('AutoMixService', () => {
       readyMix: jasmine.createSpy('readyMix'), prepareMix: jasmine.createSpy('prepareMix'), cancelMix: jasmine.createSpy('cancelMix'),
       startMix: jasmine.createSpy('startMix').and.returnValue(true) };
     next = song('b.mp3');
-    music = { mainPlayer: player, remote: null, interceptTrackEnd: null, repeat: 'none', peekNextTrack: () => next && { track: next, pathId: 2 },
+    music = { queue$: new Subject(), queueSnapshot: { tracks: [], pathId: 1, index: -1 }, shuffle: false, mainPlayer: player, remote: null, interceptTrackEnd: null, repeat: 'none', peekNextTrack: () => next && { track: next, pathId: 2 },
       shouldUseHls: () => false, mixedInto: jasmine.createSpy('mixedInto'), getMixPoints: jasmine.createSpy('getMixPoints').and.returnValue(throwError(() => new Error())) };
   });
-  afterEach(() => ['ev_auto_mix', 'ev_auto_mix_whole'].forEach(key => localStorage.removeItem(key)));
+  afterEach(() => ['ev_auto_mix', 'ev_auto_mix_whole', 'ev_auto_mix_smart', 'ev_auto_mix_disliked'].forEach(key => localStorage.removeItem(key)));
 
   it('mixes only the playlists that have it on, and remembers them', () => {
     const mix = new AutoMixService(music);
     expect(music.mixes()).toBeFalse();
     mix.toggle(7);
     expect([mix.isOn(7), mix.isOn('7'), mix.isOn(8), mix.isOn(null), music.mixes()]).toEqual([true, true, false, false, true]);
-    expect(new AutoMixService({ mainPlayer: { ...player, state: {}, state$: of({}) } } as any).isOn(7)).toBeTrue();
+    expect(new AutoMixService({ queue$: of(), mainPlayer: { ...player, state: {}, state$: of({}) } } as any).isOn(7)).toBeTrue();
     mix.toggle('7');
     expect([mix.isOn(7), music.mixes()]).toEqual([false, false]);
     localStorage.setItem('ev_auto_mix', '{bad');
@@ -80,7 +80,7 @@ describe('AutoMixService', () => {
   });
 
   it('leaves songs at their best moment unless they are wanted whole', () => {
-    music.getMixPoints.and.returnValue(of({ startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150, riseBpm: 120, riseAt: 30, fallBpm: 120, fallAt: 110 }));
+    music.getMixPoints.and.returnValue(of({ startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150, rises: [{ bpm: 120, at: 30, strength: 9, notes: '900050070000' }], falls: [{ bpm: 120, at: 110, strength: 9, notes: '900050070000' }] }));
     const mix = new AutoMixService(music);
     mix.toggle(7);
     state({ currentTime: 11 });
@@ -122,6 +122,88 @@ describe('AutoMixService', () => {
     mix.listen([tracks[4]]);
     expect(music.getMixPoints).toHaveBeenCalledTimes(2);
   });
+
+  const moment = (at: number) => ({ bpm: 120, at, strength: 9, notes: '900050070000' });
+  const cuts = { startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150, rises: [moment(30)], falls: [moment(110), moment(140)] };
+
+  it('tries another way when a mix is not liked, remembers it and lets it be heard', fakeAsync(() => {
+    music.getMixPoints.and.returnValue(of(cuts));
+    music.setQueue = jasmine.createSpy('setQueue');
+    player.seek = jasmine.createSpy('seek');
+    const mix = new AutoMixService(music);
+    mix.toggle(7);
+    state({ currentTime: 11 });
+    const first = mix.next!.mix!.id;
+    mix.dislike();
+    const second = mix.next!.mix!.id;
+    expect(second).not.toBe(first);
+    // The same person another day.
+    const state$ = new BehaviorSubject(player.state);
+    const later = new AutoMixService({ ...music, mainPlayer: { ...player, state$ } });
+    state$.next(player.state);
+    expect(later.next!.mix!.id).toBe(second);
+
+    expect(mix.recent).toBeNull();
+    const [from, arrives] = [player.state.currentTrack, next];
+    state({ currentTime: mix.next!.mix!.start - 3.1 });
+    tick(500);
+    player.startMix.calls.mostRecent().args[1]();
+    expect(mix.recent).toBe('fresh');
+    mix.dislike();
+    expect(mix.recent).toBe('judged');
+    music.queueSnapshot = { tracks: [from, arrives], pathId: 1, index: 1 };
+    mix.replay();
+    expect(music.setQueue).toHaveBeenCalledWith(1, [from, arrives], 0);
+    expect(mix.recent).toBeNull();
+    state({ currentTrack: arrives, currentTime: 5 });
+    expect(player.seek).not.toHaveBeenCalled();
+    state({ currentTrack: from, currentTime: 0.1 });
+    expect(player.seek).toHaveBeenCalled();
+    expect([first, second]).not.toContain(mix.next!.mix!.id);
+    localStorage.setItem('ev_auto_mix_disliked', '{bad');
+    expect(() => new AutoMixService(music)).not.toThrow();
+    discardPeriodicTasks();
+  }));
+
+  it('plays the queue in the order that mixes best and puts it back', fakeAsync(() => {
+    const bpm: Record<string, number> = { 'a.mp3': 120, 'b.mp3': 90, 'c.mp3': 122, 'd.mp3': 91 };
+    music.getMixPoints.and.callFake((_: number, path: string) => of({ ...cuts, rises: null, falls: null, headBpm: bpm[path], tailBpm: bpm[path] }));
+    const queue = (index: number) => { music.queueSnapshot = { tracks: Object.keys(bpm).map(path => song(path, { nasPathId: 1 })), pathId: 1, index }; };
+    const names = () => music.queueSnapshot.tracks.map((track: any) => track.path[0]).join('');
+    music.updateQueue = (pathId: number, tracks: any[], index: number) => { music.queueSnapshot = { tracks, pathId, index }; };
+    music.toggleShuffle = () => music.shuffle = !music.shuffle;
+    music.shuffle = true;
+    queue(0);
+    const mix = new AutoMixService(music);
+    mix.toggle(7);
+    mix.setSmart(true);
+    tick();
+    expect([names(), music.shuffle, mix.waiting]).toEqual(['acbd', false, 0]);
+    mix.setSmart(false);
+    expect([names(), music.queueSnapshot.tracks[0].mixPlace]).toEqual(['abcd', undefined]);
+
+    // Put to play from another song, the whole list follows it.
+    mix.setSmart(true);
+    queue(2);
+    music.queue$.next(music.queueSnapshot);
+    expect(names()).toBe('abcd');
+    tick();
+    expect([names(), music.queueSnapshot.index]).toEqual(['cabd', 0]);
+    // The ones already heard do not come back, nor while a song is arriving does the order change.
+    queue(0);
+    state({ currentTrack: music.queueSnapshot.tracks[0] });
+    music.queueSnapshot.index = 1;
+    player.mixing$.next(true);
+    music.queue$.next(music.queueSnapshot);
+    tick();
+    expect(names()).toBe('abcd');
+    player.mixing$.next(false);
+    tick(1000);
+    expect([names(), music.queueSnapshot.index]).toEqual(['abdc', 1]);
+    music.remote = {};
+    mix.setSmart(false);
+    expect(names()).toBe('abdc');
+  }));
 
   it('waits while paused, stops trying after a few times and forgets a song that is no longer next', fakeAsync(() => {
     const points = { startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150 };

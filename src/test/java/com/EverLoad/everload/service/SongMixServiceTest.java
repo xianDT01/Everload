@@ -1,6 +1,7 @@
 package com.everload.everload.service;
 
 import com.everload.everload.controller.SongMixController;
+import com.everload.everload.model.MixMoment;
 import com.everload.everload.model.SongMixPoints;
 import com.everload.everload.repository.SongMixPointsRepository;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 
@@ -73,12 +75,13 @@ class SongMixServiceTest {
     @Test
     void findsWhereTheSongGetsGoingAndWhereItsStrongPartEnds() throws Exception {
         SongPulse.Points points = listen(withChorus(120, 32, 112, 180));
-        assertEquals(32, points.rise().bar(), 0.05);
-        assertEquals(112, points.fall().bar(), 0.05);
-        assertEquals(120, points.fall().bpm(), 0.1);
+        assertEquals(32, points.rises().get(0).at(), 0.05);
+        assertEquals(112, points.falls().get(0).at(), 0.05);
+        assertEquals(120, points.falls().get(0).bpm(), 0.1);
+        assertTrue(points.rises().get(0).notes().matches("\\d{12}"));
         SongPulse.Points flat = listen(withChorus(120, 0, 180, 180));
-        assertNull(flat.rise());
-        assertNull(flat.fall());
+        assertTrue(flat.rises().isEmpty());
+        assertTrue(flat.falls().isEmpty());
         byte[] half = withChorus(120, 0, 180, 180);
         for (int i = 0; i < half.length; i += 2) {
             int sample = (short) ((half[i] & 0xff) | half[i + 1] << 8) / 2;
@@ -86,6 +89,41 @@ class SongMixServiceTest {
             half[i + 1] = (byte) (sample >> 8);
         }
         assertEquals(6, flat.level() - listen(half).level(), 0.3);
+    }
+
+    /** Chords one after another, two seconds each, with some overtones. */
+    private static byte[] chords(int[][] chords, double seconds) {
+        byte[] bytes = new byte[2 * (int) (seconds * SongPulse.RATE)];
+        for (int i = 0; i < bytes.length / 2; i++) {
+            double time = (double) i / SongPulse.RATE;
+            double value = 0;
+            for (int note : chords[(int) (time / 2) % chords.length]) {
+                double pitch = 130.81 * Math.pow(2, note / 12.0);
+                value += 0.08 * Math.sin(2 * Math.PI * pitch * time) + 0.03 * Math.sin(4 * Math.PI * pitch * time);
+            }
+            short sample = (short) (value * 32000);
+            bytes[2 * i] = (byte) sample;
+            bytes[2 * i + 1] = (byte) (sample >> 8);
+        }
+        return bytes;
+    }
+
+    @Test
+    void findsTheKeyOfTheSong() throws Exception {
+        assertEquals(0, listen(chords(new int[][] {{0, 4, 7}, {5, 9, 12}, {7, 11, 14}, {0, 4, 7}}, 40)).tonality());
+        assertEquals(21, listen(chords(new int[][] {{9, 12, 16}, {2, 5, 9}, {4, 7, 11}, {9, 12, 16}}, 40)).tonality());
+        assertEquals(2, listen(chords(new int[][] {{2, 6, 9}, {7, 11, 14}, {9, 13, 16}, {2, 6, 9}}, 40)).tonality());
+        assertEquals(-1, listen(new byte[2 * 20 * SongPulse.RATE]).tonality());
+    }
+
+    @Test
+    void keepsTheMomentsOfASongInOneColumn() {
+        MixMoment.Column column = new MixMoment.Column();
+        List<MixMoment> moments = List.of(new MixMoment(120.5, 32.125, 7.5, "012345678909"));
+        assertEquals(moments, column.convertToEntityAttribute(column.convertToDatabaseColumn(moments)));
+        assertNull(column.convertToDatabaseColumn(null));
+        assertTrue(column.convertToEntityAttribute(null).isEmpty());
+        assertTrue(column.convertToEntityAttribute("{bad").isEmpty());
     }
 
     private static double away(double time, double from, double step) {

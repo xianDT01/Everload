@@ -46,6 +46,8 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   actionError = '';
   importResult: { count: number; skipped: number; spotify: boolean } | null = null;
   shareLink = '';
+  /** New name of the open playlist while it is being written. */
+  renaming: string | null = null;
   linkCopied = false;
   private linkSub?: Subscription;
   private tempoSub?: Subscription;
@@ -252,6 +254,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     this.shareLink = '';
     this.linkCopied = false;
     this.selectedPlaylist = pl;
+    this.renaming = null;
     this.showTempos();
     this.view = 'detail';
     this.searchQuery = '';
@@ -295,6 +298,25 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
         this.openPlaylist(result.playlist);
       },
       error: () => { this.importing = false; this.actionError = 'PLAYLISTS.IMPORT_ERROR'; }
+    });
+  }
+
+  @ViewChild('nameInput') set nameInput(input: ElementRef<HTMLInputElement> | undefined) { input?.nativeElement.focus(); input?.nativeElement.select(); }
+
+  rename() {
+    const list = this.selectedPlaylist;
+    const name = this.renaming?.trim();
+    if (!list || !name || this.actionBusy) return;
+    if (name === list.name) { this.renaming = null; return; }
+    this.actionBusy = true;
+    this.actionError = '';
+    this.actionSub = this.music.renamePlaylist(list.id, name).subscribe({
+      next: () => {
+        this.actionBusy = false;
+        this.renaming = null;
+        for (const pl of [list, ...this.playlists]) if (pl.id === list.id) pl.name = name;
+      },
+      error: () => { this.actionBusy = false; this.actionError = 'PLAYLISTS.ACTION_ERROR'; }
     });
   }
 

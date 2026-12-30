@@ -185,6 +185,10 @@
 .mpl-hero-type { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ml-muted); margin: 0 0 8px; }
 .mpl-hero-owner { font-size: 11px; font-weight: 600; color: var(--ml-accent); text-transform: none; letter-spacing: 0; }
 .mpl-hero-name { font-size: clamp(30px, 4.2vw, 56px); line-height: 1.05; font-weight: 900; color: var(--ml-text); margin: 0 0 6px; letter-spacing: -0.02em; }
+.mpl-rename { border: 0; padding: 4px; border-radius: 50%; line-height: 0; vertical-align: middle; color: var(--ml-muted); background: none; cursor: pointer; }
+.mpl-rename:hover, .mpl-rename:focus-visible { color: var(--ml-text); background: color-mix(in srgb, var(--ml-text) 10%, transparent); }
+.mpl-name-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.mpl-name-form input { flex: 1 1 260px; min-width: 0; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--ml-text) 25%, transparent); border-radius: 10px; font: inherit; font-size: 24px; font-weight: 800; color: var(--ml-text); background: color-mix(in srgb, var(--ml-text) 6%, transparent); }
 .mpl-hero-count { font-size: 13px; color: var(--ml-muted); margin: 0 0 20px; }
 
 .mpl-hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -476,6 +480,9 @@
   .mpl-page { padding: 16px; }
   .mpl-header, .mpl-hero { flex-direction: column; align-items: stretch; }
   .mpl-hero { align-items: center; padding: 24px 16px; text-align: center; gap: 20px; }
+  .mpl-hero-meta { width: 100%; min-width: 0; }
+  .mpl-name-form { justify-content: center; }
+  .mpl-key { display: none; }
   .mpl-hero-cover { width: min(210px, 60vw); height: min(210px, 60vw); }
   .mpl-hero-actions { justify-content: center; }
   .mpl-hero-name { font-size: 26px; letter-spacing: 0; }

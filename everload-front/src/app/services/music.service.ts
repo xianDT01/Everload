@@ -28,6 +28,8 @@ export interface MusicMetadataDto {
   hasCover: boolean;
   /** Playlist it was queued from, to know whether it is mixed. */
   mixList?: string;
+  /** Its place in that playlist, while the queue is in the order that mixes best. */
+  mixPlace?: number;
   bpm: number;
   source?: 'nas' | 'youtube' | 'local' | 'ytmusic';
   localHandle?: any;

@@ -52,7 +52,7 @@ export function mixShape(plan: MixPlan) {
     // The songs change places on the bar in the middle: first the voices, then the bass.
     const bar = plan.beat * 4 / plan.seconds;
     const bass = (x: number) => between(x, 0.5 - bar, 0.5);
-    const voice = (x: number) => between(x, 0.5 - 2 * bar, 0.5);
+    const voice = (x: number) => between(x, Math.max(0, 0.5 - 2 * bar), 0.5);
     return {
       arrive: { gain: (x: number) => rise(between(x, 0, 0.5)), bass: (x: number) => decibels(rise(bass(x)), CUT_DB), voice: (x: number) => decibels(rise(voice(x)), THIN_DB) },
       leave: { gain: (x: number) => rise(1 - between(x, 0.5, 1)), bass: (x: number) => decibels(rise(1 - bass(x)), CUT_DB), voice: (x: number) => decibels(rise(1 - voice(x)), THIN_DB) }

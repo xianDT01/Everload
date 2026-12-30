@@ -1,7 +1,7 @@
 import { ModernPlaylistsComponent } from './modern-playlists.component';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { ElementRef } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 describe('ModernPlaylistsComponent playlist playback', () => {
   let component: ModernPlaylistsComponent;
@@ -63,6 +63,27 @@ describe('ModernPlaylistsComponent playlist playback', () => {
     expect(scroller.scrollTop).toBe(0);
     component.detailStart = undefined;
     expect(music.setQueue).not.toHaveBeenCalled();
+  });
+
+  it('changes the name of a playlist', () => {
+    const list: any = { id: 4, name: 'Mix', tracks: [] };
+    component.selectedPlaylist = list;
+    component.playlists = [{ ...list }];
+    music.renamePlaylist = jasmine.createSpy('renamePlaylist').and.returnValue(of({}));
+    component.renaming = '  ';
+    component.rename();
+    component.renaming = 'Mix';
+    component.rename();
+    expect(music.renamePlaylist).not.toHaveBeenCalled();
+    expect(component.renaming).toBeNull();
+    component.renaming = ' Party ';
+    component.rename();
+    expect(music.renamePlaylist).toHaveBeenCalledOnceWith(4, 'Party');
+    expect([list.name, component.playlists[0].name, component.renaming]).toEqual(['Party', 'Party', null]);
+    music.renamePlaylist.and.returnValue(throwError(() => new Error()));
+    component.renaming = 'Other';
+    component.rename();
+    expect([list.name, component.renaming, component.actionBusy, component.actionError]).toEqual(['Party', 'Other', false, 'PLAYLISTS.ACTION_ERROR']);
   });
 
   it('does nothing when the playlist has no playable tracks', () => {

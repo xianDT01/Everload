@@ -112,7 +112,15 @@
           <span class="mpl-hero-owner" *ngIf="selectedPlaylist.auto"> · {{ 'AUTO.MADE' | translate }}</span>
           <span class="mpl-hero-owner" *ngIf="!selectedPlaylist.auto && !isOwned(selectedPlaylist)"> · {{ 'MUSIC.MODERN_BY_OWNER' | translate: { owner: selectedPlaylist.ownerUsername } }}</span>
         </p>
-        <h2 class="mpl-hero-name">{{ selectedPlaylist.name }}</h2>
+        <h2 class="mpl-hero-name" *ngIf="renaming === null; else nameEditor">{{ selectedPlaylist.name }}
+          <button type="button" class="mpl-rename" *ngIf="isOwned(selectedPlaylist)" (click)="renaming = selectedPlaylist.name" [title]="'COMMON.RENAME' | translate" [attr.aria-label]="'COMMON.RENAME' | translate"><mat-icon>edit</mat-icon></button></h2>
+        <ng-template #nameEditor>
+          <form class="mpl-name-form" (ngSubmit)="rename()">
+            <input name="playlistName" [(ngModel)]="renaming" maxlength="150" #nameInput (keydown.escape)="renaming = null" [attr.aria-label]="'PLAYLISTS.NAME' | translate">
+            <button type="submit" class="mpl-btn-visibility" [disabled]="actionBusy || !renaming?.trim()">{{ 'COMMON.SAVE' | translate }}</button>
+            <button type="button" class="mpl-btn-visibility" (click)="renaming = null">{{ 'COMMON.CANCEL' | translate }}</button>
+          </form>
+        </ng-template>
         <p class="mpl-hero-count">{{ 'MUSIC.MODERN_TRACK_COUNT' | translate: { count: selectedPlaylist.tracks?.length ?? 0 } }}<ng-container *ngIf="totalTime(selectedPlaylist) as time"> · {{ time }}</ng-container></p>
         <div class="mpl-hero-actions">
           <button class="mpl-btn-play-hero" (click)="play(selectedPlaylist)"
@@ -212,7 +220,7 @@
           </div>
         </div>
         <span class="mpl-col-album mpl-track-album">{{ t.album }}</span>
-        <span class="mpl-col-dur mpl-track-dur">{{ fmtDur(t.durationSeconds) }}<small class="mpl-bpm" *ngIf="mix.isOn(selectedPlaylist.id) && mix.bpm(t.nasPathId, t.trackPath) as bpm">{{ bpm }} BPM</small></span>
+        <span class="mpl-col-dur mpl-track-dur">{{ fmtDur(t.durationSeconds) }}<small class="mpl-bpm" *ngIf="mix.isOn(selectedPlaylist.id) && mix.bpm(t.nasPathId, t.trackPath) as bpm">{{ bpm }} BPM<span class="mpl-key" *ngIf="mix.key(t.nasPathId, t.trackPath) as key"> · {{ key }}</span></small></span>
         <button *ngIf="canEditTracks(selectedPlaylist)" class="mpl-col-remove mpl-track-remove"
                 (click)="$event.stopPropagation(); removeTrack(t.id)" [title]="'MUSIC.MODERN_REMOVE_FROM_PLAYLIST' | translate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>

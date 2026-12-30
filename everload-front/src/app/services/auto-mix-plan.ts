@@ -1,9 +1,16 @@
+import { harmony, keyFit } from './auto-mix-harmony';
+
+/** A bar where a song changes, by how many decibels, and how much of each note there is around it. */
+export interface MixMoment { bpm: number; at: number; strength: number; notes: string; }
+
 /** What the server heard in a song, in seconds; a tempo of 0 means no clear pulse. */
 export interface MixPoints {
   startAt: number; endAt: number; bpm: number;
   headBpm: number; headBar: number; tailBpm: number; tailBar: number;
-  /** Where the song gets going and where a strong part ends; 0 or nothing when they are not clear. */
-  riseBpm?: number | null; riseAt?: number | null; fallBpm?: number | null; fallAt?: number | null;
+  /** Where the song gets going and where a strong part ends, the clearest first. */
+  rises?: MixMoment[] | null; falls?: MixMoment[] | null;
+  /** From 0, C major, to 23, B minor; -1 when it is not clear. */
+  tonality?: number | null;
   /** How loud it feels, in decibels. */
   level?: number | null;
 }
@@ -25,6 +32,10 @@ export interface MixPlan {
   echo?: number;
   /** Volume for the song that arrives to sound as loud as the other. */
   gain?: number;
+  /** Tells apart the ways of going from one song to another. */
+  id?: string;
+  /** How good it is expected to sound, next to the other ways. */
+  score?: number;
 }
 
 /** The song that arrives starts silently this much before, to fall exactly on the beat. */
@@ -35,6 +46,8 @@ const WANTED = 8;
 /** Without the endings of the songs there is time for a longer one. */
 const WANTED_CUT = 16;
 const SHORTEST_SONG = 45;
+/** What is heard of a song before leaving it, if possible. */
+const SHORTEST_PART = 60;
 
 /** Of several lengths, the nearest to the one wanted. */
 const closest = (lengths: number[], wanted = WANTED) => lengths.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0];
@@ -46,26 +59,52 @@ export function matchRate(bpm: number, wanted: number): number | null {
   return Math.abs(rate - 1) <= LARGEST_CHANGE ? rate : null;
 }
 
+/** Seconds that two songs can sound together: the worse their notes agree, the fewer. */
+const wantedCut = (fit: number) => fit >= 0.3 ? WANTED_CUT : fit >= 0 ? 8 : 4;
+
 /** From the end of a strong part of one song to where the next one gets going: both fall in the middle of the mix. */
-function planCut(out: MixPoints | null, next: MixPoints | null, from: number): MixPlan | null {
-  if (!out?.fallAt || !out.fallBpm || !next) return null;
-  const { fallAt } = out;
-  const beat = 60 / out.fallBpm;
-  const rate = matchRate(next.riseBpm || next.headBpm, out.fallBpm);
-  if (!rate) {
-    const half = 3;
-    if (fallAt - half < from + LEAD) return null;
-    const enter = next.riseAt && next.riseAt > half ? next.riseAt - half : next.startAt;
-    return { kind: 'blend', start: fallAt - half, enter, seconds: half * 2, rate: 1, beat: 0, echo: beat * 0.75 };
-  }
-  const bar = 240 / (next.riseBpm || next.headBpm);
-  const pulse = Math.min(beat, bar / 4 / rate);
-  const lengths = [4, 8, 16].map(bars => bars * beat * 4).filter(seconds => fallAt - seconds / 2 >= from + LEAD);
+function beatCut(fall: MixMoment, rise: MixMoment | null, next: MixPoints, from: number, fit: number): MixPlan | null {
+  const bpm = rise?.bpm || next.headBpm;
+  const rate = matchRate(bpm, fall.bpm);
+  if (!rate) return null;
+  const beat = 60 / fall.bpm;
+  const bar = 240 / bpm;
+  const lengths = [2, 4, 8, 16].map(bars => bars * beat * 4)
+    .filter(seconds => fall.at - seconds / 2 >= from + LEAD && (!rise || rise.at - seconds / 2 * rate >= SHORTEST_LEAD * rate));
   if (!lengths.length) return null;
-  const rises = lengths.filter(seconds => (next.riseAt || 0) - seconds / 2 * rate >= SHORTEST_LEAD * rate);
-  const seconds = closest(rises.length ? rises : lengths, WANTED_CUT);
-  const enter = rises.length ? next.riseAt! - seconds / 2 * rate : next.headBar + Math.max(0, Math.ceil((SHORTEST_LEAD * rate - next.headBar) / bar)) * bar;
-  return { kind: 'beat', start: fallAt - seconds / 2, enter, seconds, rate, beat: pulse };
+  const seconds = closest(lengths, wantedCut(fit));
+  const enter = rise ? rise.at - seconds / 2 * rate : next.headBar + Math.max(0, Math.ceil((SHORTEST_LEAD * rate - next.headBar) / bar)) * bar;
+  return { kind: 'beat', start: fall.at - seconds / 2, enter, seconds, rate, beat: Math.min(beat, bar / 4 / rate) };
+}
+
+/** The song that leaves goes away in an echo just when the next one gets going. */
+function echoCut(fall: MixMoment, rise: MixMoment | null, next: MixPoints, from: number): MixPlan | null {
+  const half = 3;
+  if (fall.at - half < from + LEAD) return null;
+  const enter = rise && rise.at > half ? rise.at - half : next.startAt;
+  return { kind: 'blend', start: fall.at - half, enter, seconds: half * 2, rate: 1, beat: 0, echo: 45 / fall.bpm };
+}
+
+/** Every way of going from one song to the next without hearing them whole, the best first. [entered] is the second in
+ *  which the song that leaves began to be heard. */
+function planCuts(out: MixPoints | null, next: MixPoints | null, from: number, entered: number): MixPlan[] {
+  if (!out?.falls?.length || !next) return [];
+  const plans: MixPlan[] = [];
+  const rises = next.rises?.length ? next.rises : [null];
+  const clearest = (moments: (MixMoment | null)[]) => Math.max(1, ...moments.map(moment => moment?.strength ?? 0));
+  for (const fall of out.falls) {
+    for (const rise of rises) {
+      const fit = (harmony(fall.notes, rise?.notes) + keyFit(out.tonality, next.tonality)) / 2;
+      const clear = 0.7 * fall.strength / clearest(out.falls) + 0.7 * (rise?.strength ?? 0) / clearest(rises)
+        - 2 * Math.max(0, 1 - (fall.at - entered) / SHORTEST_PART);
+      const id = `${Math.round(fall.at)}>${Math.round(rise?.at ?? 0)}`;
+      const beat = beatCut(fall, rise, next, from, fit);
+      if (beat) plans.push({ ...beat, id, score: clear + fit - 0.4 * Math.abs(beat.rate - 1) / LARGEST_CHANGE - (beat.seconds < wantedCut(fit) * 0.6 ? 0.3 : 0) });
+      const echo = echoCut(fall, rise, next, from);
+      if (echo) plans.push({ ...echo, id: id + 'e', score: clear - 1.5 });
+    }
+  }
+  return plans.sort((a, b) => b.score! - a.score!);
 }
 
 /** Seconds of silence of a mix: fewer when the song that arrives has not so many before that point. */
@@ -77,23 +116,40 @@ export function matchLevel(out: MixPoints | null, next: MixPoints | null): numbe
   return Math.max(0.45, Math.min(1.25, 10 ** ((out.level - next.level) / 20)));
 }
 
-/** How to go from one song to the next, or null when there is no room for it. [from] is the earliest moment to start.
- *  Unless they are heard [whole], songs are left and entered at their best moments. */
-export function planMix(out: MixPoints | null, next: MixPoints | null, duration: number, nextDuration: number, from = 0, whole = true): MixPlan | null {
+/**
+ * How to go from one song to the next, or null when there is no room for it. [from] is the earliest moment to start.
+ * Unless they are heard [whole], songs are left and entered at their best moments. The ways in [disliked] are left for
+ * when there is no other.
+ */
+export function planMix(out: MixPoints | null, next: MixPoints | null, duration: number, nextDuration: number, from = 0, whole = true,
+  entered = 0, disliked: string[] = []): MixPlan | null {
   if (duration < SHORTEST_SONG || (nextDuration > 0 && nextDuration < SHORTEST_SONG)) return null;
-  const cut = whole ? null : planCut(out, next, from);
-  if (cut) return cut;
+  const all = [...(whole ? [] : planCuts(out, next, from, entered)), ...planEnds(out, next, duration, from)];
+  const fresh = all.filter(plan => !disliked.includes(plan.id!));
+  // A way that shares a moment with one that was not liked may well have the same problem.
+  const moments = disliked.flatMap(id => /^\d+>\d+/.test(id) ? [id.split('>')[0] + '>', '>' + parseInt(id.split('>')[1])] : []);
+  const doubts = (plan: MixPlan) => moments.filter(moment => plan.id!.startsWith(moment) || plan.id!.replace('e', '').endsWith(moment)).length * 0.4;
+  const best = (plans: MixPlan[]) => [...plans].sort((a, b) => b.score! - doubts(b) - a.score! + doubts(a))[0];
+  return best(fresh) ?? all.find(plan => plan.id === disliked[0]) ?? all[0] ?? null;
+}
+
+/** From the end of a song to the beginning of the next one. */
+function planEnds(out: MixPoints | null, next: MixPoints | null, duration: number, from: number): MixPlan[] {
   const end = Math.min(out?.endAt || duration, duration - 0.3);
   const rate = out && next ? matchRate(next.headBpm, out.tailBpm) : null;
+  const plans: MixPlan[] = [];
   if (rate) {
     const beat = 60 / out!.tailBpm;
     const bar = beat * 4;
-    const seconds = closest([2, 4, 8].map(bars => bars * bar));
-    const start = out!.tailBar + Math.floor((end - seconds - out!.tailBar) / bar + 1e-6) * bar;
     const nextBar = 240 / next!.headBpm;
     const early = Math.max(0, Math.ceil((SHORTEST_LEAD * rate - next!.headBar) / nextBar));
-    if (start >= from + LEAD) {
-      return { kind: 'beat', start, enter: next!.headBar + early * nextBar, seconds, rate, beat: Math.min(beat, 60 / (next!.headBpm * rate)) };
+    const clash = keyFit(out!.tonality, next!.tonality) < 0;
+    for (const wanted of clash ? [4, WANTED] : [WANTED, 4]) {
+      const seconds = closest([2, 4, 8].map(bars => bars * bar), wanted);
+      const start = out!.tailBar + Math.floor((end - seconds - out!.tailBar) / bar + 1e-6) * bar;
+      if (start < from + LEAD || plans.some(plan => plan.seconds === seconds)) continue;
+      plans.push({ kind: 'beat', start, enter: next!.headBar + early * nextBar, seconds, rate, beat: Math.min(beat, 60 / (next!.headBpm * rate)),
+        id: 'end' + Math.round(seconds / bar), score: -2 - plans.length / 10 });
     }
   }
   // Two different rhythms sound together as little as possible.
@@ -101,7 +157,8 @@ export function planMix(out: MixPoints | null, next: MixPoints | null, duration:
   const wanted = !out || !next || clash ? 6 : WANTED;
   const start = Math.max(from, end - wanted);
   const seconds = Math.min(wanted, end - start);
-  return seconds < 2 ? null : { kind: 'blend', start, enter: next?.startAt ?? 0, seconds, rate: 1, beat: 0 };
+  if (seconds >= 2) plans.push({ kind: 'blend', start, enter: next?.startAt ?? 0, seconds, rate: 1, beat: 0, id: 'end', score: -3 });
+  return plans;
 }
 
 /** Whole beats aside, how far one song is ahead of the other. */

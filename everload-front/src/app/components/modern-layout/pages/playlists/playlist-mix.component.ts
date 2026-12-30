@@ -18,7 +18,10 @@ const name = (track: any): string => track?.title || track?.name || '';
     .pm div { flex: 1; min-width: 0; }
     strong, small { display: block; overflow: hidden; text-overflow: ellipsis; }
     strong { font-size: 13px; white-space: nowrap; }
-    .pm .pm-how { flex: 0 0 100%; display: flex; gap: 6px; }
+    .pm .pm-how { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+    .pm .pm-how button { display: inline-flex; align-items: center; gap: 5px; }
+    .pm .pm-how button mat-icon { width: 16px; height: 16px; font-size: 16px; }
+    .pm .pm-how small { margin: 0; white-space: normal; }
     .pm .pm-how button { padding: 6px 12px; font-weight: 600; color: var(--ml-muted); background: color-mix(in srgb, var(--ml-text) 8%, transparent); }
     .pm .pm-how button.on { color: var(--ml-text); background: color-mix(in srgb, var(--ml-accent) 40%, transparent); }
     small { margin-top: 2px; font-size: 12px; color: var(--ml-muted); }
@@ -34,6 +37,22 @@ const name = (track: any): string => track?.title || track?.name || '';
         <small *ngIf="view.title">{{ 'AUTO_MIX.' + view.key | translate: view }}</small>
       </div>
       <button type="button" *ngIf="view.key === 'SOON'" [disabled]="view.near" (click)="mix.hear()">{{ 'AUTO_MIX.HEAR' | translate }}</button>
+      <div class="pm-how" *ngIf="view.title">
+        <ng-container [ngSwitch]="mix.recent">
+          <button type="button" *ngSwitchCase="'fresh'" (click)="mix.dislike()"><mat-icon aria-hidden="true">thumb_down</mat-icon>{{ 'AUTO_MIX.DISLIKE' | translate }}</button>
+          <ng-container *ngSwitchCase="'judged'">
+            <small role="status">{{ 'AUTO_MIX.DISLIKED' | translate }}</small>
+            <button type="button" (click)="mix.replay()">{{ 'AUTO_MIX.REPLAY' | translate }}</button>
+          </ng-container>
+          <ng-container *ngSwitchDefault><button type="button" *ngIf="view.key === 'SOON'" [disabled]="view.near" (click)="mix.dislike()">{{ 'AUTO_MIX.OTHER' | translate }}</button></ng-container>
+        </ng-container>
+      </div>
+      <div class="pm-how">
+        <button type="button" [class.on]="mix.smart" [attr.aria-pressed]="mix.smart" [title]="'AUTO_MIX.SMART_HINT' | translate" (click)="mix.setSmart(!mix.smart)">
+          <mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ 'AUTO_MIX.SMART' | translate }}</button>
+        <small *ngIf="mix.waiting">{{ 'AUTO_MIX.LISTENING' | translate: { left: mix.waiting } }}</small>
+        <small *ngIf="mix.smart && !mix.waiting">{{ 'AUTO_MIX.SMART_ON' | translate }}</small>
+      </div>
       <div class="pm-how" role="group">
         <button type="button" *ngFor="let whole of [false, true]" [class.on]="mix.whole === whole" [attr.aria-pressed]="mix.whole === whole"
                 (click)="mix.setWhole(whole)">{{ (whole ? 'AUTO_MIX.WHOLE' : 'AUTO_MIX.BEST') | translate }}</button>

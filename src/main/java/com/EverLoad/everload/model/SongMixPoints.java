@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.List;
+
 /** What the automatic mix needs to know about a song, in seconds. A tempo of 0 means that it has no clear pulse. */
 @Entity
 @Table(name = "song_mix_points", uniqueConstraints = @UniqueConstraint(columnNames = {"nasPathId", "relativePath"}))
@@ -40,11 +42,16 @@ public class SongMixPoints {
     private double tailBpm;
     private double tailBar;
     // Added later: empty in the songs heard before.
-    /** Where the song gets going and where a strong part of it ends. */
-    private Double riseBpm;
-    private Double riseAt;
-    private Double fallBpm;
-    private Double fallAt;
+    /** Where the song gets going, the clearest first. */
+    @Column(length = 1000)
+    @Convert(converter = MixMoment.Column.class)
+    private List<MixMoment> rises;
+    /** Where a strong part of it ends, the clearest first. */
+    @Column(length = 1000)
+    @Convert(converter = MixMoment.Column.class)
+    private List<MixMoment> falls;
+    /** From 0, C major, to 23, B minor; -1 when it is not clear. */
+    private Integer tonality;
     /** How loud it feels, in decibels. */
     private Double level;
 }
