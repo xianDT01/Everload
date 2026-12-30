@@ -22,7 +22,7 @@ class UserDeletionIntegrationTest {
                 .setProperty("hibernate.physical_naming_strategy", "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy");
         for (Class<?> entity : new Class<?>[]{User.class, PlaybackHistory.class, FavoriteTrack.class, SnakeScore.class, MusicRoom.class,
                 Notification.class, ArtistProfile.class, Playlist.class, PlaylistTrack.class, PlaylistCollaborator.class,
-                ChatGroup.class, ChatMessage.class, ChatGroupRead.class, GroupMember.class, PersonalChatSticker.class, StickerPack.class, PersistentSession.class, ChatReaction.class, AccountSession.class})
+                ChatGroup.class, ChatMessage.class, ChatGroupRead.class, GroupMember.class, PersonalChatSticker.class, StickerPack.class, PersistentSession.class, ChatReaction.class, AccountSession.class, MixTaste.class})
             config.addAnnotatedClass(entity);
         factory = config.buildSessionFactory();
     }
@@ -47,6 +47,7 @@ class UserDeletionIntegrationTest {
                 em.persist(PlaybackHistory.builder().user(user).trackPath("song.mp3").title("Song").artist("Artist").nasPathId(1L).completed(true).build());
                 em.persist(FavoriteTrack.builder().user(user).trackPath("song.mp3").title("Song").nasPathId(1L).build());
                 MusicRoom room = new MusicRoom(); room.setId("room" + user.getId()); room.setOwnerId(user.getId()); room.setState("{}"); em.persist(room);
+                em.persist(MixTaste.builder().userId(user.getId()).pairHash("x").pair("a>b").taste("{}").changedAt(Instant.now()).build());
                 em.persist(SnakeScore.builder().user(user).score(100).build());
                 em.persist(Notification.builder().user(user).type("test").title("Notice").build());
                 em.persist(ArtistProfile.builder().user(user).name("Artist " + user.getUsername()).build());
@@ -70,7 +71,7 @@ class UserDeletionIntegrationTest {
             new UserService(users, mock(PresenceService.class), new UserDeletionRepository(em)).deleteUser(removed.getId());
             em.flush(); em.clear();
             assertNull(em.find(User.class, removed.getId())); assertNotNull(em.find(User.class, kept.getId()));
-            for (String entity : new String[]{"PlaybackHistory", "FavoriteTrack", "SnakeScore", "Notification", "ArtistProfile"})
+            for (String entity : new String[]{"PlaybackHistory", "FavoriteTrack", "SnakeScore", "MixTaste", "Notification", "ArtistProfile"})
                 assertEquals(1L, em.createQuery("select count(e) from " + entity + " e", Long.class).getSingleResult(), entity);
             assertEquals(0L, em.createQuery("select count(c) from PlaylistCollaborator c", Long.class).getSingleResult());
             assertEquals(1L, em.createQuery("select count(t) from PlaylistTrack t", Long.class).getSingleResult());

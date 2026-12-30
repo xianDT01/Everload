@@ -48,6 +48,8 @@ const WANTED_CUT = 16;
 const SHORTEST_SONG = 45;
 /** What is heard of a song before leaving it, if possible. */
 const SHORTEST_PART = 60;
+/** What a length that is not the most suitable loses. */
+const OTHER_LENGTH = 0.6;
 
 /** Of several lengths, the nearest to the one wanted. */
 const closest = (lengths: number[], wanted = WANTED) => lengths.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0];
@@ -63,18 +65,19 @@ export function matchRate(bpm: number, wanted: number): number | null {
 const wantedCut = (fit: number) => fit >= 0.3 ? WANTED_CUT : fit >= 0 ? 8 : 4;
 
 /** From the end of a strong part of one song to where the next one gets going: both fall in the middle of the mix. */
-function beatCut(fall: MixMoment, rise: MixMoment | null, next: MixPoints, from: number, fit: number): MixPlan | null {
+function beatCut(fall: MixMoment, rise: MixMoment | null, next: MixPoints, from: number, fit: number): MixPlan[] {
   const bpm = rise?.bpm || next.headBpm;
   const rate = matchRate(bpm, fall.bpm);
-  if (!rate) return null;
+  if (!rate) return [];
   const beat = 60 / fall.bpm;
   const bar = 240 / bpm;
   const lengths = [2, 4, 8, 16].map(bars => bars * beat * 4)
     .filter(seconds => fall.at - seconds / 2 >= from + LEAD && (!rise || rise.at - seconds / 2 * rate >= SHORTEST_LEAD * rate));
-  if (!lengths.length) return null;
-  const seconds = closest(lengths, wantedCut(fit));
-  const enter = rise ? rise.at - seconds / 2 * rate : next.headBar + Math.max(0, Math.ceil((SHORTEST_LEAD * rate - next.headBar) / bar)) * bar;
-  return { kind: 'beat', start: fall.at - seconds / 2, enter, seconds, rate, beat: Math.min(beat, bar / 4 / rate) };
+  const first = next.headBar + Math.max(0, Math.ceil((SHORTEST_LEAD * rate - next.headBar) / bar)) * bar;
+  // The most suitable length goes first; the others are for whom likes them.
+  closest(lengths, wantedCut(fit));
+  return lengths.map(seconds => ({ kind: 'beat', start: fall.at - seconds / 2, enter: rise ? rise.at - seconds / 2 * rate : first, seconds, rate,
+    beat: Math.min(beat, bar / 4 / rate) }));
 }
 
 /** The song that leaves goes away in an echo just when the next one gets going. */
@@ -98,8 +101,8 @@ function planCuts(out: MixPoints | null, next: MixPoints | null, from: number, e
       const clear = 0.7 * fall.strength / clearest(out.falls) + 0.7 * (rise?.strength ?? 0) / clearest(rises)
         - 2 * Math.max(0, 1 - (fall.at - entered) / SHORTEST_PART);
       const id = `${Math.round(fall.at)}>${Math.round(rise?.at ?? 0)}`;
-      const beat = beatCut(fall, rise, next, from, fit);
-      if (beat) plans.push({ ...beat, id, score: clear + fit - 0.4 * Math.abs(beat.rate - 1) / LARGEST_CHANGE - (beat.seconds < wantedCut(fit) * 0.6 ? 0.3 : 0) });
+      beatCut(fall, rise, next, from, fit).forEach((beat, place) => plans.push({ ...beat, id: place ? `${id}x${Math.round(beat.seconds / beat.beat / 4)}` : id,
+        score: clear + fit - 0.4 * Math.abs(beat.rate - 1) / LARGEST_CHANGE - (place ? OTHER_LENGTH * place : beat.seconds < wantedCut(fit) * 0.6 ? 0.3 : 0) }));
       const echo = echoCut(fall, rise, next, from);
       if (echo) plans.push({ ...echo, id: id + 'e', score: clear - 1.5 });
     }
@@ -119,17 +122,19 @@ export function matchLevel(out: MixPoints | null, next: MixPoints | null): numbe
 /**
  * How to go from one song to the next, or null when there is no room for it. [from] is the earliest moment to start.
  * Unless they are heard [whole], songs are left and entered at their best moments. The ways in [disliked] are left for
- * when there is no other.
+ * when there is no other, and [lean] says how much the person usually likes the ones of each kind.
  */
 export function planMix(out: MixPoints | null, next: MixPoints | null, duration: number, nextDuration: number, from = 0, whole = true,
-  entered = 0, disliked: string[] = []): MixPlan | null {
+  entered = 0, disliked: string[] = [], lean: (plan: MixPlan) => number = () => 0): MixPlan | null {
   if (duration < SHORTEST_SONG || (nextDuration > 0 && nextDuration < SHORTEST_SONG)) return null;
   const all = [...(whole ? [] : planCuts(out, next, from, entered)), ...planEnds(out, next, duration, from)];
   const fresh = all.filter(plan => !disliked.includes(plan.id!));
   // A way that shares a moment with one that was not liked may well have the same problem.
-  const moments = disliked.flatMap(id => /^\d+>\d+/.test(id) ? [id.split('>')[0] + '>', '>' + parseInt(id.split('>')[1])] : []);
-  const doubts = (plan: MixPlan) => moments.filter(moment => plan.id!.startsWith(moment) || plan.id!.replace('e', '').endsWith(moment)).length * 0.4;
-  const best = (plans: MixPlan[]) => [...plans].sort((a, b) => b.score! - doubts(b) - a.score! + doubts(a))[0];
+  const moments = (id: string) => /^(\d+)>(\d+)/.exec(id)?.slice(1) ?? [];
+  const refused = disliked.map(moments);
+  const doubts = ([leaves, enters]: string[]) => 0.4 * refused.filter(([left]) => left && left === leaves).length + 0.4 * refused.filter(([, entered]) => entered && entered === enters).length;
+  const value = new Map(fresh.map(plan => [plan, plan.score! + lean(plan) - doubts(moments(plan.id!))]));
+  const best = (plans: MixPlan[]) => [...plans].sort((a, b) => value.get(b)! - value.get(a)!)[0];
   return best(fresh) ?? all.find(plan => plan.id === disliked[0]) ?? all[0] ?? null;
 }
 

@@ -1,16 +1,20 @@
 import { discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { AutoMixService } from './auto-mix.service';
+import { MixTasteService } from './mix-taste.service';
 
 describe('AutoMixService', () => {
   let music: any;
   let player: any;
   let next: any;
+  let taste: any;
+  const pair = '1:a.mp3>2:b.mp3';
   const song = (path: string, extra: object = {}) => ({ path, mixList: '7', duration: 200, ...extra });
   const state = (extra: object) => { player.state = { ...player.state, ...extra }; player.state$.next(player.state); };
 
   beforeEach(() => {
     localStorage.removeItem('ev_auto_mix');
+    taste = new MixTasteService({ get: () => of([]), put: () => of(null) } as any, {} as any, { currentUser$: of({ username: 'ana' }) } as any);
     const first = { currentTrack: song('a.mp3'), pathId: 1, currentTime: 10, duration: 200, playing: true };
     player = { state: first, state$: new BehaviorSubject(first), mixing$: new BehaviorSubject(false), canMix: true,
       readyMix: jasmine.createSpy('readyMix'), prepareMix: jasmine.createSpy('prepareMix'), cancelMix: jasmine.createSpy('cancelMix'),
@@ -19,22 +23,22 @@ describe('AutoMixService', () => {
     music = { queue$: new Subject(), queueSnapshot: { tracks: [], pathId: 1, index: -1 }, shuffle: false, mainPlayer: player, remote: null, interceptTrackEnd: null, repeat: 'none', peekNextTrack: () => next && { track: next, pathId: 2 },
       shouldUseHls: () => false, mixedInto: jasmine.createSpy('mixedInto'), getMixPoints: jasmine.createSpy('getMixPoints').and.returnValue(throwError(() => new Error())) };
   });
-  afterEach(() => ['ev_auto_mix', 'ev_auto_mix_whole', 'ev_auto_mix_smart', 'ev_auto_mix_disliked', 'ev_auto_mix_liked'].forEach(key => localStorage.removeItem(key)));
+  afterEach(() => ['ev_auto_mix', 'ev_auto_mix_whole', 'ev_auto_mix_smart'].forEach(key => localStorage.removeItem(key)));
 
   it('mixes only the playlists that have it on, and remembers them', () => {
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     expect(music.mixes()).toBeFalse();
     mix.toggle(7);
     expect([mix.isOn(7), mix.isOn('7'), mix.isOn(8), mix.isOn(null), music.mixes()]).toEqual([true, true, false, false, true]);
-    expect(new AutoMixService({ queue$: of(), mainPlayer: { ...player, state: {}, state$: of({}) } } as any).isOn(7)).toBeTrue();
+    expect(new AutoMixService({ queue$: of(), mainPlayer: { ...player, state: {}, state$: of({}) } } as any, taste).isOn(7)).toBeTrue();
     mix.toggle('7');
     expect([mix.isOn(7), music.mixes()]).toEqual([false, false]);
     localStorage.setItem('ev_auto_mix', '{bad');
-    expect(new AutoMixService(music).isOn(7)).toBeFalse();
+    expect(new AutoMixService(music, taste).isOn(7)).toBeFalse();
   });
 
   it('leaves alone what cannot or should not be mixed', () => {
-    new AutoMixService(music).toggle(7);
+    new AutoMixService(music, taste).toggle(7);
     const without = (change: () => void, back: () => void) => { change(); expect(music.mixes()).toBeFalse(); back(); expect(music.mixes()).toBeTrue(); };
     without(() => music.remote = {}, () => music.remote = null);
     without(() => music.interceptTrackEnd = () => true, () => music.interceptTrackEnd = null);
@@ -47,7 +51,7 @@ describe('AutoMixService', () => {
   });
 
   it('prepares the next song in time and starts at the exact moment', fakeAsync(() => {
-    new AutoMixService(music).toggle(7);
+    new AutoMixService(music, taste).toggle(7);
     expect(music.getMixPoints.calls.allArgs()).toEqual([[1, 'a.mp3'], [2, 'b.mp3']]);
     state({ currentTime: 100 });
     expect(player.prepareMix).not.toHaveBeenCalled();
@@ -66,7 +70,7 @@ describe('AutoMixService', () => {
   it('says what comes next and jumps to just before the mix', () => {
     player.seek = jasmine.createSpy('seek');
     player.play = jasmine.createSpy('play');
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     mix.hear();
     expect([mix.next, player.seek.calls.count()]).toEqual([null, 0]);
     mix.toggle(7);
@@ -81,18 +85,18 @@ describe('AutoMixService', () => {
 
   it('leaves songs at their best moment unless they are wanted whole', () => {
     music.getMixPoints.and.returnValue(of({ startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150, rises: [{ bpm: 120, at: 30, strength: 9, notes: '900050070000' }], falls: [{ bpm: 120, at: 110, strength: 9, notes: '900050070000' }] }));
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     mix.toggle(7);
     state({ currentTime: 11 });
     expect(mix.next!.mix!.start).toBe(102);
     mix.setWhole(true);
     state({ currentTime: 12 });
     expect(mix.next!.mix!.start).toBeGreaterThan(180);
-    expect(new AutoMixService(music).whole).toBeTrue();
+    expect(new AutoMixService(music, taste).whole).toBeTrue();
   });
 
   it('asks for exact copies of the songs it mixes and lets the one that arrives settle by itself', () => {
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     expect(music.exact(song('a.mp3'))).toBeFalse();
     mix.toggle(7);
     expect([music.exact(song('a.mp3')), music.exact(song('a.wma')), music.exact(song('a.mp3', { mixList: '8' }))]).toEqual([true, false, false]);
@@ -105,7 +109,7 @@ describe('AutoMixService', () => {
   it('mixes a queue made before Auto-Mix when it knows its playlist', () => {
     const old = (path: string) => song(path, { mixList: undefined, playlist: { id: 7, name: 'L' } });
     next = old('b.mp3');
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     state({ currentTrack: old('a.mp3') });
     mix.toggle(7);
     expect([music.mixes(), mix.mixes(player.state.currentTrack), mix.mixes(null)]).toEqual([true, true, false]);
@@ -113,7 +117,7 @@ describe('AutoMixService', () => {
 
   it('finds out the tempo of the songs it can, one by one, and goes on after a failure', () => {
     music.getMixPoints.and.callFake((_: number, path: string) => path === 'bad.mp3' ? throwError(() => new Error()) : of({ bpm: 123.6 }));
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     const tracks = [{ trackPath: 'bad.mp3', nasPathId: 1 }, { trackPath: 'v', source: 'ytmusic' }, { trackPath: 'gone.mp3', available: false },
       { trackPath: 'set.mp3', durationSeconds: 4000 }, { trackPath: 'c.mp3', nasPathId: 1 }];
     mix.listen(tracks);
@@ -126,82 +130,81 @@ describe('AutoMixService', () => {
   const moment = (at: number) => ({ bpm: 120, at, strength: 9, notes: '900050070000' });
   const cuts = { startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150, rises: [moment(30)], falls: [moment(110), moment(140)] };
 
-  it('tries another way when a mix is not liked, remembers it and lets it be heard', fakeAsync(() => {
+  /** Plays until the next mix, which arrives in `next`. */
+  const mixNow = (service: AutoMixService) => {
+    const from = player.state.currentTrack;
+    state({ currentTime: service.next!.mix!.start - 3.1 });
+    tick(500);
+    player.startMix.calls.mostRecent().args[1]();
+    return from;
+  };
+
+  it('asks about the last mix and lets another one be heard when it was not liked', fakeAsync(() => {
     music.getMixPoints.and.returnValue(of(cuts));
     music.setQueue = jasmine.createSpy('setQueue');
     player.seek = jasmine.createSpy('seek');
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     mix.toggle(7);
     state({ currentTime: 11 });
-    const first = mix.next!.mix!.id;
-    mix.dislike();
-    const second = mix.next!.mix!.id;
-    expect(second).not.toBe(first);
-    // The same person another day.
-    const state$ = new BehaviorSubject(player.state);
-    const later = new AutoMixService({ ...music, mainPlayer: { ...player, state$ } });
-    state$.next(player.state);
-    expect(later.next!.mix!.id).toBe(second);
-
-    expect(mix.recent).toBeNull();
-    const [from, arrives] = [player.state.currentTrack, next];
-    state({ currentTime: mix.next!.mix!.start - 3.1 });
-    tick(500);
-    player.startMix.calls.mostRecent().args[1]();
+    const first = mix.next!.mix!.id!;
+    mix.judge(false);
+    expect([mix.recent, taste.of(pair).disliked]).toEqual([null, []]);
+    const from = mixNow(mix);
     expect(mix.recent).toBe('fresh');
-    mix.dislike();
-    expect(mix.recent).toBe('disliked');
-    music.queueSnapshot = { tracks: [from, arrives], pathId: 1, index: 1 };
+    mix.judge(false);
+    expect([mix.recent, taste.of(pair).disliked]).toEqual(['disliked', [{ id: first, style: 'long' }]]);
+    music.queueSnapshot = { tracks: [from, next], pathId: 1, index: 1 };
     mix.replay();
-    expect(music.setQueue).toHaveBeenCalledWith(1, [from, arrives], 0);
+    expect(music.setQueue).toHaveBeenCalledWith(1, [from, next], 0);
     expect(mix.recent).toBeNull();
-    state({ currentTrack: arrives, currentTime: 5 });
+    state({ currentTrack: next, currentTime: 5 });
     expect(player.seek).not.toHaveBeenCalled();
     state({ currentTrack: from, currentTime: 0.1 });
     expect(player.seek).toHaveBeenCalled();
-    expect([first, second]).not.toContain(mix.next!.mix!.id);
-    localStorage.setItem('ev_auto_mix_disliked', '{bad');
-    expect(() => new AutoMixService(music)).not.toThrow();
+    expect(mix.next!.mix!.id).not.toBe(first);
     discardPeriodicTasks();
   }));
 
-  it('keeps a mix that was liked exactly as it was', fakeAsync(() => {
+  it('repeats a mix that was liked but sometimes tries something new', fakeAsync(() => {
+    const luck = spyOn(Math, 'random').and.returnValue(0.9);
     music.getMixPoints.and.returnValue(of(cuts));
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     mix.toggle(7);
     state({ currentTime: 11 });
-    mix.like();
-    expect(localStorage.getItem('ev_auto_mix_liked')).toBeNull();
     const liked = { ...mix.next!.mix! };
-    state({ currentTime: liked.start - 3.1 });
-    tick(500);
-    player.startMix.calls.mostRecent().args[1]();
-    mix.like();
+    expect(mix.coming).toBeNull();
+    const from = mixNow(mix);
+    mix.judge(true);
     expect(mix.recent).toBe('liked');
 
-    // Another day, even if the server now finds better moments.
-    music.getMixPoints.and.returnValue(of({ ...cuts, falls: [moment(150)], rises: [moment(50)] }));
-    const later = (currentTime: number) => {
-      const state$ = new BehaviorSubject({ ...player.state, currentTime });
-      const service = new AutoMixService({ ...music, mainPlayer: { ...player, state$, state: state$.value } } as any);
-      state$.next(state$.value);
-      return service;
-    };
-    const again = later(12);
-    expect(again.next!.mix).toEqual(jasmine.objectContaining({ start: liked.start, enter: liked.enter, seconds: liked.seconds, id: liked.id }));
-    expect(again.favourite).toBeTrue();
-    // Too late for it, or when songs are wanted whole, there is another one.
-    expect(later(liked.start + 5).next!.mix!.id).not.toBe(liked.id);
-    localStorage.setItem('ev_auto_mix_whole', 'true');
-    expect(later(12).next!.mix!.id).toContain('end');
-    localStorage.removeItem('ev_auto_mix_whole');
-    again.dislike();
-    expect(again.favourite).toBeFalse();
-    expect(localStorage.getItem('ev_auto_mix_liked')).toBe('[]');
-    localStorage.setItem('ev_auto_mix_liked', '[["1:a.mp3>2:b.mp3",{"start":"x"}],5]');
-    expect(later(12).favourite).toBeFalse();
+    const again = (currentTime = 11) => { state({ currentTrack: song('z.mp3') }); state({ currentTrack: from, currentTime }); return mix.next!.mix!; };
+    expect([again().id, mix.coming]).toEqual([liked.id, 'liked']);
+    luck.and.returnValue(0.1);
+    const other = again().id;
+    expect([other === liked.id, mix.coming]).toEqual([false, 'new']);
+    state({ currentTime: 60 }); // moving inside the song does not change what was decided
+    expect(mix.next!.mix!.id).toBe(other);
+    // Another one only this time: it is not an opinion.
+    mix.other();
+    expect([other, liked.id]).not.toContain(mix.next!.mix!.id);
+    expect(taste.of(pair).disliked).toEqual([]);
+    luck.and.returnValue(0.9);
+    expect(again(liked.start + 5).id).not.toBe(liked.id);
+    mix.setWhole(true);
+    expect(again().id).toContain('end');
     discardPeriodicTasks();
   }));
+
+  it('changes with the taste of the person and waits for it', () => {
+    music.getMixPoints.and.returnValue(of(cuts));
+    const mix = new AutoMixService(music, taste);
+    mix.toggle(7);
+    state({ currentTime: 11 });
+    expect(mix.next!.mix!.seconds).toBe(16);
+    taste.lean = (plan: any) => plan.seconds === 8 ? 0.9 : 0;
+    taste.changed$.next();
+    expect(mix.next!.mix!.seconds).toBe(8);
+  });
 
   it('plays the queue in the order that mixes best and puts it back', fakeAsync(() => {
     const bpm: Record<string, number> = { 'a.mp3': 120, 'b.mp3': 90, 'c.mp3': 122, 'd.mp3': 91 };
@@ -212,7 +215,7 @@ describe('AutoMixService', () => {
     music.toggleShuffle = () => music.shuffle = !music.shuffle;
     music.shuffle = true;
     queue(0);
-    const mix = new AutoMixService(music);
+    const mix = new AutoMixService(music, taste);
     mix.toggle(7);
     mix.setSmart(true);
     tick();
@@ -247,7 +250,7 @@ describe('AutoMixService', () => {
     const points = { startAt: 0.4, endAt: 196, bpm: 120, headBpm: 120, headBar: 0.5, tailBpm: 120, tailBar: 150 };
     music.getMixPoints.and.returnValue(of(points));
     player.startMix.and.returnValue(false);
-    new AutoMixService(music).toggle(7);
+    new AutoMixService(music, taste).toggle(7);
     state({ currentTime: 186.5, playing: false });
     tick(1000);
     expect(player.startMix).not.toHaveBeenCalled();

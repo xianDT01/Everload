@@ -24,6 +24,7 @@ public class UserDeletionRepository {
         mutate("delete from Playlist p where p.user.id = :id", id);
         mutate("delete from PlaybackHistory h where h.user.id = :id", id);
         mutate("delete from FavoriteTrack f where f.user.id = :id", id);
+        mutate("delete from MixTaste t where t.userId = :id", id);
         mutate("delete from SnakeScore s where s.user.id = :id", id);
         mutate("delete from MusicRoom r where r.ownerId = :id", id);
         mutate("delete from Notification n where n.user.id = :id", id);
