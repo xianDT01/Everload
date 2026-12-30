@@ -18,6 +18,8 @@ describe('Order of an automatic mix', () => {
   it('puts together the songs with a similar tempo and key, from the one that sounds', () => {
     const order = orderForMix([song(120, 0), song(90, 2), song(124, 7), null, song(92, 2), song(121, 21), song(126, 7)]);
     expect(order).toEqual([0, 5, 2, 6, 1, 4, 3]);
+    const kept = orderForMix([song(120, 0), song(90, 2), song(124, 7), null, song(92, 2), song(121, 21), song(126, 7)], (from, to) => from === 2 && to === 1);
+    expect(kept.indexOf(1)).toBe(kept.indexOf(2) + 1);
     expect(orderForMix([])).toEqual([]);
     expect(orderForMix([null, song(120, 0)])).toEqual([0, 1]);
   });

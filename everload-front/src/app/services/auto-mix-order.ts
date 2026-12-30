@@ -2,6 +2,8 @@ import { harmony, keyFit } from './auto-mix-harmony';
 import { MixPoints, matchRate } from './auto-mix-plan';
 
 const PATIENCE_MS = 250;
+/** More than any other reason to separate two songs. */
+const TOGETHER = 20;
 
 /** How badly one song goes after another. */
 export function clash(out: MixPoints, next: MixPoints): number {
@@ -15,12 +17,12 @@ export function clash(out: MixPoints, next: MixPoints): number {
 
 /**
  * The order in which some songs go best one after another, as indexes. The first one stays where it is, and the ones
- * that could not be listened to go last.
+ * that could not be listened to go last. The pairs that go [together] are not split.
  */
-export function orderForMix(songs: (MixPoints | null | undefined)[]): number[] {
+export function orderForMix(songs: (MixPoints | null | undefined)[], together: (from: number, to: number) => boolean = () => false): number[] {
   const known = songs.map((_, index) => index).filter(index => index === 0 || songs[index]);
   const unknown = songs.map((_, index) => index).filter(index => index > 0 && !songs[index]);
-  const cost = known.map(from => known.map(to => songs[from] && songs[to] ? clash(songs[from]!, songs[to]!) : 0));
+  const cost = known.map(from => known.map(to => songs[from] && songs[to] ? clash(songs[from]!, songs[to]!) - (together(from, to) ? TOGETHER : 0) : 0));
   const path = known.length ? [0] : [];
   const left = new Set(known.map((_, place) => place).slice(1));
   while (left.size) {

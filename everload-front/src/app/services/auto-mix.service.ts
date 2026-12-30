@@ -9,7 +9,8 @@ const LISTS_KEY = 'ev_auto_mix';
 const WHOLE_KEY = 'ev_auto_mix_whole';
 const SMART_KEY = 'ev_auto_mix_smart';
 const DISLIKED_KEY = 'ev_auto_mix_disliked';
-const MOST_DISLIKED = 1000;
+const LIKED_KEY = 'ev_auto_mix_liked';
+const MOST_JUDGED = 1000;
 /** A mix can be judged for this long after it. */
 const REMEMBER_MS = 90_000;
 /** The next song starts to download this many seconds before the mix. */
@@ -50,8 +51,10 @@ export class AutoMixService {
   private orderingFor?: MusicMetadataDto[];
   private readonly heard = new WeakSet<MusicMetadataDto>();
   /** Ways of mixing two songs that were not liked. */
-  private readonly disliked = this.readDisliked();
-  private last: { pair: Pair; id: string; until: number; judged: boolean } | null = null;
+  private readonly disliked = this.readPairs<string[]>(DISLIKED_KEY, value => Array.isArray(value));
+  /** The mixes that were liked, to do them always in the same way. */
+  private readonly liked = this.readPairs<MixPlan>(LIKED_KEY, value => value?.start >= 0 && value.seconds > 0 && value.rate > 0 && value.enter >= 0);
+  private last: { pair: Pair; mix: MixPlan; until: number; judged: 'liked' | 'disliked' | null } | null = null;
   private replaying: Pair | null = null;
 
   constructor(private readonly music: MusicService) {
@@ -89,22 +92,50 @@ export class AutoMixService {
     if (!this.music.mainPlayer.state.playing) this.music.mainPlayer.play();
   }
 
-  /** The mix that sounds or has just sounded: `judged` once it was not liked. */
-  get recent(): 'fresh' | 'judged' | null {
-    return !this.last || Date.now() > this.last.until ? null : this.last.judged ? 'judged' : 'fresh';
+  /** The mix that sounds or has just sounded: `fresh` until the person says whether it was liked. */
+  get recent(): 'fresh' | 'liked' | 'disliked' | null {
+    return !this.last || Date.now() > this.last.until ? null : this.last.judged ?? 'fresh';
+  }
+
+  /** Whether the mix that comes next is one that was liked. */
+  get favourite(): boolean {
+    const mix = this.next?.mix;
+    return !!mix && this.liked.get(this.pairKey)?.id === mix.id;
+  }
+
+  /** Does the last mix always like this from now on, and keeps both songs together in the smart order. */
+  like(): void {
+    if (this.recent !== 'fresh') return;
+    const { pair, mix } = this.last!;
+    this.remember(this.liked, LIKED_KEY, pair.key, mix);
+    const others = (this.disliked.get(pair.key) ?? []).filter(id => id !== mix.id);
+    this.remember(this.disliked, DISLIKED_KEY, pair.key, others.length ? others : null);
+    this.last!.judged = 'liked';
+  }
+
+  private remember<T>(pairs: Map<string, T>, name: string, key: string, value: T | null): void {
+    pairs.delete(key);
+    if (value) pairs.set(key, value);
+    if (pairs.size > MOST_JUDGED) pairs.delete(pairs.keys().next().value!);
+    this.save(name, JSON.stringify([...pairs]));
+  }
+
+  /** The way that was liked of mixing two songs, while there is still time for it. */
+  private likedMix(key: string, state: PlayerState): MixPlan | null {
+    const mix = this.liked.get(key);
+    const fits = mix && (!this.whole || mix.id?.startsWith('end')) && mix.start - leadOf(mix) >= state.currentTime && mix.start + mix.seconds <= state.duration;
+    return fits ? { ...mix } : null;
   }
 
   /** Does the last mix, or the one that comes next, in another way from now on. */
   dislike(): void {
     const pair = this.recent === 'fresh' ? this.last!.pair : this.pair();
-    const id = this.recent === 'fresh' ? this.last!.id : this.next?.mix?.id;
+    const id = this.recent === 'fresh' ? this.last!.mix.id : this.next?.mix?.id;
     if (!pair || !id) return;
     const before = this.disliked.get(pair.key) ?? [];
-    this.disliked.delete(pair.key);
-    this.disliked.set(pair.key, [...before.filter(other => other !== id), id]);
-    if (this.disliked.size > MOST_DISLIKED) this.disliked.delete(this.disliked.keys().next().value!);
-    this.save(DISLIKED_KEY, JSON.stringify([...this.disliked]));
-    if (this.recent === 'fresh') { this.last!.judged = true; return; }
+    this.remember(this.disliked, DISLIKED_KEY, pair.key, [...before.filter(other => other !== id), id]);
+    this.remember(this.liked, LIKED_KEY, pair.key, null);
+    if (this.recent === 'fresh') { this.last!.judged = 'disliked'; return; }
     this.music.mainPlayer.cancelMix();
     this.forget();
     this.watch(this.music.mainPlayer.state);
@@ -172,7 +203,8 @@ export class AutoMixService {
     tracks.forEach((track, place) => track.mixPlace ??= place);
     const before = tracks.filter((track, place) => place < current && this.heard.has(track));
     const coming = [tracks[current], ...tracks.filter((track, place) => place !== current && !before.includes(track))];
-    const best = orderForMix(coming.map(track => this.points.get(`${this.pathOf(track)}:${track.path}`)));
+    const names = coming.map(track => `${this.pathOf(track)}:${track.path}`);
+    const best = orderForMix(names.map(name => this.points.get(name)), (from, to) => this.liked.has(`${names[from]}>${names[to]}`));
     music.updateQueue(pathId, [...before, ...best.map(place => coming[place])], before.length);
   }
 
@@ -212,10 +244,10 @@ export class AutoMixService {
     try { return localStorage.getItem(key) === 'true'; } catch { return false; }
   }
 
-  private readDisliked(): Map<string, string[]> {
+  private readPairs<T>(key: string, valid: (value: any) => boolean): Map<string, T> {
     try {
-      const saved = JSON.parse(localStorage.getItem(DISLIKED_KEY) || '[]');
-      return new Map(Array.isArray(saved) ? saved.filter(item => Array.isArray(item) && typeof item[0] === 'string' && Array.isArray(item[1])) : []);
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      return new Map(Array.isArray(saved) ? saved.filter(item => Array.isArray(item) && typeof item[0] === 'string' && valid(item[1])) : []);
     } catch { return new Map(); }
   }
 
@@ -270,7 +302,7 @@ export class AutoMixService {
     const key = `${pair.key}|${!!out}|${!!next}|${state.duration}`;
     if (this.plan?.key !== key) {
       this.forget();
-      this.plan = { key, mix: planMix(out, next, state.duration, pair.next.duration, state.currentTime, this.whole, this.entered, this.disliked.get(pair.key)) };
+      this.plan = { key, mix: this.likedMix(pair.key, state) ?? planMix(out, next, state.duration, pair.next.duration, state.currentTime, this.whole, this.entered, this.disliked.get(pair.key)) };
     }
     if (this.replaying?.track === pair.track && out && next) {
       const wanted = this.replaying.key === pair.key;
@@ -296,7 +328,7 @@ export class AutoMixService {
     // If it is not ready yet, the next look finds a shorter mix with what is left of the song.
     this.forget();
     this.music.mainPlayer.startMix(mix, () => {
-      this.last = { pair, id: mix.id ?? '', until: Date.now() + REMEMBER_MS, judged: false };
+      this.last = { pair, mix, until: Date.now() + REMEMBER_MS, judged: null };
       this.music.mixedInto(pair.next);
     });
   }

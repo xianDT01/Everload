@@ -39,12 +39,19 @@ const name = (track: any): string => track?.title || track?.name || '';
       <button type="button" *ngIf="view.key === 'SOON'" [disabled]="view.near" (click)="mix.hear()">{{ 'AUTO_MIX.HEAR' | translate }}</button>
       <div class="pm-how" *ngIf="view.title">
         <ng-container [ngSwitch]="mix.recent">
-          <button type="button" *ngSwitchCase="'fresh'" (click)="mix.dislike()"><mat-icon aria-hidden="true">thumb_down</mat-icon>{{ 'AUTO_MIX.DISLIKE' | translate }}</button>
-          <ng-container *ngSwitchCase="'judged'">
+          <ng-container *ngSwitchCase="'fresh'">
+            <small>{{ 'AUTO_MIX.LAST' | translate }}</small>
+            <button type="button" (click)="mix.like()"><mat-icon aria-hidden="true">thumb_up</mat-icon>{{ 'AUTO_MIX.LIKE' | translate }}</button>
+            <button type="button" (click)="mix.dislike()"><mat-icon aria-hidden="true">thumb_down</mat-icon>{{ 'AUTO_MIX.DISLIKE' | translate }}</button>
+          </ng-container>
+          <small *ngSwitchCase="'liked'" role="status">{{ 'AUTO_MIX.LIKED' | translate }}</small>
+          <ng-container *ngSwitchCase="'disliked'">
             <small role="status">{{ 'AUTO_MIX.DISLIKED' | translate }}</small>
             <button type="button" (click)="mix.replay()">{{ 'AUTO_MIX.REPLAY' | translate }}</button>
           </ng-container>
-          <ng-container *ngSwitchDefault><button type="button" *ngIf="view.key === 'SOON'" [disabled]="view.near" (click)="mix.dislike()">{{ 'AUTO_MIX.OTHER' | translate }}</button></ng-container>
+          <ng-container *ngSwitchDefault>
+            <small *ngIf="mix.favourite">{{ 'AUTO_MIX.FAVOURITE' | translate }}</small>
+            <button type="button" *ngIf="view.key === 'SOON'" [disabled]="view.near" (click)="mix.dislike()">{{ 'AUTO_MIX.OTHER' | translate }}</button></ng-container>
         </ng-container>
       </div>
       <div class="pm-how">

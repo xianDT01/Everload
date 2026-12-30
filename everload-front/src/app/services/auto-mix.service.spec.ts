@@ -19,7 +19,7 @@ describe('AutoMixService', () => {
     music = { queue$: new Subject(), queueSnapshot: { tracks: [], pathId: 1, index: -1 }, shuffle: false, mainPlayer: player, remote: null, interceptTrackEnd: null, repeat: 'none', peekNextTrack: () => next && { track: next, pathId: 2 },
       shouldUseHls: () => false, mixedInto: jasmine.createSpy('mixedInto'), getMixPoints: jasmine.createSpy('getMixPoints').and.returnValue(throwError(() => new Error())) };
   });
-  afterEach(() => ['ev_auto_mix', 'ev_auto_mix_whole', 'ev_auto_mix_smart', 'ev_auto_mix_disliked'].forEach(key => localStorage.removeItem(key)));
+  afterEach(() => ['ev_auto_mix', 'ev_auto_mix_whole', 'ev_auto_mix_smart', 'ev_auto_mix_disliked', 'ev_auto_mix_liked'].forEach(key => localStorage.removeItem(key)));
 
   it('mixes only the playlists that have it on, and remembers them', () => {
     const mix = new AutoMixService(music);
@@ -150,7 +150,7 @@ describe('AutoMixService', () => {
     player.startMix.calls.mostRecent().args[1]();
     expect(mix.recent).toBe('fresh');
     mix.dislike();
-    expect(mix.recent).toBe('judged');
+    expect(mix.recent).toBe('disliked');
     music.queueSnapshot = { tracks: [from, arrives], pathId: 1, index: 1 };
     mix.replay();
     expect(music.setQueue).toHaveBeenCalledWith(1, [from, arrives], 0);
@@ -162,6 +162,44 @@ describe('AutoMixService', () => {
     expect([first, second]).not.toContain(mix.next!.mix!.id);
     localStorage.setItem('ev_auto_mix_disliked', '{bad');
     expect(() => new AutoMixService(music)).not.toThrow();
+    discardPeriodicTasks();
+  }));
+
+  it('keeps a mix that was liked exactly as it was', fakeAsync(() => {
+    music.getMixPoints.and.returnValue(of(cuts));
+    const mix = new AutoMixService(music);
+    mix.toggle(7);
+    state({ currentTime: 11 });
+    mix.like();
+    expect(localStorage.getItem('ev_auto_mix_liked')).toBeNull();
+    const liked = { ...mix.next!.mix! };
+    state({ currentTime: liked.start - 3.1 });
+    tick(500);
+    player.startMix.calls.mostRecent().args[1]();
+    mix.like();
+    expect(mix.recent).toBe('liked');
+
+    // Another day, even if the server now finds better moments.
+    music.getMixPoints.and.returnValue(of({ ...cuts, falls: [moment(150)], rises: [moment(50)] }));
+    const later = (currentTime: number) => {
+      const state$ = new BehaviorSubject({ ...player.state, currentTime });
+      const service = new AutoMixService({ ...music, mainPlayer: { ...player, state$, state: state$.value } } as any);
+      state$.next(state$.value);
+      return service;
+    };
+    const again = later(12);
+    expect(again.next!.mix).toEqual(jasmine.objectContaining({ start: liked.start, enter: liked.enter, seconds: liked.seconds, id: liked.id }));
+    expect(again.favourite).toBeTrue();
+    // Too late for it, or when songs are wanted whole, there is another one.
+    expect(later(liked.start + 5).next!.mix!.id).not.toBe(liked.id);
+    localStorage.setItem('ev_auto_mix_whole', 'true');
+    expect(later(12).next!.mix!.id).toContain('end');
+    localStorage.removeItem('ev_auto_mix_whole');
+    again.dislike();
+    expect(again.favourite).toBeFalse();
+    expect(localStorage.getItem('ev_auto_mix_liked')).toBe('[]');
+    localStorage.setItem('ev_auto_mix_liked', '[["1:a.mp3>2:b.mp3",{"start":"x"}],5]');
+    expect(later(12).favourite).toBeFalse();
     discardPeriodicTasks();
   }));
 
