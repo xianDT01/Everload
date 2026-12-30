@@ -17,7 +17,7 @@ export function playlistQueue(pl: any, index: number, fallbackPathId: number | n
     lastModified: '', title: t.title, artist: t.artist, album: t.album,
     duration: t.durationSeconds ?? 0, format: '', hasCover: false, bpm: 0,
     source: t.source || 'nas', nasPathId: t.nasPathId ?? pathId,
-    available: t.available, playlistTrackId: t.id, playlist
+    available: t.available, playlistTrackId: t.id, playlist, mixList: pl.id == null ? undefined : String(pl.id)
   }));
   return { pathId, tracks, index: start };
 }

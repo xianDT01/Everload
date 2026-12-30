@@ -121,6 +121,8 @@
             {{ 'MUSIC.MODERN_PLAY' | translate }}
           </button>
           <button class="mpl-btn-visibility" (click)="playSmart()" [disabled]="!selectedPlaylist.tracks?.length" [title]="'PLAYLISTS.SMART' | translate" [attr.aria-label]="'PLAYLISTS.SMART' | translate"><mat-icon>shuffle</mat-icon></button>
+          <button type="button" class="mpl-btn-visibility mpl-btn-mix" *ngIf="canMix(selectedPlaylist)" (click)="mix.toggle(selectedPlaylist.id)"
+                  [class.on]="mix.isOn(selectedPlaylist.id)" [attr.aria-pressed]="mix.isOn(selectedPlaylist.id)" [title]="'AUTO_MIX.HINT' | translate"><mat-icon>graphic_eq</mat-icon>{{ 'AUTO_MIX.NAME' | translate }}</button>
           <button class="mpl-btn-visibility" *ngIf="selectedPlaylist.auto" (click)="saveAuto()" [disabled]="saving || selectedPlaylist.saved"><mat-icon>{{ selectedPlaylist.saved ? 'check' : 'playlist_add' }}</mat-icon>{{ (selectedPlaylist.saved ? 'AUTO.SAVED' : 'AUTO.SAVE') | translate }}</button>
           <button class="mpl-btn-visibility" *ngIf="!selectedPlaylist.auto" (click)="duplicate()" [disabled]="actionBusy" [title]="'PLAYLISTS.DUPLICATE' | translate" [attr.aria-label]="'PLAYLISTS.DUPLICATE' | translate"><mat-icon>content_copy</mat-icon></button>
           <button class="mpl-btn-visibility" *ngIf="!selectedPlaylist.auto" (click)="copyLink()" [title]="'PLAYLISTS.LINK' | translate" [attr.aria-label]="'PLAYLISTS.LINK' | translate"><mat-icon>{{ linkCopied ? 'check' : 'link' }}</mat-icon></button>

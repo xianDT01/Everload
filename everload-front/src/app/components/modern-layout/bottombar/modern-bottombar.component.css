@@ -702,3 +702,13 @@
 .mb-metadata-save { border: 1px solid var(--ml-accent); background: var(--ml-accent); color: var(--ml-bg); }
 .mb-metadata-actions button:disabled { cursor: wait; opacity: .6; }
 @media (max-width: 700px) { .mb-source-badge { display: none; } .mb-metadata-modal { max-height: min(620px, calc(100dvh - 104px)); overflow-y: auto; } }
+
+.mb-mix { display: inline-flex; align-items: center; gap: 2px; height: 12px; flex: none; opacity: .7; }
+.mb-mix i { width: 2px; height: 5px; border-radius: 1px; background: var(--ml-accent); }
+.mb-mix i:nth-child(2) { height: 10px; }
+.mb-mix.now { opacity: 1; }
+.mb-mix.now i { height: 12px; transform-origin: center; animation: mb-mix .5s ease-in-out infinite alternate; }
+.mb-mix.now i:nth-child(2) { animation-delay: -.25s; }
+.mb-mix.now i:nth-child(3) { animation-delay: -.4s; }
+@keyframes mb-mix { from { transform: scaleY(.3); } }
+@media (prefers-reduced-motion: reduce) { .mb-mix.now i { animation: none; } }

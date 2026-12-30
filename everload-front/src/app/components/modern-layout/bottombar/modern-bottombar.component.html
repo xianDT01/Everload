@@ -15,6 +15,8 @@
               [class.mb-source-ytmusic]="track.source === 'ytmusic'"
               [class.mb-source-youtube]="track.source === 'youtube'"
               [class.mb-source-local]="track.source === 'local'">{{ sourceLabelKey | translate }}</span>
+        <span class="mb-mix" *ngIf="mix.isOn(track.mixList)" [class.now]="music.mainPlayer.mixing$ | async"
+              [title]="((music.mainPlayer.mixing$ | async) ? 'AUTO_MIX.NOW' : 'AUTO_MIX.NAME') | translate"><i></i><i></i><i></i></span>
       </div>
       <button class="mb-artist" type="button"
               (click)="$event.stopPropagation(); openCurrentArtist()"
@@ -163,6 +165,14 @@
   <app-modern-equalizer *ngIf="audioTab === 'curve'"></app-modern-equalizer>
 
   <ng-container *ngIf="audioTab === 'playback'">
+  <!-- Automatic mix of the playlist that is playing -->
+  <div class="mb-eq-toggle-row" *ngIf="track?.mixList as list">
+    <span class="mb-eq-cf-label">{{ 'AUTO_MIX.NAME' | translate }}</span>
+    <button class="mb-eq-toggle" [class.mb-eq-toggle-on]="mix.isOn(list)" [attr.aria-pressed]="mix.isOn(list)" (click)="mix.toggle(list)">
+      {{ mix.isOn(list) ? ('MUSIC.UI_ON' | translate) : ('MUSIC.UI_OFF' | translate) }}
+    </button>
+  </div>
+
   <!-- Crossfade -->
   <div class="mb-eq-cf">
     <span class="mb-eq-cf-label">{{ 'MUSIC.MODERN_CROSSFADE' | translate }}</span>

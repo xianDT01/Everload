@@ -8,6 +8,7 @@ import { MusicService, MusicMetadataDto } from '../../../../services/music.servi
 import { ModernNoticesService } from '../../notices/modern-notices.service';
 import { ModernStateService } from '../../modern-state.service';
 import { AuthService } from '../../../../services/auth.service';
+import { AutoMixService } from '../../../../services/auto-mix.service';
 import { autoPlaylistView, playlistQueue } from './playlist-queue';
 
 const UNDO_MS = 8000;
@@ -77,7 +78,7 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
   private routerSub?: Subscription;
 
   constructor(public music: MusicService, public state: ModernStateService, private readonly auth: AuthService, private readonly router: Router, private readonly route: ActivatedRoute,
-    private readonly translate: TranslateService, private readonly notices: ModernNoticesService) {}
+    private readonly translate: TranslateService, private readonly notices: ModernNoticesService, public readonly mix: AutoMixService) {}
 
   ngOnInit() {
     this.load();
@@ -422,6 +423,9 @@ export class ModernPlaylistsComponent implements OnInit, OnDestroy {
     const queue = playlistQueue(pl, index, this.state.pathId, this.canEditTracks(pl));
     if (queue) this.music.setQueue(queue.pathId, queue.tracks, queue.index);
   }
+
+  /** YouTube songs sound inside its own player, so they cannot overlap. */
+  canMix(pl: any): boolean { return (pl?.tracks?.filter((t: any) => (t.source || 'nas') === 'nas').length ?? 0) > 1; }
 
   removeTrack(trackId: number) {
     const list = this.selectedPlaylist;

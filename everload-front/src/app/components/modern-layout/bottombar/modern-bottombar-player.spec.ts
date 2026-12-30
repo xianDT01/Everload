@@ -34,7 +34,7 @@ describe('Modern bottom bar', () => {
     toast = jasmine.createSpy('toast');
     navigate = jasmine.createSpy('navigate');
     bar = new ModernBottombarComponent(music, layout, { navigate } as any, { showToast: toast } as any, nas, { canManageNas: () => mayEdit } as any,
-      { value: { reducedMotion: false }, update: jasmine.createSpy('update') } as any, { apply: jasmine.createSpy(), leave: jasmine.createSpy() } as any, new ModernNoticesService(music));
+      { value: { reducedMotion: false }, update: jasmine.createSpy('update') } as any, { apply: jasmine.createSpy(), leave: jasmine.createSpy() } as any, new ModernNoticesService(music), {} as any);
   });
 
   afterEach(() => { bar.ngOnDestroy(); localStorage.clear(); });

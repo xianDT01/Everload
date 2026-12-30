@@ -29,7 +29,7 @@ describe('Playlists page', () => {
     music.getPlaybackCoverUrl = () => '';
     notices = new ModernNoticesService(music);
     page = new ModernPlaylistsComponent(music, { pathId: 3 } as any, { getCurrentUser: () => ({ username: 'ana' }) } as any, router,
-      { queryParamMap: params } as any, { instant: (key: string, extra: any) => `${key} ${extra.artist}` } as any, notices);
+      { queryParamMap: params } as any, { instant: (key: string, extra: any) => `${key} ${extra.artist}` } as any, notices, {} as any);
     page.ngOnInit();
   });
 

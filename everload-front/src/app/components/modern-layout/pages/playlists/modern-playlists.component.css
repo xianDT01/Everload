@@ -499,3 +499,5 @@
 .mpl-track-row-clickable { position: relative; }
 .mpl-track-remove::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 56px; }
 @media (max-width: 800px) { .mpl-track-remove::after { width: 34px; } }
+
+.mpl-btn-mix.on { border-color: var(--ml-accent); color: var(--ml-accent); }

@@ -46,6 +46,7 @@ import { ModernRevealDirective } from './modern-reveal.directive';
 import { ModernDiscoverComponent } from './pages/discover/modern-discover.component';
 import { ModernRoomsComponent } from './pages/rooms/modern-rooms.component';
 import { QuickFindComponent } from './quick-find/quick-find.component';
+import { AutoMixService } from '../../services/auto-mix.service';
 import { RoomBadgeComponent } from './pages/rooms/room-badge.component';
 
 const routes: Routes = [
@@ -126,4 +127,7 @@ const routes: Routes = [
     RouterModule.forChild(routes),
   ]
 })
-export class ModernLayoutModule {}
+export class ModernLayoutModule {
+  /** It has to listen to the player from the beginning, whatever page is open. */
+  constructor(_mix: AutoMixService) {}
+}

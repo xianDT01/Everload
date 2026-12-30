@@ -4,6 +4,8 @@ import { AuthService } from './auth.service';
 import { BehaviorSubject, EMPTY, expand, filter, firstValueFrom, from, map, mergeMap, Observable, of, reduce, Subject, take, tap, shareReplay } from 'rxjs';
 import { ApiBaseService } from './api-base.service';
 import { PRO_FREQUENCIES, StudioChain } from './audio-studio';
+import { MixPlan, MixPoints } from './auto-mix-plan';
+import { MixChannel, MixRun } from './mix-channel';
 
 export interface PagedMusicResult {
   items: MusicMetadataDto[];
@@ -24,6 +26,8 @@ export interface MusicMetadataDto {
   duration: number;
   format: string;
   hasCover: boolean;
+  /** Playlist it was queued from, to know whether it is mixed. */
+  mixList?: string;
   bpm: number;
   source?: 'nas' | 'youtube' | 'local' | 'ytmusic';
   localHandle?: any;
@@ -218,7 +222,16 @@ function ensureYouTubeAPI(): Promise<void> {
 // ── DeckPlayer (unified NAS + YouTube) ────────────────────────────────────────
 
 export class DeckPlayer {
-  private readonly audio: HTMLAudioElement;
+  /** The one of the current song: an automatic mix changes it for the other. */
+  private audio: HTMLAudioElement;
+  private channel: MixChannel | null = null;
+  private spare: MixChannel | null = null;
+  private mixing: MixRun | null = null;
+  /** Finished mix whose song is still going back to its own speed. */
+  private mixed: MixRun | null = null;
+  /** Song waiting in the spare channel. */
+  private nextUp: { track: MusicMetadataDto; pathId: number; at: number } | null = null;
+  readonly mixing$ = new BehaviorSubject<boolean>(false);
   private ytPlayer: any = null;
   private readonly ytContainerId: string;
   private ytReady = false;
@@ -302,41 +315,8 @@ export class DeckPlayer {
 
   constructor(private readonly musicService: MusicService, private readonly deckId: string) {
     this.ytContainerId = 'yt-player-' + deckId;
-    this.audio = new Audio();
-    this.audio.preload = 'metadata';
-    this.audio.crossOrigin = 'anonymous'; // Important for CORS Web Audio
+    this.audio = this.createAudio();
     this.setupAudioNodes();
-
-    this.audio.addEventListener('timeupdate',     () => {
-      this.patch({ currentTime: this.audio.currentTime });
-      this.checkLoop();
-    });
-    this.audio.addEventListener('play',           () => this.patch({ playing: true, loading: false, error: null }));
-    this.audio.addEventListener('playing',        () => this.patch({ playing: true, loading: false, error: null }));
-    this.audio.addEventListener('pause',          () => this.patch({ playing: false }));
-    this.audio.addEventListener('loadedmetadata', () => this.patch({ duration: this.audio.duration, loading: false }));
-    this.audio.addEventListener('canplay',        () => this.patch({ loading: false }));
-    this.audio.addEventListener('seeked',         () => this.patch({ loading: false, currentTime: this.audio.currentTime }));
-    this.audio.addEventListener('seeking',        () => {
-      if (this.state.currentTrack) this.patch({ loading: true });
-    });
-    this.audio.addEventListener('waiting',        () => {
-      if (this.state.currentTrack) this.patch({ loading: true });
-    });
-    this.audio.addEventListener('stalled',        () => {
-      if (this.state.currentTrack) this.patch({ loading: true });
-    });
-    this.audio.addEventListener('volumechange',   () => this.patch({ volume: this.audio.volume }));
-    this.audio.addEventListener('ended',          () => {
-      this.patch({ playing: false, currentTime: 0 });
-      if (this.onTrackEnded) this.onTrackEnded();
-    });
-    this.audio.addEventListener('error', () => {
-      if (!this.audio.currentSrc && !this.audio.src) return;
-      const e = this.audio.error;
-      const msg = e ? `Audio error (code ${e.code}): ${e.message || 'stream no disponible'}` : 'Error de reproduccion';
-      this.patch({ playing: false, loading: false, error: msg });
-    });
 
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
@@ -353,6 +333,46 @@ export class DeckPlayer {
         }
       });
     }
+  }
+
+  /** Only the audio of the current song is announced. */
+  private createAudio(): HTMLAudioElement {
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.crossOrigin = 'anonymous'; // Important for CORS Web Audio
+    const on = (name: string, action: () => void) => audio.addEventListener(name, () => { if (audio === this.audio) action(); });
+    on('timeupdate',     () => {
+      this.patch({ currentTime: this.audio.currentTime });
+      this.checkLoop();
+    });
+    on('play',           () => this.patch({ playing: true, loading: false, error: null }));
+    on('playing',        () => this.patch({ playing: true, loading: false, error: null }));
+    on('pause',          () => this.patch({ playing: false }));
+    on('loadedmetadata', () => this.patch({ duration: this.audio.duration, loading: false }));
+    on('canplay',        () => this.patch({ loading: false }));
+    on('seeked',         () => this.patch({ loading: false, currentTime: this.audio.currentTime }));
+    on('seeking',        () => {
+      if (this.state.currentTrack) this.patch({ loading: true });
+    });
+    on('waiting',        () => {
+      if (this.state.currentTrack) this.patch({ loading: true });
+    });
+    on('stalled',        () => {
+      if (this.state.currentTrack) this.patch({ loading: true });
+    });
+    on('volumechange',   () => this.patch({ volume: this.audio.volume }));
+    on('ended',          () => {
+      if (this.mixing && !this.mixing.swapped) { this.mixing.swap(); return; } // Shorter than it said.
+      this.patch({ playing: false, currentTime: 0 });
+      if (this.onTrackEnded) this.onTrackEnded();
+    });
+    on('error', () => {
+      if (!this.audio.currentSrc && !this.audio.src) return;
+      const e = this.audio.error;
+      const msg = e ? `Audio error (code ${e.code}): ${e.message || 'stream no disponible'}` : 'Error de reproduccion';
+      this.patch({ playing: false, loading: false, error: msg });
+    });
+    return audio;
   }
 
   private patch(partial: Partial<PlayerState>) {
@@ -412,7 +432,8 @@ export class DeckPlayer {
       this.analyserNode.smoothingTimeConstant = 0.8;
 
       // Routing: source -> 5-band EQ chain -> ComboFilter -> [Dry / Wet(Delay)] -> Analyser -> Destination
-      source.connect(this.filterBands[0]);
+      if (this.deckId === 'main') this.channel = new MixChannel(this.audioCtx, this.audio, source, this.filterBands[0]);
+      else source.connect(this.filterBands[0]);
       for (let i = 0; i < this.filterBands.length - 1; i++) {
         this.filterBands[i].connect(this.filterBands[i + 1]);
       }
@@ -785,6 +806,7 @@ export class DeckPlayer {
     if (this.activeSource === 'youtube') {
       if (this.ytPlayer && this.ytReady) this.ytPlayer.pauseVideo();
     } else {
+      this.settleMix();
       this.audio.pause();
     }
   }
@@ -803,6 +825,7 @@ export class DeckPlayer {
     if (this.activeSource === 'youtube') {
       if (this.ytPlayer && this.ytReady) this.ytPlayer.seekTo(time, true);
     } else {
+      this.settleMix();
       const duration = this.state.duration;
       const target = duration > 0 ? Math.max(0, Math.min(time, duration)) : Math.max(0, time);
       try {
@@ -820,6 +843,7 @@ export class DeckPlayer {
       if (this.ytPlayer && this.ytReady) this.ytPlayer.setVolume(vol * 100);
     } else {
       this.audio.volume = vol;
+      if (this.spare) this.spare.audio.volume = vol;
     }
     this.patch({ volume: vol });
   }
@@ -968,6 +992,90 @@ export class DeckPlayer {
     }
   }
 
+  // ── Automatic mix ─────────────────────────────────────────────────────────
+
+  /** Whether the current song can overlap with another one. */
+  get canMix(): boolean {
+    return !!this.channel && this.activeSource === 'nas' && !this.hls && !this.loopActive && this.audio.playbackRate === 1;
+  }
+
+  /** Browsers only let the second channel sound by itself if it was touched while the person was pressing something. */
+  readyMix(): void {
+    if (this.spare || !this.audioCtx || !this.channel) return;
+    const audio = this.createAudio();
+    this.spare = new MixChannel(this.audioCtx, audio, this.audioCtx.createMediaElementSource(audio), this.filterBands[0]);
+    audio.load();
+  }
+
+  /** Downloads the next song in the spare channel, placed at the second in which it will come in. */
+  prepareMix(track: MusicMetadataDto, pathId: number, at: number): void {
+    if (this.mixing) return;
+    this.readyMix();
+    if (!this.spare) return;
+    const { audio } = this.spare;
+    const ready = this.nextUp;
+    this.nextUp = { track, pathId, at };
+    if (ready?.track.path === track.path && ready.pathId === pathId) {
+      if (audio.readyState && Math.abs(ready.at - at) > 0.01) audio.currentTime = at;
+      return;
+    }
+    audio.preload = 'auto';
+    audio.volume = this.audio.volume;
+    audio.addEventListener('loadedmetadata', () => { if (this.nextUp) audio.currentTime = this.nextUp.at; }, { once: true });
+    audio.src = this.musicService.getStreamUrl(pathId, track.path, track);
+    audio.load();
+  }
+
+  /** Starts the mix with the prepared song. False when it is not ready: then the songs follow each other as always. */
+  startMix(plan: MixPlan, onSwap: () => void): boolean {
+    const spare = this.spare;
+    const leaving = this.channel;
+    const next = this.nextUp;
+    if (!spare || !leaving || !next || !this.audioCtx || this.mixing || !this.canMix || !this.state.playing || spare.audio.readyState < 3) return false;
+    spare.audio.volume = this.audio.volume;
+    this.mixing = new MixRun(this.audioCtx, leaving, spare, plan, () => {
+      ++this.loadNonce;
+      this.channel = spare;
+      this.spare = leaving;
+      this.audio = spare.audio;
+      this.nextUp = null;
+      onSwap();
+      this.patch({ currentTrack: next.track, pathId: next.pathId, currentTime: this.audio.currentTime, duration: this.audio.duration || 0,
+        playing: !this.audio.paused, loading: false, error: null });
+    }, completed => {
+      if (completed) this.mixed = this.mixing;
+      this.mixing = null;
+      this.releaseSpare();
+      this.mixing$.next(false);
+    });
+    this.mixing$.next(true);
+    this.mixing.start();
+    return true;
+  }
+
+  /** Leaves only the current song, for example before pausing or moving inside it. */
+  private settleMix(): void {
+    this.mixing?.stop();
+    this.mixed?.stop();
+    this.mixed = null;
+  }
+
+  private releaseSpare(): void {
+    this.nextUp = null;
+    if (!this.spare) return;
+    const { audio } = this.spare;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    this.spare.reset();
+  }
+
+  /** Forgets the prepared song. */
+  cancelMix(): void {
+    this.settleMix();
+    this.releaseSpare();
+  }
+
   scheduleFadeOut(durationSec: number) {
     if (!this.masterGain || !this.audioCtx) return;
     const t = this.audioCtx.currentTime;
@@ -1005,6 +1113,7 @@ export class DeckPlayer {
         this.patch({ playbackRate: closest });
       }
     } else {
+      this.settleMix();
       this.audio.playbackRate = rate;
       this.patch({ playbackRate: rate });
     }
@@ -1078,6 +1187,7 @@ export class DeckPlayer {
   }
 
   private stopAll() {
+    this.cancelMix();
     this.ytPlayRequested = false;
     if (this.hlsPollTimer) {
       clearTimeout(this.hlsPollTimer);
@@ -1166,6 +1276,8 @@ export class MusicService {
   private static readonly ARTIST_IMAGE_CACHE_KEY = 'ev_artist_images_v2';
 
   crossfadeDuration = 0;
+  /** Says whether the current song will be mixed with the next one; then nothing else fades or preloads. */
+  mixes: (() => boolean) | null = null;
   /** Set while listening in a room. */
   remote: PlaybackRemote | null = null;
   /** Lets the sleep timer stop at the end of a song: return true to stay on it. */
@@ -2311,6 +2423,11 @@ export class MusicService {
     return this.http.delete<ArtistProfileDto>(`${this.artistApi}/${id}/image`);
   }
 
+  /** Where a song can be mixed; the server listens to it the first time. */
+  getMixPoints(pathId: number, subPath: string): Observable<MixPoints> {
+    return this.http.get<MixPoints>(`${this.api}/mix-points?pathId=${pathId}&subPath=${encodeURIComponent(subPath)}`);
+  }
+
   getLyrics(pathId: number, subPath: string, title?: string, artist?: string, duration?: number, source?: string): Observable<{ source: string; lrc?: string; plain?: string }> {
     let url = `${this.api}/lyrics?pathId=${pathId}&subPath=${encodeURIComponent(subPath)}`;
     if (title)    url += `&title=${encodeURIComponent(title)}`;
@@ -2349,6 +2466,7 @@ export class MusicService {
           state.currentTrack.path !== this.preloadedPath) {
         this.preloadTriggeredForPath = null;
       }
+      if (this.mixes?.()) { this.crossfadeTriggeredForPath = state.currentTrack.path; return; }
       if (state.currentTrack.path !== this.crossfadeTriggeredForPath) {
         // New track started — apply fade-in if crossfade is on
         if (this.crossfadeDuration > 0 && state.currentTrack.path !== this.crossfadeTriggeredForPath) {
@@ -2387,7 +2505,26 @@ export class MusicService {
     });
   }
 
-  private peekNextTrack(): { track: MusicMetadataDto; pathId: number } | null {
+  /** The song that arrived in an automatic mix is already the current one. */
+  mixedInto(track: MusicMetadataDto): void {
+    const state = this.mainPlayer.state;
+    this.recordHistory(state.currentTrack, state.pathId);
+    const { tracks, pathId } = this.queueSubj.value;
+    const expected = this.peekNextTrack()?.track;
+    const index = expected === track ? this.nextIndex(track) : tracks.indexOf(track);
+    this.releasePreloadAudio(true);
+    if (index >= 0) this.queueSubj.next({ tracks, pathId, index });
+    this.persistState();
+  }
+
+  /** The same song may be twice in the queue. */
+  private nextIndex(track: MusicMetadataDto): number {
+    const order = this.getPlayOrder();
+    const at = order.indexOf(this.resolveQueueIndex());
+    return [...order.slice(at + 1), ...order].find(index => this.queueSubj.value.tracks[index] === track) ?? -1;
+  }
+
+  peekNextTrack(): { track: MusicMetadataDto; pathId: number } | null {
     const q = this.queueSubj.value;
     if (!q.tracks.length) return null;
     const currentIndex = this.resolveQueueIndex();
@@ -2456,7 +2593,7 @@ export class MusicService {
     const expectedPath = this.mainPlayer.state.currentTrack?.path;
     this.preloadTimer = setTimeout(() => {
       this.preloadTimer = undefined;
-      if (!expectedPath || this.mainPlayer.state.currentTrack?.path !== expectedPath) return;
+      if (!expectedPath || this.mainPlayer.state.currentTrack?.path !== expectedPath || this.mixes?.()) return;
       const next = this.peekNextTrack();
       if (next && next.track.source !== 'youtube' && next.track.source !== 'ytmusic' && next.track.path !== expectedPath) {
         this.preloadTriggeredForPath = expectedPath;

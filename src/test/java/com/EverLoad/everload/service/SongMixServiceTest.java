@@ -1,0 +1,131 @@
+package com.everload.everload.service;
+
+import com.everload.everload.controller.SongMixController;
+import com.everload.everload.model.SongMixPoints;
+import com.everload.everload.repository.SongMixPointsRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class SongMixServiceTest {
+
+    @TempDir Path dir;
+    private final NasService nas = mock(NasService.class);
+    private final SongMixPointsRepository repository = mock(SongMixPointsRepository.class);
+
+    /** Silence, drums with a stronger first beat of each bar, a quiet ending and silence again. */
+    private static byte[] song(double bpm, double silence, double music, double quiet, double end) {
+        int rate = SongPulse.RATE;
+        double beat = 60 / bpm;
+        Random random = new Random(7);
+        byte[] bytes = new byte[2 * (int) ((silence + music + quiet + end) * rate)];
+        for (int i = 0; i < bytes.length / 2; i++) {
+            double time = (double) i / rate - silence;
+            double value = 0;
+            if (time >= 0 && time < music) {
+                int number = (int) (time / beat);
+                double since = time - number * beat;
+                value = (number % 4 == 0 ? 0.8 : 0.4) * Math.exp(-since * 18) * Math.sin(2 * Math.PI * 60 * since)
+                        + 0.15 * Math.exp(-since * 60) * (random.nextDouble() * 2 - 1) + 0.03 * Math.sin(2 * Math.PI * 440 * time);
+            } else if (time >= music && time < music + quiet) {
+                value = 0.004 * Math.sin(2 * Math.PI * 440 * time);
+            }
+            short sample = (short) (value * 32000);
+            bytes[2 * i] = (byte) sample;
+            bytes[2 * i + 1] = (byte) (sample >> 8);
+        }
+        return bytes;
+    }
+
+    private static SongPulse.Points listen(byte[] sound) throws IOException {
+        return SongMixService.read(new ByteArrayInputStream(sound)).points();
+    }
+
+    private static double away(double time, double from, double step) {
+        double rest = Math.abs(time - from) % step;
+        return Math.min(rest, step - rest);
+    }
+
+    @Test
+    void findsTheMusicItsTempoAndItsBars() throws Exception {
+        for (double bpm : new double[] {92, 124.3, 140}) {
+            SongPulse.Points points = listen(song(bpm, 2.5, 150, 12, 3));
+            assertEquals(2.5, points.start(), 0.3);
+            assertEquals(152.5, points.end(), 0.8);
+            assertEquals(bpm, points.bpm(), 0.2);
+            for (SongPulse.Beat part : new SongPulse.Beat[] {points.head(), points.tail()}) {
+                assertNotNull(part);
+                assertEquals(bpm, part.bpm(), 0.1);
+                assertTrue(away(part.bar(), 2.5, 240 / bpm) < 0.03, bpm + " → " + part);
+            }
+        }
+    }
+
+    @Test
+    void aSongWithoutDrumsHasNoTempo() throws Exception {
+        Random random = new Random(3);
+        byte[] noise = new byte[2 * 60 * SongPulse.RATE];
+        random.nextBytes(noise);
+        SongPulse.Points points = listen(noise);
+        assertNull(points.head());
+        assertNull(points.tail());
+        SongPulse.Points silence = listen(new byte[2 * 20 * SongPulse.RATE]);
+        assertEquals(0, silence.bpm());
+        assertEquals(20, silence.end(), 0.1);
+    }
+
+    private SongMixService service(int[] times) {
+        return new SongMixService(nas, repository) {
+            @Override SongPulse decode(File file) throws IOException {
+                times[0]++;
+                return read(new ByteArrayInputStream(song(120, 1, 40, 0, 1)));
+            }
+        };
+    }
+
+    @Test
+    void eachSongIsHeardOnceUntilItsFileChanges() throws Exception {
+        File file = Files.writeString(dir.resolve("a.mp3"), "x").toFile();
+        when(nas.resolveValidatedPath(1L, "a.mp3")).thenReturn(file.toPath());
+        SongMixPoints[] saved = new SongMixPoints[1];
+        when(repository.findByNasPathIdAndRelativePath(1L, "a.mp3")).thenAnswer(call -> Optional.ofNullable(saved[0]));
+        when(repository.save(any())).thenAnswer(call -> saved[0] = call.getArgument(0));
+        int[] times = {0};
+        SongMixController controller = new SongMixController(service(times));
+        assertEquals(200, controller.mixPoints(1L, "a.mp3").getStatusCode().value());
+        assertSame(saved[0], controller.mixPoints(1L, "a.mp3").getBody());
+        assertEquals(1, times[0]);
+        assertEquals(120, saved[0].getTailBpm(), 0.2);
+        assertTrue(file.setLastModified(1_000_000_000_000L));
+        controller.mixPoints(1L, "a.mp3");
+        assertEquals(2, times[0]);
+    }
+
+    @Test
+    void saysWhyThereAreNoPoints() throws Exception {
+        SongMixController controller = new SongMixController(service(new int[1]));
+        when(nas.resolveValidatedPath(1L, "../x")).thenThrow(new SecurityException());
+        when(nas.resolveValidatedPath(1L, "gone.mp3")).thenReturn(dir.resolve("gone.mp3"));
+        assertEquals(403, controller.mixPoints(1L, "../x").getStatusCode().value());
+        assertEquals(400, controller.mixPoints(1L, "gone.mp3").getStatusCode().value());
+        Path broken = Files.writeString(dir.resolve("b.mp3"), "x");
+        when(nas.resolveValidatedPath(1L, "b.mp3")).thenReturn(broken);
+        when(repository.findByNasPathIdAndRelativePath(any(), any())).thenReturn(Optional.empty());
+        SongMixService unreadable = new SongMixService(nas, repository) {
+            @Override SongPulse decode(File file) { return new SongPulse(); }
+        };
+        assertEquals(503, new SongMixController(unreadable).mixPoints(1L, "b.mp3").getStatusCode().value());
+        verify(repository, never()).save(any());
+    }
+}

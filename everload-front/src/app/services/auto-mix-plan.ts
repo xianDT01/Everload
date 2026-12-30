@@ -1,0 +1,62 @@
+/** What the server heard in a song, in seconds; a tempo of 0 means no clear pulse. */
+export interface MixPoints {
+  startAt: number; endAt: number; bpm: number;
+  headBpm: number; headBar: number; tailBpm: number; tailBar: number;
+}
+
+/** One transition. Made by itself today; a person could write one by hand with the same fields. */
+export interface MixPlan {
+  /** `beat` keeps the drums of both together; `blend` only crosses them. */
+  kind: 'beat' | 'blend';
+  /** Second of the song that leaves in which the mix starts. */
+  start: number;
+  /** Second of the song that arrives which sounds at that moment. */
+  enter: number;
+  seconds: number;
+  /** Speed of the song that arrives during the mix. */
+  rate: number;
+  /** Seconds between beats while both sound, 0 without a common pulse. */
+  beat: number;
+}
+
+/** The song that arrives starts silently this much before, to fall exactly on the beat. */
+export const LEAD = 1.2;
+const LARGEST_CHANGE = 0.06;
+const WANTED = 8;
+const SHORTEST_SONG = 45;
+
+/** Speed that makes a tempo match another, also at half or double time. */
+export function matchRate(bpm: number, wanted: number): number | null {
+  if (!(bpm > 0) || !(wanted > 0)) return null;
+  const rate = [1, 2, 0.5].map(times => wanted * times / bpm).sort((a, b) => Math.abs(a - 1) - Math.abs(b - 1))[0];
+  return Math.abs(rate - 1) <= LARGEST_CHANGE ? rate : null;
+}
+
+/** How to go from one song to the next, or null when there is no room for it. [from] is the earliest moment to start. */
+export function planMix(out: MixPoints | null, next: MixPoints | null, duration: number, nextDuration: number, from = 0): MixPlan | null {
+  if (duration < SHORTEST_SONG || (nextDuration > 0 && nextDuration < SHORTEST_SONG)) return null;
+  const end = Math.min(out?.endAt || duration, duration - 0.3);
+  const rate = out && next ? matchRate(next.headBpm, out.tailBpm) : null;
+  if (rate) {
+    const beat = 60 / out!.tailBpm;
+    const bar = beat * 4;
+    const seconds = [2, 4, 8].map(bars => bars * bar).sort((a, b) => Math.abs(a - WANTED) - Math.abs(b - WANTED))[0];
+    const start = out!.tailBar + Math.floor((end - seconds - out!.tailBar) / bar + 1e-6) * bar;
+    const nextBar = 240 / next!.headBpm;
+    const early = Math.max(0, Math.ceil((LEAD * rate - next!.headBar) / nextBar));
+    if (start >= from + LEAD) {
+      return { kind: 'beat', start, enter: next!.headBar + early * nextBar, seconds, rate, beat: Math.min(beat, 60 / (next!.headBpm * rate)) };
+    }
+  }
+  // Two different rhythms sound together as little as possible.
+  const clash = !rate && !!out?.tailBpm && !!next?.headBpm;
+  const wanted = !out || !next || clash ? 6 : WANTED;
+  const start = Math.max(from, end - wanted);
+  const seconds = Math.min(wanted, end - start);
+  return seconds < 2 ? null : { kind: 'blend', start, enter: next?.startAt ?? 0, seconds, rate: 1, beat: 0 };
+}
+
+/** Whole beats aside, how far one song is ahead of the other. */
+export function offBeat(difference: number, beat: number): number {
+  return difference - Math.round(difference / beat) * beat;
+}

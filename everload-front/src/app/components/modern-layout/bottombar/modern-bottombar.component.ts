@@ -6,6 +6,7 @@ import { ModernStateService } from '../modern-state.service';
 import { NotificationService } from '../../../services/notification.service';
 import { NasService } from '../../../services/nas.service';
 import { AuthService } from '../../../services/auth.service';
+import { AutoMixService } from '../../../services/auto-mix.service';
 import { ModernNoticesService } from '../notices/modern-notices.service';
 import { ModernAppearanceService } from '../modern-appearance.service';
 import { ModernEqualizerService } from '../equalizer/modern-equalizer.service';
@@ -73,7 +74,8 @@ export class ModernBottombarComponent implements OnInit, OnDestroy {
     private readonly auth: AuthService,
     private readonly appearance: ModernAppearanceService,
     public eq: ModernEqualizerService,
-    private readonly notices: ModernNoticesService
+    private readonly notices: ModernNoticesService,
+    public readonly mix: AutoMixService
   ) {}
 
   ngOnInit() {
