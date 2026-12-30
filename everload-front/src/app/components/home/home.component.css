@@ -103,11 +103,11 @@ html, body {
 }
 
 .card-bg.nas-bg {
-  background-image: url('/assets/nas_library_bg.png');
+  background-image: url('/assets/nas_library_bg.webp');
 }
 
 .card-bg.dj-bg {
-  background-image: url('/assets/dj_booth_bg.png');
+  background-image: url('/assets/dj_booth_bg.webp');
 }
 
 .card-bg.radio-bg {
@@ -421,10 +421,10 @@ html, body {
 }
 
 /* Redes sociales visual backgrounds */
-.yt-bg { background: url('/assets/yt_bg.png') center/cover; }
-.tw-bg { background: url('/assets/tw_bg.png') center/cover; }
-.fb-bg { background: url('/assets/fb_bg.png') center/cover; }
-.ig-bg { background: url('/assets/ig_bg.png') center/cover; }
+.yt-bg { background: url('/assets/yt_bg.webp') center/cover; }
+.tw-bg { background: url('/assets/tw_bg.webp') center/cover; }
+.fb-bg { background: url('/assets/fb_bg.webp') center/cover; }
+.ig-bg { background: url('/assets/ig_bg.webp') center/cover; }
 .sp-bg { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Crect width='400' height='200' fill='%230a1c10'/%3E%3Cpath d='M-50,150 Q100,50 200,100 T450,20' stroke='%231db954' stroke-width='8' stroke-linecap='round' fill='none' opacity='0.8'/%3E%3Cpath d='M-50,180 Q100,90 200,140 T450,60' stroke='%231ed760' stroke-width='4' stroke-linecap='round' fill='none' opacity='0.6'/%3E%3Cpath d='M-50,210 Q100,130 200,180 T450,100' stroke='%231db954' stroke-width='5' stroke-linecap='round' fill='none' opacity='0.4'/%3E%3C/svg%3E") center/cover; }
 .tk-bg { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Crect width='400' height='200' fill='%230b0b0b'/%3E%3Cpath d='M100,0 L200,200 M250,0 L150,200 M50,0 L350,200' stroke='%2369c9d0' stroke-width='4' stroke-dasharray='10, 15, 50, 10' opacity='0.7'/%3E%3Cpath d='M120,0 L220,200 M270,0 L170,200 M70,0 L370,200' stroke='%23ee1d52' stroke-width='4' stroke-dasharray='20, 10, 30, 5' opacity='0.7'/%3E%3C/svg%3E") center/cover; }
 
