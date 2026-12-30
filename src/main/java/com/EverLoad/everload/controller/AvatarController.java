@@ -5,8 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
+import com.everload.everload.service.PhotoSizes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -61,7 +60,7 @@ public class AvatarController {
 
     @Operation(summary = "Obtener imagen de avatar por nombre de archivo")
     @GetMapping("/img/**")
-    public ResponseEntity<Resource> getAvatarImage(HttpServletRequest request) {
+    public ResponseEntity<byte[]> getAvatarImage(HttpServletRequest request, @RequestParam(required = false) Integer w) {
         try {
             String prefix = request.getContextPath() + "/api/user/avatar/img/";
             String uri = request.getRequestURI();
@@ -71,14 +70,12 @@ public class AvatarController {
             if (!Files.exists(path)) {
                 return ResponseEntity.notFound().build();
             }
-            String contentType = Files.probeContentType(path);
-            if (contentType == null) contentType = "image/jpeg";
-
-            Resource resource = new FileSystemResource(path);
+            PhotoSizes.Photo photo = PhotoSizes.fit(Files.readAllBytes(path), w, 500);
             return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_TYPE, contentType)
+                    .header(HttpHeaders.CONTENT_TYPE, photo.type())
                     .header(HttpHeaders.CACHE_CONTROL, "max-age=86400")
-                    .body(resource);
+                    .eTag(photo.etag())
+                    .body(photo.bytes());
         } catch (SecurityException e) {
             return ResponseEntity.status(403).build();
         } catch (IOException e) {

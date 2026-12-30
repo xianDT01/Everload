@@ -1,3 +1,4 @@
+import { sizedPhoto } from '../../../../services/photo-size';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { forkJoin, from, of, Observable, Subscription } from 'rxjs';
 import { catchError, finalize, map, mergeMap, switchMap, tap } from 'rxjs/operators';
@@ -265,11 +266,11 @@ export class ModernArtistsComponent implements OnInit, OnDestroy {
   }
 
   cover(g: ArtistGroup): string {
-    if (g.imageUrl) return g.imageUrl;
+    if (g.imageUrl) return sizedPhoto(g.imageUrl);
     const source = localStorage.getItem('mpl_artist_photo_source') || 'deezer';
-    if (source === 'deezer' && g.autoImageUrl) return g.autoImageUrl;
+    if (source === 'deezer' && g.autoImageUrl) return sizedPhoto(g.autoImageUrl);
     if (g.cover) return this.music.getCoverUrlWithCache(g.pathId, g.cover.path, g.cover.source);
-    return g.autoImageUrl || '';
+    return sizedPhoto(g.autoImageUrl);
   }
 
   play(g: ArtistGroup) {

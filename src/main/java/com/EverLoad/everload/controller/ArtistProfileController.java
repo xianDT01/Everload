@@ -9,8 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -167,14 +165,12 @@ public class ArtistProfileController {
 
     @Operation(summary = "Imagen pública de artista")
     @GetMapping("/image/{filename:.+}")
-    public ResponseEntity<FileSystemResource> image(@PathVariable String filename) {
+    public ResponseEntity<Object> image(@PathVariable String filename, @RequestParam(required = false) Integer w) throws IOException {
         Path path = artistImageDir().resolve(filename).normalize();
         if (!path.startsWith(artistImageDir().normalize()) || !Files.exists(path)) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(guessContentType(path)))
-                .body(new FileSystemResource(path));
+        return MusicController.savedPhoto(path, w); // Each upload has a new name, so the browser can keep it.
     }
 
     private static ResponseEntity<Object> okResponse(Object body) {
@@ -282,15 +278,6 @@ public class ArtistProfileController {
             case "image/gif" -> ".gif";
             default -> ".jpg";
         };
-    }
-
-    private String guessContentType(Path path) {
-        try {
-            String type = Files.probeContentType(path);
-            return type != null ? type : MediaType.APPLICATION_OCTET_STREAM_VALUE;
-        } catch (IOException e) {
-            return MediaType.APPLICATION_OCTET_STREAM_VALUE;
-        }
     }
 
     @Data

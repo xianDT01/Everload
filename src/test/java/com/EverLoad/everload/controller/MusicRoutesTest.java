@@ -167,7 +167,7 @@ class MusicRoutesTest {
 
     @Test void coversAreServedWithTheirRealType() throws Exception {
         doReturn(PNG, JPG, null).when(music).getCoverArt(1L, SONG);
-        mvc.perform(song("/cover")).andExpect(content().contentType(MediaType.IMAGE_PNG)).andExpect(header().string("Cache-Control", "public, max-age=3600"));
+        mvc.perform(song("/cover")).andExpect(content().contentType(MediaType.IMAGE_PNG)).andExpect(header().string("Cache-Control", "max-age=3600, private, stale-while-revalidate=604800"));
         mvc.perform(song("/cover")).andExpect(content().contentType(MediaType.IMAGE_JPEG)).andExpect(content().bytes(JPG));
         mvc.perform(song("/cover")).andExpect(status().isNotFound());
 

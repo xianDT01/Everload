@@ -1,3 +1,4 @@
+import { sizedPhoto } from '../../../../services/photo-size';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -161,7 +162,7 @@ export class ModernDiscoverComponent implements OnInit, OnDestroy {
 
   artistCover(entry: CommunityChartEntry): string {
     const photo = this.artistPhotos.get(this.artistKey(entry.artist));
-    return photo && !this.failedArtistPhotos.has(photo) ? photo : this.cover(entry);
+    return photo && !this.failedArtistPhotos.has(photo) ? sizedPhoto(photo) : this.cover(entry);
   }
 
   artistImageFailed(entry: CommunityChartEntry, event: Event): void {

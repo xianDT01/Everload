@@ -23,13 +23,23 @@
       "resources": {
         "files": [
           "/assets/i18n/*.json",
+          "/icons/**"
+        ]
+      }
+    },
+    {
+      "name": "app-pictures",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
           "/assets/*.png",
           "/assets/*.jpg",
           "/assets/*.jpeg",
           "/assets/*.webp",
           "/assets/*.svg",
           "/assets/*.gif",
-          "/icons/**"
+          "/assets/images/**"
         ]
       }
     }

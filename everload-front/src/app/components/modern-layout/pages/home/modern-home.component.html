@@ -159,7 +159,7 @@
       <div class="mh-artists-row" #artistsRow appModernReveal>
         <div role="button" tabindex="0" class="mh-artist" *ngFor="let a of topArtists; trackBy: artistKey" (keydown.enter)="$event.target === $event.currentTarget && $any($event.currentTarget).click()" (click)="openArtist(a)" [title]="'MUSIC.MODERN_VIEW_ARTIST_SONGS' | translate">
           <div class="mh-artist-circle">
-            <img alt="" *ngIf="a.imageUrl || a.autoImageUrl" [src]="a.imageUrl || a.autoImageUrl" (error)="$any($event.target).style.display='none'" loading="lazy" />
+            <img alt="" *ngIf="a.imageUrl || a.autoImageUrl" [src]="artistPhoto(a)" (error)="$any($event.target).style.display='none'" loading="lazy" />
             <span class="mh-artist-fallback">
               <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
             </span>
@@ -184,7 +184,7 @@
             <div class="mh-cover-fallback" [ngStyle]="coverFallbackStyle(card.album, card.artist)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.55A4 4 0 1 0 14 18V7h6V3h-8Z"/></svg>
             </div>
-            <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
+            <img alt="" [src]="coverFor(card.track, card.pathId)" loading="lazy" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
             <div class="mh-album-overlay">
               <span class="mh-album-title">{{ card.album }}</span>
               <span class="mh-album-artist">{{ card.artist }}</span>
@@ -216,7 +216,7 @@
             <div class="mh-cover-fallback" [ngStyle]="coverFallbackStyle(card.album, card.artist)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.55A4 4 0 1 0 14 18V7h6V3h-8Z"/></svg>
             </div>
-            <img alt="" [src]="coverFor(card.track, card.pathId)" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
+            <img alt="" [src]="coverFor(card.track, card.pathId)" loading="lazy" (error)="$any($event.target).style.display='none'" class="mh-album-img" />
             <div class="mh-album-overlay">
               <span class="mh-album-title">{{ card.album }}</span>
               <span class="mh-album-artist">{{ card.artist }}</span>

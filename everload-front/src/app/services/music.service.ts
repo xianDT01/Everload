@@ -1447,7 +1447,7 @@ export class MusicService {
 
     if (!track.hasCover) return '';
 
-    const relative = this.getCoverUrl(pathId, track.path, track.source);
+    const relative = this.getCoverUrl(pathId, track.path, track.source, 500);
     if (relative.startsWith('http')) return relative;
     return window.location.origin + relative;
   }
@@ -1617,7 +1617,8 @@ export class MusicService {
     return `${this.api}/hls/playlist?${params}`;
   }
 
-  getCoverUrl(pathId: number, trackPath: string, source?: string): string {
+  /** [width] is about how wide it will be seen; the server sends it at that size. */
+  getCoverUrl(pathId: number, trackPath: string, source?: string, width = 320): string {
     const token = this.auth.getToken();
     if (source === 'youtube') {
       return `https://img.youtube.com/vi/${trackPath}/hqdefault.jpg`;
@@ -1627,7 +1628,7 @@ export class MusicService {
     }
     const bust = this.trackCoverBust.get(`${pathId}:${trackPath}`);
     const bustParam = bust ? `&v=${bust}` : '';
-    return `${this.api}/cover?pathId=${pathId}&subPath=${encodeURIComponent(trackPath)}&token=${token}${bustParam}`;
+    return `${this.api}/cover?pathId=${pathId}&subPath=${encodeURIComponent(trackPath)}&token=${token}${bustParam}&w=${width}`;
   }
 
   invalidateTrackCover(pathId: number, trackPath: string): void {
@@ -1639,7 +1640,7 @@ export class MusicService {
     const key = `${pathId}:${folderPath}`;
     const bust = this.folderCoverBust.get(key);
     const bustParam = bust ? `&v=${bust}` : '';
-    return `${this.api}/folder-cover?pathId=${pathId}&subPath=${encodeURIComponent(folderPath)}&token=${token}${bustParam}`;
+    return `${this.api}/folder-cover?pathId=${pathId}&subPath=${encodeURIComponent(folderPath)}&token=${token}${bustParam}&w=320`;
   }
 
   invalidateFolderCover(pathId: number, folderPath: string): void {
@@ -1648,12 +1649,12 @@ export class MusicService {
 
   // ── Cover fetching logic (universal) ──────────────────────────────────────
 
-  getCoverUrlWithCache(pathId: number, trackPath: string, source?: string): string {
+  getCoverUrlWithCache(pathId: number, trackPath: string, source?: string, width = 320): string {
     if (this.coverOverrideMap.has(trackPath)) return this.coverOverrideMap.get(trackPath)!;
-    return this.getCoverUrl(pathId, trackPath, source);
+    return this.getCoverUrl(pathId, trackPath, source, width);
   }
 
-  getPlaybackCoverUrl(track: MusicMetadataDto | null | undefined, pathId: number | null | undefined): string {
+  getPlaybackCoverUrl(track: MusicMetadataDto | null | undefined, pathId: number | null | undefined, width = 800): string {
     if (!track?.path) return '';
     if (track.source === 'youtube' || track.source === 'ytmusic' || track.source === 'local') {
       return track.thumbnailUrl || this.coverOverrideMap.get(track.path)
@@ -1661,7 +1662,7 @@ export class MusicService {
     }
     const id = track.nasPathId ?? pathId;
     // Probe existing embedded/folder artwork even when cached metadata says it is missing.
-    return id != null && id > 0 ? this.getCoverUrlWithCache(id, track.path, track.source) : '';
+    return id != null && id > 0 ? this.getCoverUrlWithCache(id, track.path, track.source, width) : '';
   }
 
   hasCoverToShow(track: MusicMetadataDto): boolean {

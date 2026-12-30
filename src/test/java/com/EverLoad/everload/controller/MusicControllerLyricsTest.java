@@ -94,7 +94,7 @@ class MusicControllerLyricsTest {
             return Map.of("found", true);
         });
 
-        ResponseEntity<?> response = controller.artistAutoImage("missing_artist.jpg");
+        ResponseEntity<?> response = controller.artistAutoImage("missing_artist.jpg", null);
 
         assertEquals(200, response.getStatusCode().value());
         verify(musicService).lookupArtistImage("missing artist");
@@ -105,7 +105,7 @@ class MusicControllerLyricsTest {
         when(musicService.getArtistAutoImageDir()).thenReturn(tempDir);
         Files.createFile(tempDir.resolve("marimba.jpg"));
 
-        assertEquals(404, controller.artistAutoImage("marimba.jpg").getStatusCode().value());
+        assertEquals(404, controller.artistAutoImage("marimba.jpg", null).getStatusCode().value());
     }
 
     @Test

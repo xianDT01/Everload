@@ -108,8 +108,8 @@ describe('Modern Discover', () => {
   it('uses the saved artist photo even without a publicly shared song', () => {
     music.getArtistProfiles.and.returnValue(of([{name:'Artist',aliases:'Alias',imageUrl:'/api/artists/image/saved.jpg'}]));
     component.ngOnInit();
-    expect(component.artistCover({...entry,trackPath:''})).toBe('https://everload.example/api/artists/image/saved.jpg');
-    expect(component.artistCover({...entry,artist:' ALIAS ',trackPath:''})).toBe('https://everload.example/api/artists/image/saved.jpg');
+    expect(component.artistCover({...entry,trackPath:''})).toBe('https://everload.example/api/artists/image/saved.jpg?w=320');
+    expect(component.artistCover({...entry,artist:' ALIAS ',trackPath:''})).toBe('https://everload.example/api/artists/image/saved.jpg?w=320');
     expect(music.getCoverUrlWithCache).not.toHaveBeenCalled();
   });
   it('keeps community results when profiles fail and falls back when a saved photo fails', () => {

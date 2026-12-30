@@ -126,9 +126,9 @@ class ArtistProfileControllerTest {
         assertTrue(profile.getImageFilename().startsWith("artist_7_"));
         assertTrue(profile.getImageFilename().endsWith(".png"));
         assertTrue(Files.exists(imageDir.resolve(profile.getImageFilename())));
-        assertEquals(HttpStatus.OK, controller.image(profile.getImageFilename()).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, controller.image("../outside.png").getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, controller.image("missing.png").getStatusCode());
+        assertEquals(HttpStatus.OK, controller.image(profile.getImageFilename(), null).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, controller.image("../outside.png", null).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, controller.image("missing.png", null).getStatusCode());
     }
 
     @Test

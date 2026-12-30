@@ -997,6 +997,7 @@ public class MusicService {
 
     /** Cleanup transcode cache files older than 7 days (called by scheduler). */
     public void cleanTranscodeCache() {
+        PhotoSizes.clean();
         File dir = new File(TRANSCODE_CACHE_DIR);
         if (!dir.exists()) return;
         long cutoff = System.currentTimeMillis() - 7L * 86_400_000L;

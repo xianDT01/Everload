@@ -26,7 +26,7 @@
         </button>
       </span>
       <div class="mq-cover">
-        <img alt="" [src]="coverUrl(row.track)" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
+        <img alt="" [src]="coverUrl(row.track)" loading="lazy" (error)="$any($event.target).style.opacity='0'" (load)="$any($event.target).style.opacity='1'" />
         <span class="mq-playing-icon" *ngIf="row.index === currentIndex">▶</span>
       </div>
       <div class="mq-meta">

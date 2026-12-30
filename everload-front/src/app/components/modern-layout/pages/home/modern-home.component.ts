@@ -1,4 +1,5 @@
 ﻿import { Component, ElementRef, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { sizedPhoto } from '../../../../services/photo-size';
 import { NavigationEnd, Router } from '@angular/router';
 import { catchError, combineLatest, concat, forkJoin, map, of, Subscription } from 'rxjs';
 import { ArtistProfileDto, CommunityDiscoverDto, MusicService, MusicMetadataDto, YtMusicDiscoverItemDto } from '../../../../services/music.service';
@@ -553,6 +554,10 @@ export class ModernHomeComponent implements OnInit, OnDestroy {
       seen.add(path);
       this.music.fetchCoverIfNeeded(card.track);
     });
+  }
+
+  artistPhoto(artist: { imageUrl?: string; autoImageUrl?: string }): string {
+    return sizedPhoto(artist.imageUrl || artist.autoImageUrl);
   }
 
   private profileImage(profile?: ArtistProfileDto): string {

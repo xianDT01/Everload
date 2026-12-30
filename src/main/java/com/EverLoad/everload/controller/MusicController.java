@@ -1,5 +1,8 @@
 package com.everload.everload.controller;
 
+import java.time.Duration;
+import java.io.IOException;
+import com.everload.everload.service.PhotoSizes;
 import com.everload.everload.dto.MusicMetadataDto;
 import com.everload.everload.dto.PagedMusicResult;
 import com.everload.everload.service.HlsStreamService;
@@ -19,7 +22,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
-import org.springframework.core.io.FileSystemResource;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -180,7 +182,7 @@ public class MusicController {
 
     @Operation(summary = "Servir imagen de artista guardada automáticamente en servidor")
     @GetMapping("/artist-auto-image/{filename:.+}")
-    public ResponseEntity<Object> artistAutoImage(@PathVariable String filename) {
+    public ResponseEntity<Object> artistAutoImage(@PathVariable String filename, @RequestParam(required = false) Integer w) {
         try {
             Path dir = musicService.getArtistAutoImageDir();
             Path file = dir.resolve(filename).normalize();
@@ -196,14 +198,17 @@ public class MusicController {
                 }
             }
             if (Files.size(file) == 0) return ResponseEntity.notFound().build();
-            String contentType = Files.probeContentType(file);
-            if (contentType == null) contentType = "image/jpeg";
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(contentType))
-                    .body(new FileSystemResource(file));
+            return savedPhoto(file, w);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    /** A photo looked up on the internet and kept by the server; it hardly ever changes. */
+    static ResponseEntity<Object> savedPhoto(Path file, Integer w) throws IOException {
+        PhotoSizes.Photo photo = PhotoSizes.fit(Files.readAllBytes(file), w, 500);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo.type())).eTag(photo.etag())
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePublic()).body(photo.bytes());
     }
 
     private void refreshArtistImage(String filename) {
@@ -229,18 +234,14 @@ public class MusicController {
 
     @Operation(summary = "Servir portada de álbum guardada automáticamente en servidor")
     @GetMapping("/album-auto-cover/{filename:.+}")
-    public ResponseEntity<Object> albumAutoCover(@PathVariable String filename) {
+    public ResponseEntity<Object> albumAutoCover(@PathVariable String filename, @RequestParam(required = false) Integer w) {
         try {
             Path dir = musicService.getAlbumCoverAutoDir();
             Path file = dir.resolve(filename).normalize();
             if (!file.startsWith(dir) || !Files.exists(file)) {
                 return ResponseEntity.notFound().build();
             }
-            String contentType = Files.probeContentType(file);
-            if (contentType == null) contentType = "image/jpeg";
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(contentType))
-                    .body(new FileSystemResource(file));
+            return savedPhoto(file, w);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -435,27 +436,27 @@ public class MusicController {
         }
     }
 
+    /** [w] is the side in pixels it will be seen at. The browser shows its copy at once and checks later whether it changed. */
+    private static ResponseEntity<byte[]> coverResponse(byte[] cover, Integer w) {
+        if (cover == null || cover.length == 0) {
+            // Also remembered: a list asks for the covers of all its songs, and many have none.
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePrivate()).build();
+        }
+        PhotoSizes.Photo photo = PhotoSizes.fit(cover, w, 800);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo.type())).eTag(photo.etag())
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate().staleWhileRevalidate(Duration.ofDays(7)))
+                .body(photo.bytes());
+    }
+
     @Operation(summary = "Carátula embebida en los tags ID3 del archivo de audio")
     @GetMapping("/cover")
     @PreAuthorize("isAuthenticated()")
     @SuppressWarnings("java:S6863") // A successful lookup with no optional artwork is represented by HTTP 404.
     public ResponseEntity<byte[]> getCoverArt(@RequestParam Long pathId,
-                                              @RequestParam String subPath) {
+                                              @RequestParam String subPath,
+                                              @RequestParam(required = false) Integer w) {
         try {
-            byte[] cover = musicService.getCoverArt(pathId, subPath);
-            if (cover != null && cover.length > 0) {
-                HttpHeaders headers = new HttpHeaders();
-                // Detect actual image type from first bytes (JPEG starts with FFD8, PNG with 89504E47)
-                if (cover.length > 4 && cover[0] == (byte) 0x89 && cover[1] == 0x50) {
-                    headers.setContentType(MediaType.IMAGE_PNG);
-                } else {
-                    headers.setContentType(MediaType.IMAGE_JPEG);
-                }
-                headers.setContentLength(cover.length);
-                headers.setCacheControl("public, max-age=3600"); // 1h — se refresca tras subir portada
-                return new ResponseEntity<>(cover, headers, HttpStatus.OK);
-            }
-            return ResponseEntity.notFound().build();
+            return coverResponse(musicService.getCoverArt(pathId, subPath), w);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -466,21 +467,10 @@ public class MusicController {
     @PreAuthorize("isAuthenticated()")
     @SuppressWarnings("java:S6863") // A successful lookup with no optional artwork is represented by HTTP 404.
     public ResponseEntity<byte[]> getFolderCoverArt(@RequestParam Long pathId,
-                                                    @RequestParam(required = false, defaultValue = "") String subPath) {
+                                                    @RequestParam(required = false, defaultValue = "") String subPath,
+                                                    @RequestParam(required = false) Integer w) {
         try {
-            byte[] cover = musicService.getFolderCoverArt(pathId, subPath);
-            if (cover != null && cover.length > 0) {
-                HttpHeaders headers = new HttpHeaders();
-                if (cover.length > 4 && cover[0] == (byte) 0x89 && cover[1] == 0x50) {
-                    headers.setContentType(MediaType.IMAGE_PNG);
-                } else {
-                    headers.setContentType(MediaType.IMAGE_JPEG);
-                }
-                headers.setContentLength(cover.length);
-                headers.setCacheControl("public, max-age=86400");
-                return new ResponseEntity<>(cover, headers, HttpStatus.OK);
-            }
-            return ResponseEntity.notFound().build();
+            return coverResponse(musicService.getFolderCoverArt(pathId, subPath), w);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
