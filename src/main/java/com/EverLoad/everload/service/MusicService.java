@@ -71,6 +71,12 @@ public class MusicService {
     private static final long BROWSE_RESULT_TTL_MS = 5 * 60_000L;
     private final ConcurrentHashMap<String, Object[]> browseResultCache = new ConcurrentHashMap<>();
     private final java.util.Set<String> transcoding = ConcurrentHashMap.newKeySet();
+    /** For the last songs of each listener and device, whether they are hearing the light copy or the original. */
+    private record SongStart(boolean light, long at) {}
+    private static final long SAME_LISTEN_MS = 15 * 60_000L;
+    private final Map<String, SongStart> startedSongs = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, SongStart> eldest) { return size() > 1000; }
+    });
     private final ExecutorService transcodePool = Executors.newFixedThreadPool(2);
     private static final long STREAM_CHUNK_SIZE_BYTES = 8L * 1024L * 1024L;
     private static final int STREAM_BUFFER_SIZE_BYTES = 256 * 1024;
@@ -639,7 +645,7 @@ public class MusicService {
      */
     public void streamAudioToResponse(Long pathId, String relativePath,
                                       String rangeHeader, HttpServletResponse response) throws IOException {
-        streamAudioToResponse(pathId, relativePath, rangeHeader, "original", response);
+        streamAudioToResponse(pathId, relativePath, rangeHeader, "original", "", response);
     }
 
     private String encodeUrl(String value) {
@@ -894,7 +900,7 @@ public class MusicService {
     // ── Transcode-to-Opus streaming (Spotify-like quality tiers) ─────────────
 
     public void streamAudioToResponse(Long pathId, String relativePath,
-                                      String rangeHeader, String quality,
+                                      String rangeHeader, String quality, String listener,
                                       HttpServletResponse response) throws IOException {
         File file = resolveFile(pathId, relativePath);
         if (quality == null || quality.isBlank() || "original".equals(quality)) {
@@ -916,7 +922,7 @@ public class MusicService {
         }
         try {
             File cached = getTranscodeCache(pathId, relativePath, quality);
-            if (cached.exists()) {
+            if (useLightCopy(cached, listener, rangeHeader)) {
                 streamFileToResponse(cached, rangeHeader, response);
             } else if (!directPlayable) {
                 transcodeToOggOpus(file, cached, bitrateKbps);
@@ -934,6 +940,24 @@ public class MusicService {
             log.warn("Stream with quality failed for {}, falling back to original: {}", file.getName(), e.getMessage());
             streamFileToResponse(file, rangeHeader, response);
         }
+    }
+
+    /**
+     * A song goes on with the file it started with: if the light copy gets ready halfway, the rest of the original
+     * must still come from the original, or the player would receive pieces of two different files.
+     */
+    private boolean useLightCopy(File cached, String listener, String rangeHeader) {
+        String key = listener + CACHE_KEY_SEPARATOR + cached.getName();
+        boolean ready = cached.exists();
+        long now = System.currentTimeMillis();
+        SongStart started = startedSongs.get(key);
+        boolean beginning = rangeHeader == null || rangeHeader.startsWith("bytes=0-");
+        // Going back to the start of the song that is playing is not a new song.
+        if (beginning && (started == null || now - started.at() > SAME_LISTEN_MS)) {
+            started = new SongStart(ready, now);
+            startedSongs.put(key, started);
+        }
+        return ready && (started == null || started.light());
     }
 
     private void startBackgroundTranscode(File file, File cached, int bitrateKbps) {

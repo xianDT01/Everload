@@ -183,7 +183,7 @@ class MusicRoutesTest {
 
     @Test void playingAnswersWithTheRightStatus() throws Exception {
         mvc.perform(song("/stream").header("Range", "bytes=0-1")).andExpect(status().isOk());
-        verify(music).streamAudioToResponse(eq(1L), eq(SONG), eq("bytes=0-1"), eq("original"), any(HttpServletResponse.class));
+        verify(music).streamAudioToResponse(eq(1L), eq(SONG), eq("bytes=0-1"), eq("original"), any(), any(HttpServletResponse.class));
         failure = new SecurityException("outside");
         mvc.perform(song("/stream")).andExpect(status().isForbidden());
         failure = new IllegalArgumentException("gone");

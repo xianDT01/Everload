@@ -151,7 +151,7 @@ class MusicServiceTest {
         stubResolvedFile("song.mp3", audioBytes);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "song.mp3", null, "original", response);
+        musicService.streamAudioToResponse(1L, "song.mp3", null, "original", "ana|phone", response);
 
         assertEquals(200, response.getStatus());
         assertArrayEquals(audioBytes, response.getContentAsByteArray());
@@ -164,7 +164,7 @@ class MusicServiceTest {
         stubResolvedFile("song2.mp3", audioBytes);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "song2.mp3", null, "", response);
+        musicService.streamAudioToResponse(1L, "song2.mp3", null, "", "ana|phone", response);
 
         assertEquals(200, response.getStatus());
         assertArrayEquals(audioBytes, response.getContentAsByteArray());
@@ -678,8 +678,8 @@ class MusicServiceTest {
         MockHttpServletResponse invalid = new MockHttpServletResponse();
         MockHttpServletResponse outOfBounds = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "range-errors.mp3", "bytes=abc-def", "original", invalid);
-        musicService.streamAudioToResponse(1L, "range-errors.mp3", "bytes=20-30", "original", outOfBounds);
+        musicService.streamAudioToResponse(1L, "range-errors.mp3", "bytes=abc-def", "original", "ana|phone", invalid);
+        musicService.streamAudioToResponse(1L, "range-errors.mp3", "bytes=20-30", "original", "ana|phone", outOfBounds);
 
         assertEquals(416, invalid.getStatus());
         assertEquals("bytes */10", invalid.getHeader("Content-Range"));
@@ -778,14 +778,41 @@ class MusicServiceTest {
         MockHttpServletResponse first = new MockHttpServletResponse();
         MockHttpServletResponse duplicate = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "background-failure-unique.flac", null, "normal", first);
-        musicService.streamAudioToResponse(1L, "background-failure-unique.flac", null, "normal", duplicate);
+        musicService.streamAudioToResponse(1L, "background-failure-unique.flac", null, "normal", "ana|phone", first);
+        musicService.streamAudioToResponse(1L, "background-failure-unique.flac", null, "normal", "ana|phone", duplicate);
 
         ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
         verify(executor).submit(task.capture());
         assertDoesNotThrow(task.getValue()::run);
         assertArrayEquals(audio, first.getContentAsByteArray());
         assertArrayEquals(audio, duplicate.getContentAsByteArray());
+    }
+
+    @Test
+    void aSongGoesOnWithTheFileItStartedWith() throws Exception {
+        byte[] original = "original-audio".getBytes();
+        stubResolvedFile("halfway.mp3", original);
+        ExecutorService executor = mock(ExecutorService.class);
+        doReturn(mock(Future.class)).when(executor).submit(any(Runnable.class));
+        ReflectionTestUtils.setField(musicService, "transcodePool", executor);
+        java.io.File light = ReflectionTestUtils.invokeMethod(musicService, "getTranscodeCache", 1L, "halfway.mp3", "normal");
+        Files.deleteIfExists(light.toPath());
+        try {
+            assertArrayEquals(original, heard("ana|phone", null));
+            Files.write(light.toPath(), "light".getBytes());
+            assertArrayEquals("audio".getBytes(), heard("ana|phone", "bytes=9-"));
+            assertArrayEquals(original, heard("ana|phone", "bytes=0-"));
+            assertArrayEquals("light".getBytes(), heard("bea|phone", null));
+            assertArrayEquals("ght".getBytes(), heard("bea|phone", "bytes=2-"));
+        } finally {
+            Files.deleteIfExists(light.toPath());
+        }
+    }
+
+    private byte[] heard(String listener, String range) throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        musicService.streamAudioToResponse(1L, "halfway.mp3", range, "normal", listener, response);
+        return response.getContentAsByteArray();
     }
 
     @Test
@@ -797,7 +824,7 @@ class MusicServiceTest {
         ReflectionTestUtils.setField(musicService, "transcodePool", executor);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "rejected-transcode.flac", null, "normal", response);
+        musicService.streamAudioToResponse(1L, "rejected-transcode.flac", null, "normal", "ana|phone", response);
 
         assertEquals(audio.length * 2, response.getContentAsByteArray().length);
     }
@@ -944,7 +971,7 @@ class MusicServiceTest {
         doReturn(future).when(executor).submit(any(Runnable.class));
         ReflectionTestUtils.setField(musicService, "transcodePool", executor);
         musicService.streamAudioToResponse(
-                1L, "interrupted-background.flac", null, "normal", new MockHttpServletResponse());
+                1L, "interrupted-background.flac", null, "normal", "ana|phone", new MockHttpServletResponse());
         ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
         verify(executor).submit(task.capture());
         Process process = mock(Process.class);
@@ -1087,7 +1114,7 @@ class MusicServiceTest {
         stubResolvedFile("track.opus", audioBytes);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "track.opus", null, "normal", response);
+        musicService.streamAudioToResponse(1L, "track.opus", null, "normal", "ana|phone", response);
 
         assertEquals(200, response.getStatus());
         assertArrayEquals(audioBytes, response.getContentAsByteArray());
@@ -1099,7 +1126,7 @@ class MusicServiceTest {
         stubResolvedFile("track.mp3", audioBytes);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "track.mp3", null, "high", response);
+        musicService.streamAudioToResponse(1L, "track.mp3", null, "high", "ana|phone", response);
 
         assertEquals(200, response.getStatus());
         assertArrayEquals(audioBytes, response.getContentAsByteArray());
@@ -1111,7 +1138,7 @@ class MusicServiceTest {
         stubResolvedFile("ranged.mp3", audioBytes);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        musicService.streamAudioToResponse(1L, "ranged.mp3", "bytes=2-5", "original", response);
+        musicService.streamAudioToResponse(1L, "ranged.mp3", "bytes=2-5", "original", "ana|phone", response);
 
         assertEquals(206, response.getStatus());
         assertEquals("bytes 2-5/10", response.getHeader("Content-Range"));
@@ -1125,6 +1152,6 @@ class MusicServiceTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertThrows(IllegalArgumentException.class, () ->
-                musicService.streamAudioToResponse(1L, "missing.mp3", null, "original", response));
+                musicService.streamAudioToResponse(1L, "missing.mp3", null, "original", "ana|phone", response));
     }
 }

@@ -115,7 +115,7 @@ class MusicControllerTest {
         mvc.perform(get("/api/music/stream").param("pathId", "1").param("subPath", "song.mp3"))
                 .andExpect(status().isOk());
 
-        verify(musicService).streamAudioToResponse(eq(1L), eq("song.mp3"), isNull(), eq("original"), any());
+        verify(musicService).streamAudioToResponse(eq(1L), eq("song.mp3"), isNull(), eq("original"), any(), any());
     }
 
     @Test
@@ -126,7 +126,7 @@ class MusicControllerTest {
                         .param("quality", "low"))
                 .andExpect(status().isOk());
 
-        verify(musicService).streamAudioToResponse(eq(1L), eq("song.flac"), isNull(), eq("low"), any());
+        verify(musicService).streamAudioToResponse(eq(1L), eq("song.flac"), isNull(), eq("low"), any(), any());
     }
 
     @Test
@@ -137,13 +137,13 @@ class MusicControllerTest {
                         .header("Range", "bytes=0-1023"))
                 .andExpect(status().isOk());
 
-        verify(musicService).streamAudioToResponse(eq(1L), eq("song.mp3"), eq("bytes=0-1023"), eq("original"), any());
+        verify(musicService).streamAudioToResponse(eq(1L), eq("song.mp3"), eq("bytes=0-1023"), eq("original"), any(), any());
     }
 
     @Test
     void streamAudio_securityExceptionFromService_returns403() throws Exception {
         doThrow(new SecurityException("forbidden"))
-                .when(musicService).streamAudioToResponse(anyLong(), anyString(), any(), anyString(), any());
+                .when(musicService).streamAudioToResponse(anyLong(), anyString(), any(), anyString(), any(), any());
 
         mvc.perform(get("/api/music/stream").param("pathId", "1").param("subPath", "song.mp3"))
                 .andExpect(status().isForbidden());
@@ -152,7 +152,7 @@ class MusicControllerTest {
     @Test
     void streamAudio_illegalArgumentFromService_returns400() throws Exception {
         doThrow(new IllegalArgumentException("not found"))
-                .when(musicService).streamAudioToResponse(anyLong(), anyString(), any(), anyString(), any());
+                .when(musicService).streamAudioToResponse(anyLong(), anyString(), any(), anyString(), any(), any());
 
         mvc.perform(get("/api/music/stream").param("pathId", "1").param("subPath", "missing.mp3"))
                 .andExpect(status().isBadRequest());
@@ -161,7 +161,7 @@ class MusicControllerTest {
     @Test
     void streamAudio_unexpectedExceptionFromService_returns500() throws Exception {
         doThrow(new RuntimeException("boom"))
-                .when(musicService).streamAudioToResponse(anyLong(), anyString(), any(), anyString(), any());
+                .when(musicService).streamAudioToResponse(anyLong(), anyString(), any(), anyString(), any(), any());
 
         mvc.perform(get("/api/music/stream").param("pathId", "1").param("subPath", "song.mp3"))
                 .andExpect(status().isInternalServerError());

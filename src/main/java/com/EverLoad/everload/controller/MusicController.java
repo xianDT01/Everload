@@ -1,6 +1,7 @@
 package com.everload.everload.controller;
 
 import java.time.Duration;
+import java.security.Principal;
 import java.io.IOException;
 import com.everload.everload.service.PhotoSizes;
 import com.everload.everload.dto.MusicMetadataDto;
@@ -354,13 +355,16 @@ public class MusicController {
     @Operation(summary = "Streaming de audio con soporte Accept-Ranges y calidad configurable")
     @GetMapping("/stream")
     @PreAuthorize("isAuthenticated()")
-    public void streamAudio(@RequestParam Long pathId,
+    public void streamAudio(Principal listener,
+                            @RequestHeader(value = "User-Agent", required = false) String device,
+                            @RequestParam Long pathId,
                             @RequestParam String subPath,
                             @RequestParam(required = false, defaultValue = "original") String quality,
                             @RequestHeader(value = "Range", required = false) String rangeHeader,
                             HttpServletResponse response) {
         try {
-            musicService.streamAudioToResponse(pathId, subPath, rangeHeader, quality, response);
+            String who = (listener == null ? "" : listener.getName()) + '|' + device;
+            musicService.streamAudioToResponse(pathId, subPath, rangeHeader, quality, who, response);
         } catch (SecurityException e) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         } catch (IllegalArgumentException e) {
