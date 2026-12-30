@@ -7,7 +7,7 @@
     <main role="tabpanel" [id]="'xp-panel-' + tab" [attr.aria-labelledby]="'xp-tab-' + tab">
       <ng-container [ngSwitch]="tab">
         <div *ngSwitchCase="'display'">
-          <div class="xp-monitor"><div class="xp-monitor-screen" [class.saver]="draft.screensaver"><img src="assets/images/windows-xp-meadow.png" alt="" /><span *ngIf="draft.screensaver">EverLoad</span></div><i></i></div>
+          <div class="xp-monitor"><div class="xp-monitor-screen" [class.saver]="draft.screensaver"><img src="assets/images/windows-xp-meadow.webp" alt="" /><span *ngIf="draft.screensaver">EverLoad</span></div><i></i></div>
           <fieldset><legend>{{ 'XP_SETTINGS.SCREENSAVER' | translate }}</legend>
             <label class="xp-check"><input name="screensaver" type="checkbox" [(ngModel)]="draft.screensaver" (ngModelChange)="changed()" />{{ 'XP_SETTINGS.ENABLE_SAVER' | translate }}</label>
             <label class="xp-row">{{ 'XP_SETTINGS.WAIT' | translate }}<select name="minutes" [(ngModel)]="draft.minutes" [disabled]="!draft.screensaver" (ngModelChange)="changed()"><option *ngFor="let value of [1,1.5,2,5,10,15,30]" [ngValue]="value">{{ value }} min</option></select></label>

@@ -19,7 +19,7 @@
 }
 
 .np-desktop-wallpaper.np-wallpaper-xp {
-  background: url('/assets/images/windows-xp-meadow.png') center center / cover no-repeat;
+  background: #3f86e6 url('/assets/images/windows-xp-meadow.webp') center center / cover no-repeat;
 }
 .np-desktop-wallpaper.np-wallpaper-xp::before,
 .np-desktop-wallpaper.np-wallpaper-xp::after { display: none; }
