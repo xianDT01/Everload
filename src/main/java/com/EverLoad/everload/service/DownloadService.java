@@ -144,7 +144,7 @@ public class DownloadService {
         }
         String tempDir = createTempDownloadDir();
         String[] cmd = {
-            ytDlpPath,
+            YtDlpUpdater.current(ytDlpPath),
             JS_RUNTIMES_OPTION, "node",
             PRINT_OPTION, FINAL_PATH_TEMPLATE,
             "-f", videoFormatSelector(resolution),
@@ -237,7 +237,7 @@ public class DownloadService {
         try {
             // ProcessBuilder with explicit args — URL is a single argument, no shell injection possible
             ProcessBuilder pb = new ProcessBuilder(
-                ytDlpPath, JS_RUNTIMES_OPTION, "node", "--flat-playlist", PRINT_OPTION, "%(title)s|%(id)s", playlistUrl
+                YtDlpUpdater.current(ytDlpPath), JS_RUNTIMES_OPTION, "node", "--flat-playlist", PRINT_OPTION, "%(title)s|%(id)s", playlistUrl
             );
             pb.redirectErrorStream(false);
             Process process = pb.start();
@@ -397,7 +397,7 @@ public class DownloadService {
     /** Comando yt-dlp compartido para extraer audio con metadatos y carátula embebidos. */
     private String[] buildAudioCommand(String videoId, String format, String tempDirPath) {
         return new String[]{
-            ytDlpPath,
+            YtDlpUpdater.current(ytDlpPath),
             JS_RUNTIMES_OPTION, "node",
             "--ignore-errors",
             PRINT_OPTION, FINAL_PATH_TEMPLATE,
@@ -544,7 +544,7 @@ public class DownloadService {
         }
         String tempDir = createTempDownloadDir();
         String[] cmd = {
-            ytDlpPath,
+            YtDlpUpdater.current(ytDlpPath),
             JS_RUNTIMES_OPTION, "node",
             PRINT_OPTION, FINAL_PATH_TEMPLATE,
             "-o", tempDir + OUTPUT_TEMPLATE,

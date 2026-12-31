@@ -481,7 +481,7 @@ export class AdminConfigComponent implements OnInit, OnDestroy {
     this.cargando = true;
     this.http.post(`${this.BASE}/api/admin/update-yt-dlp`, null, { responseType: 'text' }).subscribe({
       next: (r) => { this.mensaje = '📦 ' + r; this.cargando = false; },
-      error: (err) => { this.mensaje = '❌ ' + (err?.error || 'Error'); this.cargando = false; }
+      error: (err) => { this.mensaje = '❌ ' + String(err?.error || 'Error').replace(/^❌\s*/, ''); this.cargando = false; }
     });
   }
 

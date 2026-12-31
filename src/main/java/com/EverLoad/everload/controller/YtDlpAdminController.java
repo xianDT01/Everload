@@ -1,5 +1,6 @@
 package com.everload.everload.controller;
 
+import com.everload.everload.service.YtDlpUpdater;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,9 +22,15 @@ public class YtDlpAdminController {
     @Value("${everload.ytdlp.path:}")
     private String ytDlpPath;
 
+    private final YtDlpUpdater updater;
+
+    public YtDlpAdminController(YtDlpUpdater updater) {
+        this.updater = updater;
+    }
+
     @Operation(
             summary = "Actualizar yt-dlp",
-            description = "Ejecuta `yt-dlp -U` usando la ruta configurada.",
+            description = "Actualiza yt-dlp; si el programa instalado es de solo lectura, guarda la versión nueva en la carpeta de datos.",
             responses = {
                     @ApiResponse(responseCode = "200", description = "Actualización exitosa"),
                     @ApiResponse(responseCode = "400", description = "Ruta yt-dlp no configurada"),
@@ -56,17 +63,9 @@ public class YtDlpAdminController {
         }
 
         try {
-            // 3. Ejecutar ./yt-dlp -U
-            Process process = new ProcessBuilder(executable.getAbsolutePath(), "-U")
-                    .directory(executable.getParentFile())
-                    .redirectErrorStream(true)
-                    .start();
-
-            String output = new String(process.getInputStream().readAllBytes());
-            int exitCode = process.waitFor();
-
-            String result = "Exit code: " + exitCode + "\n\nSalida:\n" + output;
-            if (exitCode != 0) {
+            YtDlpUpdater.Result update = updater.update();
+            String result = "Exit code: " + update.exitCode() + "\n\nSalida:\n" + update.output();
+            if (update.exitCode() != 0) {
                 return ResponseEntity.internalServerError()
                         .body("❌ yt-dlp no pudo actualizarse.\n\n" + result);
             }

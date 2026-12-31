@@ -100,7 +100,7 @@ public class NasYtDlpService {
         new File(tempDir).mkdirs();
         try {
             String[] cmd = {
-                ytDlpPath,
+                YtDlpUpdater.current(ytDlpPath),
                 "--js-runtimes", "node",
                 "--ignore-errors",
                 "--print", "after_move:filepath",
@@ -196,7 +196,7 @@ public class NasYtDlpService {
         new File(tempDir).mkdirs();
         try {
             String[] cmd = {
-                ytDlpPath,
+                YtDlpUpdater.current(ytDlpPath),
                 "--js-runtimes", "node",
                 "--print", "after_move:filepath",
                 "-f", "bestvideo+bestaudio/best",

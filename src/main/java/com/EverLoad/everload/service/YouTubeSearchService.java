@@ -43,7 +43,7 @@ public class YouTubeSearchService {
         // ytSearch se pasa como argumento ÚNICO a ProcessBuilder — sin shell, sin inyección
         String ytSearch = "ytsearch" + maxResults + ":" + query;
         ProcessBuilder pb = new ProcessBuilder(
-                ytDlpPath,
+                YtDlpUpdater.current(ytDlpPath),
                 "--flat-playlist",
                 "--print", "%(id)s\t%(title)s\t%(uploader)s\t%(duration)s\t%(thumbnails.0.url)s",
                 "--no-warnings",

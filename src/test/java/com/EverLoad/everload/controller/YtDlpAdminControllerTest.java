@@ -1,5 +1,6 @@
 package com.everload.everload.controller;
 
+import com.everload.everload.service.YtDlpUpdater;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedConstruction;
@@ -103,7 +104,8 @@ class YtDlpAdminControllerTest {
     }
 
     private YtDlpAdminController controller(String path) {
-        YtDlpAdminController controller = new YtDlpAdminController();
+        YtDlpAdminController controller = new YtDlpAdminController(
+                new YtDlpUpdater(path, tempDir.resolve("config.json").toString()));
         ReflectionTestUtils.setField(controller, "ytDlpPath", path);
         return controller;
     }

@@ -849,7 +849,7 @@ public class MusicService {
         }
 
         String[] cmd = {
-            ytDlpPath,
+            YtDlpUpdater.current(ytDlpPath),
             "--js-runtimes", "nodejs",
             "--ignore-errors",
             "-x", "--audio-format", "mp3", "--audio-quality", "0",
@@ -1374,7 +1374,7 @@ public class MusicService {
                     .trim();
 
             ProcessBuilder pb = new ProcessBuilder(
-                    ytDlpPath,
+                    YtDlpUpdater.current(ytDlpPath),
                     "--js-runtimes", "nodejs",
                     "--flat-playlist",
                     "--print", "%(title)s\t%(uploader)s\t%(id)s",
