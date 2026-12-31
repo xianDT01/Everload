@@ -14,7 +14,11 @@ export interface AlbumGroup {
   tracks: MusicMetadataDto[];
   cover: MusicMetadataDto;
   pathId: number;
+  variousArtists?: boolean;
 }
+
+/** Fewer different songs than this is a loose download that only remembers the name of its album. */
+const MIN_ALBUM_TRACKS = 3;
 
 @Component({
   selector: 'app-modern-albums',
@@ -23,6 +27,8 @@ export interface AlbumGroup {
 })
 export class ModernAlbumsComponent implements OnInit, OnDestroy {
   albums: AlbumGroup[] = [];
+  completeAlbums: AlbumGroup[] = [];
+  showIncomplete = false;
   selected: AlbumGroup | null = null;
   playlists: any[] = [];
   playlistPickerTrack: MusicMetadataDto | null = null;
@@ -40,6 +46,7 @@ export class ModernAlbumsComponent implements OnInit, OnDestroy {
     this.sub = this.state.pathId$.subscribe(pid => {
       this.pathId = pid;
       this.selected = null;
+      this.showIncomplete = false;
       if (pid != null) {
         this.load(pid);
         this.loadPlaylists();
@@ -66,10 +73,36 @@ export class ModernAlbumsComponent implements OnInit, OnDestroy {
           }
         });
         this.albums = Array.from(map.values()).sort((a, b) => a.album.localeCompare(b.album));
+        this.albums.forEach(g => { g.variousArtists = this.hasVariousArtists(g); });
+        this.completeAlbums = this.albums.filter(g => this.isComplete(g));
         this.loading = false;
       },
       error: () => { this.loading = false; }
     });
+  }
+
+  /** With nothing but loose songs, they are shown rather than an empty page. */
+  get visibleAlbums(): AlbumGroup[] {
+    return this.showIncomplete || !this.completeAlbums.length ? this.albums : this.completeAlbums;
+  }
+
+  get incompleteCount(): number {
+    return this.completeAlbums.length ? this.albums.length - this.completeAlbums.length : 0;
+  }
+
+  /** Copies of the same song count once. */
+  private isComplete(g: AlbumGroup): boolean {
+    return new Set(g.tracks.map(t => (t.title || t.name).trim().toLowerCase())).size >= MIN_ALBUM_TRACKS;
+  }
+
+  /** True for compilations: no artist sings at least half of the songs. Guests do not count. */
+  private hasVariousArtists(g: AlbumGroup): boolean {
+    const songs = new Map<string, number>();
+    g.tracks.forEach(t => {
+      const main = (t.artist || '').split(/,|;|&|\bfeat\b|\bft\b/i)[0].trim().toLowerCase();
+      songs.set(main, (songs.get(main) ?? 0) + 1);
+    });
+    return songs.size > 1 && Math.max(...songs.values()) < g.tracks.length / 2;
   }
 
   openDetail(g: AlbumGroup) {
