@@ -42,7 +42,11 @@ export function sortItems(items: MusicMetadataDto[], key: SortKey, down: boolean
   const compare: Record<SortKey, (a: MusicMetadataDto, b: MusicMetadataDto) => number> = {
     name: () => 0, size: (a, b) => a.size - b.size, length: (a, b) => (a.duration || 0) - (b.duration || 0),
     type: (a, b) => names.compare(extension(a.name), extension(b.name)), artist: (a, b) => names.compare(a.artist || '', b.artist || ''),
-    date: (a, b) => dateKey(a.lastModified) < dateKey(b.lastModified) ? -1 : dateKey(a.lastModified) > dateKey(b.lastModified) ? 1 : 0
+    date: (a, b) => {
+      const [one, two] = [dateKey(a.lastModified), dateKey(b.lastModified)];
+      if (one === two) return 0;
+      return one < two ? -1 : 1;
+    }
   };
   // Folders always stay before the songs.
   return [...items].sort((a, b) => Number(b.directory) - Number(a.directory)
@@ -58,7 +62,7 @@ export function freeName(name: string, taken: string[]): string {
 }
 
 export function fileSize(bytes: number, language: string): string {
-  const unit = bytes >= 1073741824 ? 3 : bytes >= 1048576 ? 2 : bytes >= 1024 ? 1 : 0;
+  const unit = [1024, 1048576, 1073741824].filter(size => bytes >= size).length;
   return `${(bytes / 1024 ** unit).toLocaleString(language || 'es', { maximumFractionDigits: unit > 1 ? 1 : 0 })} ${['bytes', 'KB', 'MB', 'GB'][unit]}`;
 }
 

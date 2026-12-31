@@ -86,7 +86,10 @@ export class XpFolderTreeComponent implements OnChanges {
   private reveal(node = this.root.kids?.find(kid => kid.pathId === this.place.pathId), left = parts(this.place.sub)): void {
     if (!node) return;
     node.open = true;
-    if (!left.length) { if (!node.kids) this.load(node); return; }
+    if (!left.length) {
+      if (!node.kids) this.load(node);
+      return;
+    }
     const next = () => this.reveal(node.kids?.find(kid => kid.name === left[0]), left.slice(1));
     if (node.kids) next(); else this.load(node, () => { next(); this.flatten(); });
   }

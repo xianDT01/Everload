@@ -71,7 +71,10 @@ export class SetupDeckComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
   ngOnDestroy(): void { cancelAnimationFrame(this.frame); this.release(); }
 
-  private get target(): number { return this.audio ? FULL_SPEED : this.step > 1 ? 24 : 0; }
+  private get target(): number {
+    if (this.audio) return FULL_SPEED;
+    return this.step > 1 ? 24 : 0;
+  }
   private run(): void {
     if (this.still || this.frame) return;
     this.last = performance.now();
@@ -93,7 +96,7 @@ export class SetupDeckComponent implements AfterViewInit, OnChanges, OnDestroy {
     const rate = Math.min(1.6, Math.max(.35, Math.abs(this.speed) / FULL_SPEED));
     const wanted = rate > .97 && rate < 1.03 ? 1 : Math.round(rate * 50) / 50;
     if (audio.playbackRate !== wanted) audio.playbackRate = wanted;
-    const done = audio.duration > 0 && isFinite(audio.duration) ? audio.currentTime / audio.duration : 0;
+    const done = audio.duration > 0 && Number.isFinite(audio.duration) ? audio.currentTime / audio.duration : 0;
     this.host.nativeElement.style.setProperty('--track', `${(FIRST_GROOVE + (LAST_GROOVE - FIRST_GROOVE) * done).toFixed(2)}deg`);
   }
 

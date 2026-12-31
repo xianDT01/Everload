@@ -102,7 +102,8 @@ export class AutoMixService {
   get coming(): 'liked' | 'new' | null {
     const mix = this.next?.mix;
     const { liked } = this.taste.of(this.pairKey);
-    return !mix || !liked.length ? null : liked.some(other => other.id === mix.id) ? 'liked' : 'new';
+    if (!mix || !liked.length) return null;
+    return liked.some(other => other.id === mix.id) ? 'liked' : 'new';
   }
 
   /** Whether the last mix was liked or not. The next ones of these songs, and of others, take it into account. */
@@ -299,24 +300,28 @@ export class AutoMixService {
     return { track, pathId: from, next, nextPathId: following.pathId, key: `${from}:${track.path}>${following.pathId}:${next.path}` };
   }
 
-  private watch(state: PlayerState): void {
-    const player = this.music.mainPlayer;
-    if (player.mixing$.value) { this.forget(); return; }
+  /** Keeps up with the song that sounds and the one that comes next. */
+  private notice(state: PlayerState, pair: Pair | null): void {
     if (state.currentTrack !== this.enteredTrack) {
       this.enteredTrack = state.currentTrack;
       this.entered = state.currentTime;
       if (state.currentTrack) this.heard.add(state.currentTrack);
     }
+    if (pair?.key === this.pairKey) return;
+    // The song that has just arrived in a mix still has its own way back to its speed.
+    if (this.pairKey && this.leaving === state.currentTrack) this.music.mainPlayer.cancelMix();
+    this.forget();
+    this.pairKey = pair?.key ?? '';
+    if (!this.replaying) this.mood.pair = '';
+    this.leaving = pair?.track ?? null;
+    this.tries = 0;
+  }
+
+  private watch(state: PlayerState): void {
+    const player = this.music.mainPlayer;
+    if (player.mixing$.value) { this.forget(); return; }
     const pair = this.pair();
-    if (pair?.key !== this.pairKey) {
-      // The song that has just arrived in a mix still has its own way back to its speed.
-      if (this.pairKey && this.leaving === state.currentTrack) player.cancelMix();
-      this.forget();
-      this.pairKey = pair?.key ?? '';
-      if (!this.replaying) this.mood.pair = '';
-      this.leaving = pair?.track ?? null;
-      this.tries = 0;
-    }
+    this.notice(state, pair);
     if (!pair || !(state.duration > 0)) return;
     // Moving inside the song changes how much room is left.
     if (Math.abs(state.currentTime - this.lastTime) > 2) this.forget();
@@ -337,6 +342,12 @@ export class AutoMixService {
     const mix = this.plan.mix;
     if (!mix) return;
     mix.gain = matchLevel(out, next);
+    this.approach(pair, mix, state);
+  }
+
+  /** Gets the next song ready when the mix is near, and starts it on time. */
+  private approach(pair: Pair, mix: MixPlan, state: PlayerState): void {
+    const player = this.music.mainPlayer;
     const lead = leadOf(mix);
     const left = mix.start - lead - state.currentTime;
     if (left > PREPARE) return;

@@ -36,6 +36,7 @@ import java.util.zip.ZipOutputStream;
 @Slf4j
 public class NasService {
 
+    private static final String NO_READ = "NO_READ";
     private static final String STATUS_KEY = "status";
 
     private static final String NAS_PATH_NOT_FOUND = "Ruta NAS no encontrada";
@@ -582,19 +583,19 @@ public class NasService {
         try {
             target = insideStorage(Path.of(nasStorageBase).toAbsolutePath().normalize().toRealPath(), normalized);
         } catch (AccessDeniedException e) {
-            return failedTest("NO_READ", user);
+            return failedTest(NO_READ, user);
         } catch (IOException e) {
             return failedTest("MISSING", user);
         }
         if (!Files.isDirectory(target)) return failedTest("NOT_FOLDER", user);
         SongCounter counter = new SongCounter(target, System.nanoTime() + scanSeconds * 1_000_000_000L);
         try {
-            if (!isUsableFolder(target)) return failedTest("NO_READ", user);
+            if (!isUsableFolder(target)) return failedTest(NO_READ, user);
             Files.walkFileTree(target, counter);
             return new StorageTest(null, true, canReallyWrite(target), counter.songs, counter.folders, counter.complete,
                     Files.getFileStore(target).getUsableSpace(), counter.sample, user);
         } catch (IOException e) {
-            return failedTest("NO_READ", user);
+            return failedTest(NO_READ, user);
         }
     }
 

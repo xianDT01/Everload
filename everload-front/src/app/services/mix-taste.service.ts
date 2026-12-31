@@ -25,7 +25,8 @@ export interface MixTaste {
 /** What a mix is like, whatever its songs are. */
 export function styleOf(mix: Pick<MixPlan, 'kind' | 'seconds' | 'echo'>): string {
   if (mix.kind === 'blend') return mix.echo ? 'echo' : 'blend';
-  return mix.seconds < 5.5 ? 'short' : mix.seconds < 11 ? 'medium' : 'long';
+  if (mix.seconds < 5.5) return 'short';
+  return mix.seconds < 11 ? 'medium' : 'long';
 }
 
 const votesOf = (mix: LikedMix) => mix.votes! > 0 ? mix.votes! : 1;
@@ -39,7 +40,7 @@ export function pickLiked(mixes: LikedMix[], luck: number): LikedMix | null {
 /** When there is no room for more, the ones that were liked fewer times go first, and the oldest of them. */
 function keepBest(mixes: LikedMix[]): LikedMix[] {
   if (mixes.length <= MOST_LIKED) return mixes;
-  const worst = mixes.slice(0, -1).reduce((a, b) => votesOf(b) < votesOf(a) ? b : a);
+  const worst = mixes.slice(0, -1).reduce((a, b) => votesOf(b) < votesOf(a) ? b : a, mixes[0]);
   return mixes.filter(mix => mix !== worst);
 }
 

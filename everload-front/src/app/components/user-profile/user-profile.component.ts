@@ -364,7 +364,10 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     this.savingPrivacy = true;
     this.privacyError = '';
     this.http.put(`${this.BASE}/api/user/profile`, { showLastSeen: show }).subscribe({
-      next: () => { if (this.profile) this.profile.showLastSeen = show; this.savingPrivacy = false; },
+      next: () => {
+        if (this.profile) this.profile.showLastSeen = show;
+        this.savingPrivacy = false;
+      },
       error: () => {
         this.showLastSeen = !show;
         this.privacyError = this.translate.instant('PROFILE.ERROR_PRIVACY_UPDATE');

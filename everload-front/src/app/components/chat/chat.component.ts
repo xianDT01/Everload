@@ -1177,7 +1177,8 @@ export class ChatComponent implements OnInit, OnDestroy, OnChanges, AfterViewChe
   }
 
   get chatActionTitle(): string {
-    return this.messageToDelete ? 'CHAT.DELETE_MESSAGE' : this.showClearConfirm ? 'CHAT.CLEAR_MESSAGES' : 'CHAT.DELETE_CHAT';
+    if (this.messageToDelete) return 'CHAT.DELETE_MESSAGE';
+    return this.showClearConfirm ? 'CHAT.CLEAR_MESSAGES' : 'CHAT.DELETE_CHAT';
   }
 
   confirmDeleteMessage(message: ChatMessageDto): void {

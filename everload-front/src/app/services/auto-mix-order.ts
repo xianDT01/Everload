@@ -22,7 +22,11 @@ export function clash(out: MixPoints, next: MixPoints): number {
 export function orderForMix(songs: (MixPoints | null | undefined)[], together: (from: number, to: number) => boolean = () => false): number[] {
   const known = songs.map((_, index) => index).filter(index => index === 0 || songs[index]);
   const unknown = songs.map((_, index) => index).filter(index => index > 0 && !songs[index]);
-  const cost = known.map(from => known.map(to => songs[from] && songs[to] ? clash(songs[from]!, songs[to]!) - (together(from, to) ? TOGETHER : 0) : 0));
+  const price = (from: number, to: number) => {
+    const [out, next] = [songs[from], songs[to]];
+    return out && next ? clash(out, next) - (together(from, to) ? TOGETHER : 0) : 0;
+  };
+  const cost = known.map(from => known.map(to => price(from, to)));
   const path = known.length ? [0] : [];
   const left = new Set(known.map((_, place) => place).slice(1));
   while (left.size) {
@@ -36,22 +40,28 @@ export function orderForMix(songs: (MixPoints | null | undefined)[], together: (
   return [...path.map(place => known[place]), ...unknown];
 }
 
+/** Where the run of [size] songs that starts [at] a place fits better than where it is, or -1. */
+function betterPlace(path: number[], cost: number[][], at: number, size: number): number {
+  const step = (from: number | undefined, to: number | undefined) => from === undefined || to === undefined ? 0 : cost[from][to];
+  const saved = step(path[at - 1], path[at]) + step(path[at + size - 1], path[at + size]) - step(path[at - 1], path[at + size]);
+  let gain = 1e-6;
+  let place = -1;
+  for (let to = 1; to <= path.length; to++) {
+    if (to >= at && to <= at + size) continue;
+    const spent = step(path[to - 1], path[at]) + step(path[at + size - 1], path[to]) - step(path[to - 1], path[to]);
+    if (saved - spent > gain) { gain = saved - spent; place = to; }
+  }
+  return place;
+}
+
 /** Always taking the best next song leaves the odd ones for the end: moving short runs elsewhere finds them a better place. */
 function improve(path: number[], cost: number[][]): void {
   const limit = performance.now() + PATIENCE_MS;
-  const step = (from: number | undefined, to: number | undefined) => from === undefined || to === undefined ? 0 : cost[from][to];
   for (let better = true; better && performance.now() < limit;) {
     better = false;
     for (let size = 1; size <= 3; size++) {
       for (let at = 1; at + size <= path.length; at++) {
-        const saved = step(path[at - 1], path[at]) + step(path[at + size - 1], path[at + size]) - step(path[at - 1], path[at + size]);
-        let gain = 1e-6;
-        let place = -1;
-        for (let to = 1; to <= path.length; to++) {
-          if (to >= at && to <= at + size) continue;
-          const spent = step(path[to - 1], path[at]) + step(path[at + size - 1], path[to]) - step(path[to - 1], path[to]);
-          if (saved - spent > gain) { gain = saved - spent; place = to; }
-        }
+        const place = betterPlace(path, cost, at, size);
         if (place < 0) continue;
         const run = path.splice(at, size);
         path.splice(place > at ? place - size : place, 0, ...run);

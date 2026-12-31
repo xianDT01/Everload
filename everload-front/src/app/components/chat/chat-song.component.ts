@@ -37,7 +37,8 @@ export class ChatSongComponent {
   @Input() set message(message: ChatMessageDto) {
     const source = message.videoId === 'ytmusic' || message.videoId === 'youtube' ? message.videoId : 'nas';
     const seconds = message.durationSeconds ?? 0;
-    this.pathId = source === 'nas' ? Number(message.videoId) : source === 'ytmusic' ? YTMUSIC_PATH_ID : 0;
+    if (source === 'nas') this.pathId = Number(message.videoId);
+    else this.pathId = source === 'ytmusic' ? YTMUSIC_PATH_ID : 0;
     this.track = fromRoomTrack({
       path: message.content, title: message.videoTitle || message.content, artist: message.channelTitle, duration: seconds, source,
       nasPathId: source === 'nas' ? this.pathId : null, coverUrl: message.thumbnailUrl
@@ -53,7 +54,10 @@ export class ChatSongComponent {
     return state.currentTrack?.path === this.track.path && (!this.nas || (state.currentTrack.nasPathId ?? state.pathId) === this.pathId);
   }
   get playing(): boolean { return this.loaded && this.music.mainPlayer.state.playing; }
-  get label(): string { return !this.allowed ? 'CHAT.SONG_NO_ACCESS' : this.playing ? 'RADIO.PAUSE' : 'COMMON.PLAY'; }
+  get label(): string {
+    if (!this.allowed) return 'CHAT.SONG_NO_ACCESS';
+    return this.playing ? 'RADIO.PAUSE' : 'COMMON.PLAY';
+  }
 
   toggle(): void {
     if (this.loaded) void this.music.mainPlayer.togglePlay();

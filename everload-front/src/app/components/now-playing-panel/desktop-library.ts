@@ -94,7 +94,7 @@ export class DesktopLibrary {
       )))),
       finalize(() => { this.loading = false; this.tell(); })
     ).subscribe({
-      complete: () => { this.readAt = this.failed ? 0 : Date.now(); this.recent = recent.sort((a, b) => moment(b.lastModified).localeCompare(moment(a.lastModified))).slice(0, 80); this.put(songs); },
+      complete: () => { this.readAt = this.failed ? 0 : Date.now(); recent.sort((a, b) => moment(b.lastModified).localeCompare(moment(a.lastModified))); this.recent = recent.slice(0, 80); this.put(songs); },
       error: () => { this.failed = true; }
     });
     this.reading.add(this.music.getAutoPlaylists().subscribe({ next: autos => { this.autos = (autos || []).filter(auto => auto.tracks?.length); this.tell(); }, error: () => {} }));

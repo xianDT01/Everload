@@ -41,7 +41,14 @@ export class XpMediaPlayerComponent extends DesktopPlayer {
   get visual(): VisualMode | null { return VISUAL_MODES.includes(this.stage as VisualMode) ? this.stage as VisualMode : null; }
   /** Which feature on the left the current place belongs to. */
   get feature(): PlaceKind { return ['now', 'home', 'skins'].includes(this.place.kind) ? this.place.kind : 'songs'; }
-  get status(): string { const { state } = this; return state.error ? 'XPM.ERROR' : state.loading ? 'XPM.OPENING' : state.playing ? 'XPM.PLAYING' : this.song ? state.currentTime > 0 ? 'XPM.PAUSED' : 'XPM.STOPPED' : 'XPM.READY'; }
+  get status(): string {
+    const { state } = this;
+    if (state.error) return 'XPM.ERROR';
+    if (state.loading) return 'XPM.OPENING';
+    if (state.playing) return 'XPM.PLAYING';
+    if (!this.song) return 'XPM.READY';
+    return state.currentTime > 0 ? 'XPM.PAUSED' : 'XPM.STOPPED';
+  }
 
   show(stage: Stage): void { this.stage = stage; try { localStorage.setItem(STAGE_KEY, stage); } catch { /* Not remembered. */ } this.readWords(); this.changes.markForCheck(); }
   turn(by: number): void { this.show(this.stages[(this.stages.indexOf(this.stage) + by + this.stages.length) % this.stages.length]); }
@@ -65,9 +72,18 @@ export class XpMediaPlayerComponent extends DesktopPlayer {
     this.branches = all;
   }
   isOpen(branch: Branch): boolean { return this.openBranches.has(branch.opens!); }
-  fold(branch: Branch, event?: Event): void { event?.stopPropagation(); if (!this.openBranches.delete(branch.opens!)) this.openBranches.add(branch.opens!); this.grow(); }
+  fold(branch: Branch, event?: Event): void {
+    event?.stopPropagation();
+    if (!this.openBranches.delete(branch.opens!)) this.openBranches.add(branch.opens!);
+    this.grow();
+  }
   enter(branch: Branch): void { if (branch.kind) this.go(branch.kind, branch.id); else this.fold(branch); }
-  reveal = (index: number): void => { const view = this.list; if (!view) return; const { start, end } = { start: view.measureScrollOffset() / 18, end: (view.measureScrollOffset() + view.getViewportSize()) / 18 }; if (index < start + 1) view.scrollToIndex(index); else if (index > end - 2) view.scrollToOffset((index + 2) * 18 - view.getViewportSize()); };
+  reveal = (index: number): void => {
+    const view = this.list;
+    if (!view) return;
+    const { start, end } = { start: view.measureScrollOffset() / 18, end: (view.measureScrollOffset() + view.getViewportSize()) / 18 };
+    if (index < start + 1) view.scrollToIndex(index); else if (index > end - 2) view.scrollToOffset((index + 2) * 18 - view.getViewportSize());
+  };
 
   get skinName(): string { return this.panel.skinOptions.find(option => option.id === this.skin)?.name ?? ''; }
   apply(): void { if (this.skin !== 'wmp') this.panel.setSkin(this.skin); else this.go('now'); }

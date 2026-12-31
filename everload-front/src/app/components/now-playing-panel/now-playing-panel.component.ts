@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, AfterViewChecked, HostListener, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { EMPTY, forkJoin, Subscription, from, of, timer } from 'rxjs';
+import { EMPTY, forkJoin, Subscription, of, timer } from 'rxjs';
 import { catchError, exhaustMap, map, takeWhile } from 'rxjs/operators';
 import { ArtistProfileDto, MusicMetadataDto, MusicService, PlayerState } from '../../services/music.service';
 import { NasService } from '../../services/nas.service';
@@ -1068,7 +1068,8 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     // The bin keeps its corner, as in Windows; hidden icons look for a place when they come back.
     const free = Array.from({ length: shown.length + 1 }, (_, cell) => ({ x: 18 + Math.floor(cell / rows) * 100, y: 24 + (cell % rows) * 78 }))
       .filter(cell => cell.x !== next.recycle?.x || cell.y !== next.recycle?.y);
-    shown.sort((a, b) => name(a).localeCompare(name(b))).forEach((id, index) => { next[id] = free[index]; });
+    shown.sort((a, b) => name(a).localeCompare(name(b)));
+    shown.forEach((id, index) => { next[id] = free[index]; });
     this.desktopIconPositions = this.fitDesktopIconPositions(next);
     this.saveDesktopIconPositions();
   }
@@ -4286,7 +4287,10 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (!this.isOpen) return;
     if (this.settingsOpen) { this.resetInactivityTimestamp(); return; }
     if (this.screensaverActive) { this.dismissScreensaver(); return; }
-    if (this.bsodActive) { if (event.key === 'Enter') this.bsodActive = false; return; }
+    if (this.bsodActive) {
+      if (event.key === 'Enter') this.bsodActive = false;
+      return;
+    }
     this.resetInactivityTimestamp();
     this.bsodKeySeq = (this.bsodKeySeq + event.key.toLowerCase()).slice(-this.bsodCode.length);
     if (this.bsodKeySeq === this.bsodCode) { this.bsodActive = true; this.bsodKeySeq = ''; }
@@ -4496,8 +4500,12 @@ export class NowPlayingPanelComponent implements OnInit, AfterViewChecked, OnDes
     if (before === name) return;
     this.focusWindow(app === 'winamp' ? 'player' : app); this.cdr.detectChanges(); // A new menu measures itself again.
     const { left, bottom } = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const items = app === 'manager' ? this.managerEntries(menu) : app === 'browser' ? this.browserEntries(menu) : app === 'notepad' ? this.notepadEntries(menu) : this.winampEntries();
-    this.appMenu = { name, x: left, y: bottom, items };
+    this.appMenu = { name, x: left, y: bottom, items: this.appEntries(app, menu) };
+  }
+  private appEntries(app: string, menu: string): MenuEntry[] {
+    if (app === 'manager') return this.managerEntries(menu);
+    if (app === 'browser') return this.browserEntries(menu);
+    return app === 'notepad' ? this.notepadEntries(menu) : this.winampEntries();
   }
   private winampEntries(): MenuEntry[] {
     return [{ label: 'XPM.OPEN', run: () => this.openExplorerWindow() }, { label: 'WINAMP.SKINS', run: () => this.openWinampSkins() }, {},

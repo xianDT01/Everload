@@ -118,7 +118,12 @@ export abstract class DesktopPlayer implements OnInit, OnDestroy {
       const way = this.down ? -1 : 1;
       // Collating thousands of names is slow: prepare each text once.
       const marked = songs.map(song => ({ song, text: column === 'duration' ? '' : text(song) }));
-      marked.sort((a, b) => way * (column === 'duration' ? (a.song.duration || 0) - (b.song.duration || 0) : !a.text !== !b.text ? way * (a.text ? -1 : 1) : compareText(a.text, b.text)));
+      marked.sort((a, b) => {
+        if (column === 'duration') return way * ((a.song.duration || 0) - (b.song.duration || 0));
+        // The ones without a text go last both ways.
+        if (Boolean(a.text) !== Boolean(b.text)) return a.text ? -1 : 1;
+        return way * compareText(a.text, b.text);
+      });
       songs = marked.map(({ song }) => song);
     }
     const marked = this.rows[this.picked];
@@ -126,7 +131,10 @@ export abstract class DesktopPlayer implements OnInit, OnDestroy {
     this.picked = marked ? songs.findIndex(song => song.path === marked.path && song.nasPathId === marked.nasPathId) : -1;
   }
   order(column: SortColumn): void { this.down = this.sort === column && !this.down; this.sort = column; this.fill(); }
-  arrow(column: SortColumn): string { return this.sort === column ? this.down ? '▼' : '▲' : ''; }
+  arrow(column: SortColumn): string {
+    if (this.sort !== column) return '';
+    return this.down ? '▼' : '▲';
+  }
   find(text: string): void { this.query = text; this.fill(); }
 
   /** Plays a list from one of its songs, leaving out what is no longer there. */

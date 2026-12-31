@@ -67,7 +67,11 @@ export class FoobarComponent extends DesktopPlayer {
     }
     this.nodes = nodes;
   }
-  unfold(node: Node, event: Event): void { event.stopPropagation(); if (!this.unfolded.delete(node.key)) this.unfolded.add(node.key); this.grow(); }
+  unfold(node: Node, event: Event): void {
+    event.stopPropagation();
+    if (!this.unfolded.delete(node.key)) this.unfolded.add(node.key);
+    this.grow();
+  }
   opened(node: Node): boolean { return this.unfolded.has(node.key); }
   view(node: Node): void { this.viewed = node.kind === 'songs' ? undefined : { kind: node.kind, id: node.id, label: node.label, plain: true }; this.go(node.kind, node.id); }
   override go(kind: PlaceKind, id?: string): void { super.go(kind, id); this.list?.scrollToIndex(0); }

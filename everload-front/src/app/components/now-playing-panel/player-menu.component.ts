@@ -35,7 +35,11 @@ export class PlayerMenuComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     const own = this.host.nativeElement, box = own.getBoundingClientRect();
-    if (this.nested) { if (box.right > innerWidth) own.classList.add('left'); if (box.bottom > innerHeight - 34) own.style.top = `${Math.min(0, innerHeight - 40 - box.bottom)}px`; return; }
+    if (this.nested) {
+      if (box.right > innerWidth) own.classList.add('left');
+      if (box.bottom > innerHeight - 34) own.style.top = `${Math.min(0, innerHeight - 40 - box.bottom)}px`;
+      return;
+    }
     own.style.left = `${Math.max(2, Math.min(box.left, innerWidth - box.width - 4))}px`;
     own.style.top = `${Math.max(2, Math.min(box.top, innerHeight - box.height - 34))}px`;
     own.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -56,7 +60,7 @@ export class PlayerMenuComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('keydown', ['$event']) key(event: KeyboardEvent): void {
     const menu = this.host.nativeElement, all = Array.from(menu.querySelectorAll<HTMLButtonElement>(':scope > .line > button:not(:disabled)'));
-    const at = all.findIndex(button => button === document.activeElement);
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
     const go = (index: number) => all[(index + all.length) % all.length]?.focus();
     if (event.key === 'ArrowDown') go(at + 1); else if (event.key === 'ArrowUp') go(at < 0 ? -1 : at - 1); else if (event.key === 'Home') go(0); else if (event.key === 'End') go(-1);
     else if (event.key === 'ArrowRight' && at >= 0 && all[at].getAttribute('aria-haspopup')) { all[at].click(); setTimeout(() => all[at].parentElement?.querySelector<HTMLButtonElement>('app-player-menu button:not(:disabled)')?.focus()); }

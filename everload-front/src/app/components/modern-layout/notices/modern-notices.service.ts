@@ -30,8 +30,11 @@ interface Entry { id: unknown; name: string; data?: any; }
 
 /** Icon over the cover of the song. */
 export const NOTICE_BADGES: Record<Notice['kind'], string> = { playlist: 'playlist_add', queue: 'queue_music', heart: 'heart_broken', removed: 'remove', error: 'priority_high', done: 'undo' };
-export const toastIcon = (toast: ToastNotification): string => toast.roomId ? 'headphones' : toast.chatGroupId ? 'chat_bubble'
-  : ({ success: 'check', error: 'priority_high', warning: 'priority_high', info: 'notifications' } as Record<string, string>)[toast.type] ?? 'notifications';
+const TOAST_ICONS: Record<string, string> = { success: 'check', error: 'priority_high', warning: 'priority_high', info: 'notifications' };
+export function toastIcon(toast: ToastNotification): string {
+  if (toast.roomId) return 'headphones';
+  return toast.chatGroupId ? 'chat_bubble' : TOAST_ICONS[toast.type] ?? 'notifications';
+}
 
 /** What is said after an action on a song, one notice at a time. Modern, the island, the corner and the Windows desktop each draw it their way. */
 @Injectable({ providedIn: 'root' })

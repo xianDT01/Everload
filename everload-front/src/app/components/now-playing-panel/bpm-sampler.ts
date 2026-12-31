@@ -8,7 +8,10 @@ export function renderEffect(effect: Effect, rate: number): Float32Array {
   const length = LENGTH[effect];
   const out = new Float32Array(Math.round(length * rate));
   let seed = 11;
-  const noise = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+  const noise = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 1073741823.5 - 1;
+  };
   const phases = [0, 0, 0];
   /** A wave of changing pitch: `voice` keeps its own phase. */
   const turn = (voice: number, frequency: number) => phases[voice] = (phases[voice] + frequency / rate) % 1;

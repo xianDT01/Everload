@@ -512,8 +512,8 @@ export class XpBpmComponent implements OnInit, AfterViewInit, OnDestroy {
   toSong(track: MusicMetadataDto): BpmSong { return { track, pathId: track.nasPathId ?? this.pathId ?? 0 }; }
   /** A double click fills the player that is not sounding. */
   openItem(item: MusicMetadataDto): void {
-    if (item.directory) this.openFolder(item.path);
-    else void this.load(this.decks.A.state.playing && !this.decks.B.state.playing ? 'B' : !this.decks.A.song || !this.decks.A.state.playing ? 'A' : 'B', this.toSong(item));
+    if (item.directory) { this.openFolder(item.path); return; }
+    void this.load(this.decks.A.song && this.decks.A.state.playing ? 'B' : 'A', this.toSong(item));
   }
 
   /** Its place in the list of this player, as the display shows it. */

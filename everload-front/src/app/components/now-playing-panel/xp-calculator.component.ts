@@ -61,7 +61,10 @@ export class XpCalculatorComponent implements OnInit {
     if (/^\d$/.test(key)) {
       if (this.fresh) this.text = key; else if (this.text.replace(/\D/g, '').length < 16) this.text = this.text === '0' ? key : this.text + key;
       this.fresh = false;
-    } else if (key === ',') { if (this.fresh) this.text = '0.'; else if (!this.text.includes('.')) this.text += '.'; this.fresh = false; }
+    } else if (key === ',') {
+      if (this.fresh) this.text = '0.'; else if (!this.text.includes('.')) this.text += '.';
+      this.fresh = false;
+    }
     else if (key in SIGNS) {
       if (this.operation && this.second) this.put(this.solve(this.total, this.operation, value));
       this.total = Number(this.text); this.operation = key as Operation; this.again = null; this.fresh = true; this.second = false;
@@ -84,7 +87,12 @@ export class XpCalculatorComponent implements OnInit {
 
   typed(event: KeyboardEvent): void {
     const { key } = event;
-    if (event.ctrlKey || event.metaKey) { if (key.toLowerCase() === 'c') this.copy(); else if (key.toLowerCase() === 'v') void this.paste(); else return; event.preventDefault(); event.stopPropagation(); return; }
+    if (event.ctrlKey || event.metaKey) {
+      if (key.toLowerCase() === 'c') this.copy(); else if (key.toLowerCase() === 'v') void this.paste(); else return;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const known: Record<string, string> = { Enter: '=', '.': ',', F9: '±', '@': 'sqrt', r: '1/x' }, wanted = known[key] ?? key;
     if (event.altKey || !/^(\d|[-+*/=,%±]|sqrt|1\/x|Backspace|Delete|Escape)$/.test(wanted)) return;
     event.preventDefault(); event.stopPropagation(); this.press(wanted);

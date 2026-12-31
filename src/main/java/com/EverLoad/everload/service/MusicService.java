@@ -50,6 +50,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MusicService {
 
+    private static final String AUTO_IMAGE_URL = "/api/music/artist-auto-image/";
     private static final String FOUND_KEY = "found";
     private static final String IMAGE_URL_KEY = "imageUrl";
 
@@ -340,7 +341,7 @@ public class MusicService {
                     .filter(name -> name.matches("(?i)[^\\s%?#\"]+\\.(jpe?g|png|webp)"))
                     .collect(Collectors.toCollection(ArrayList::new));
             Collections.shuffle(images);
-            return images.stream().limit(limit).map(name -> "/api/music/artist-auto-image/" + name).toList();
+            return images.stream().limit(limit).map(name -> AUTO_IMAGE_URL + name).toList();
         } catch (IOException e) {
             log.debug("Could not list the artist images: {}", e.getMessage());
             return List.of();
@@ -369,7 +370,7 @@ public class MusicService {
     private Optional<String> findStoredArtistImage(String safeFilename, Path autoDir) {
         Path filePath = autoDir.resolve(safeFilename).normalize();
         if (!filePath.startsWith(autoDir) || !Files.exists(filePath)) return Optional.empty();
-        return Optional.of("/api/music/artist-auto-image/" + safeFilename);
+        return Optional.of(AUTO_IMAGE_URL + safeFilename);
     }
 
     private Map<String, Object> cacheArtistImage(String normalizedArtist, Optional<String> image) {
@@ -432,7 +433,7 @@ public class MusicService {
             Path target = dir.resolve(filename).normalize();
             if (!target.startsWith(dir)) return "";
             Files.write(target, bytes);
-            return "/api/music/artist-auto-image/" + filename;
+            return AUTO_IMAGE_URL + filename;
         } catch (Exception e) {
             log.debug("Could not persist artist image {}: {}", filename, e.getMessage());
         }

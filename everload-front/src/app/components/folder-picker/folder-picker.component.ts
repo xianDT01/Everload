@@ -71,7 +71,8 @@ export class FolderPickerComponent implements OnInit, OnDestroy {
   }
   get insidePath(): string {
     const s = this.storage;
-    return s ? s.root + (s.relativePath ? '/' + s.relativePath : '') : DOCKER_PATH;
+    if (!s) return DOCKER_PATH;
+    return s.root + (s.relativePath ? '/' + s.relativePath : '');
   }
   get connectedRoot(): string { return this.storage?.root || DOCKER_PATH; }
   get cleanHostPath(): string {

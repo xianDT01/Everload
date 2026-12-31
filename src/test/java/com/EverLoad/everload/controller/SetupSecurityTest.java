@@ -5,7 +5,7 @@ import com.everload.everload.service.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,14 +19,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
 class SetupSecurityTest {
     @Autowired MockMvc mvc;
-    @MockBean SetupService setup;
-    @MockBean AuthService auth;
-    @MockBean NasService nas;
-    @MockBean SetupIntegrationService integrations;
-    @MockBean JwtUtil jwt;
-    @MockBean UserDetailsServiceImpl details;
-    @MockBean TokenRevocationService revocations;
-    @MockBean MaintenanceService maintenance;
+    @MockitoBean SetupService setup;
+    @MockitoBean AuthService auth;
+    @MockitoBean NasService nas;
+    @MockitoBean SetupIntegrationService integrations;
+    @MockitoBean JwtUtil jwt;
+    @MockitoBean UserDetailsServiceImpl details;
+    @MockitoBean TokenRevocationService revocations;
+    @MockitoBean MaintenanceService maintenance;
 
     @BeforeEach void tokens() {
         for (String role : new String[]{"ADMIN", "BASIC_USER"}) {

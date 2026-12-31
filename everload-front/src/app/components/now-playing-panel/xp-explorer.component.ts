@@ -102,7 +102,11 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     const start = this.start, asked = changes['start'] && !changes['start'].firstChange && start && this.drives.length, stale = changes['revision'] && !changes['revision'].firstChange;
     // Later: the desktop is still being drawn and the title of its window changes.
-    if (asked || stale) queueMicrotask(() => { if (stale) { this.tree++; this.refresh(); } if (asked) this.go(start); this.cdr.markForCheck(); });
+    if (asked || stale) queueMicrotask(() => {
+      if (stale) { this.tree++; this.refresh(); }
+      if (asked) this.go(start);
+      this.cdr.markForCheck();
+    });
   }
   ngOnDestroy(): void { this.request?.unsubscribe(); this.work?.unsubscribe(); clearTimeout(this.slowClick); }
 
@@ -156,7 +160,9 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
     this.announce(); this.load();
   }
   private announce(): void {
-    this.moved.emit({ ...this.place, title: this.found !== null ? this.t('XPX.SEARCH_RESULTS') : this.nameOf(this.place), icon: this.found !== null ? 'search' : this.atTop ? 'pc' : this.place.sub ? 'folder' : 'drive' });
+    const place = this.place.sub ? 'folder' : 'drive';
+    if (this.found !== null) this.moved.emit({ ...this.place, title: this.t('XPX.SEARCH_RESULTS'), icon: 'search' });
+    else this.moved.emit({ ...this.place, title: this.nameOf(this.place), icon: this.atTop ? 'pc' : place });
   }
   pathText(place: Place): string {
     return place.pathId === null ? this.t('WINDOWS.MY_COMPUTER') : [this.nameOf({ pathId: place.pathId, sub: '' }), ...parts(place.sub)].join('\\');
@@ -179,7 +185,10 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
     this.music.invalidateBrowseCache(pathId, sub);
     this.request = this.allPages({ pathId, sub }).subscribe({
       next: ({ items, last }) => {
-        this.loading = !last; this.show(items); if (last) then?.(); this.cdr.markForCheck();
+        this.loading = !last;
+        this.show(items);
+        if (last) then?.();
+        this.cdr.markForCheck();
       },
       error: () => { this.loading = false; this.show([]); this.error = 'XPX.OPEN_ERROR'; this.cdr.markForCheck(); }
     });
@@ -255,7 +264,10 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
   idOf(item: MusicMetadataDto): number { return item.nasPathId ?? this.place.pathId!; }
   key(item: MusicMetadataDto): string { return this.atTop && this.found === null ? item.path : `${this.idOf(item)}:${item.path}`; }
   readonly byKey = (_: number, item: MusicMetadataDto): string => this.key(item);
-  icon(item: MusicMetadataDto): string { return this.atTop && this.found === null ? 'drive' : item.directory ? 'folder' : 'song'; }
+  icon(item: MusicMetadataDto): string {
+    if (this.atTop && this.found === null) return 'drive';
+    return item.directory ? 'folder' : 'song';
+  }
   type(item: MusicMetadataDto): string {
     if (this.icon(item) === 'drive') return this.t('XPX.DRIVE');
     return item.directory ? this.t('WINDOWS.TYPE_FOLDER') : this.t('XPX.SOUND', { type: extension(item.name).slice(1).toUpperCase() || 'MP3' });
@@ -384,7 +396,10 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
       event.preventDefault(); event.stopPropagation(); return;
     }
     if (this.dialog || (event.target as Element).closest('input, select')) return;
-    if (this.menu) { if (this.menuKey(event)) event.preventDefault(); return; }
+    if (this.menu) {
+      if (this.menuKey(event)) event.preventDefault();
+      return;
+    }
     const inFiles = !!(event.target as Element).closest('.files');
     if (this.shortcut(event) || inFiles && this.fileKey(event)) { event.preventDefault(); event.stopPropagation(); }
   }
@@ -392,7 +407,11 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
   private dismiss(): boolean {
     if (this.renaming) { this.renaming = null; this.focusFiles(); return true; }
     if (this.menu) { this.closeMenu(); this.focusFiles(); return true; }
-    if (this.dialog) { if (this.dialog.kind === 'work') this.dialog.stop(); else this.dialog = null; this.focusFiles(); return true; }
+    if (this.dialog) {
+      if (this.dialog.kind === 'work') this.dialog.stop(); else this.dialog = null;
+      this.focusFiles();
+      return true;
+    }
     if (this.clipboard?.mode === 'cut') { this.clipboard = null; return true; }
     if (this.selected.size) { this.selected = new Set(); return true; }
     return false;
@@ -418,7 +437,11 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
   }
   private fileKey(event: KeyboardEvent): boolean {
     if (event.key === 'Backspace') { this.goUp(); return true; }
-    if (event.key === 'Enter') { const item = this.chosen.find(one => this.key(one) === this.focused) ?? this.chosen[0]; if (item) this.activate(item); return true; }
+    if (event.key === 'Enter') {
+      const item = this.chosen.find(one => this.key(one) === this.focused) ?? this.chosen[0];
+      if (item) this.activate(item);
+      return true;
+    }
     const keys = this.shown.map(item => this.key(item)), at = keys.indexOf(this.focused);
     if (!keys.length) return false;
     const across = this.across(), page = Math.max(1, Math.floor((this.files!.nativeElement.clientHeight || 300) / this.itemHeight())) * across.row;
@@ -720,7 +743,12 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
     if (/[\\/:*?"<>|]/.test(name)) { this.say('error', 'XPX.ERROR', 'XPX.BAD_NAME'); return; }
     if (end && !name.toLowerCase().endsWith(end.toLowerCase())) name += end;
     this.nas.rename(id, item.path, name).subscribe({
-      next: () => { this.pickOne(`${id}:${[...parts(parentOf(item.path)), name].join('/')}`); if (item.directory) this.tree++; this.refresh(); this.cdr.markForCheck(); },
+      next: () => {
+        this.pickOne(`${id}:${[...parts(parentOf(item.path)), name].join('/')}`);
+        if (item.directory) this.tree++;
+        this.refresh();
+        this.cdr.markForCheck();
+      },
       error: error => this.fail(error)
     });
   }
@@ -772,7 +800,8 @@ export class XpExplorerComponent implements OnInit, OnChanges, OnDestroy {
   drop(event: DragEvent, folder: MusicMetadataDto | null): void {
     if (folder && !folder.directory) return;
     event.stopPropagation();
-    this.dropOn(event, folder ? this.icon(folder) === 'drive' ? { pathId: Number(folder.path), sub: '' } : { pathId: this.idOf(folder), sub: folder.path } : this.place);
+    if (!folder) this.dropOn(event, this.place);
+    else this.dropOn(event, this.icon(folder) === 'drive' ? { pathId: Number(folder.path), sub: '' } : { pathId: this.idOf(folder), sub: folder.path });
   }
   dropOn(event: DragEvent, to: Place): void {
     event.preventDefault();

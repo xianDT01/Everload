@@ -2471,12 +2471,10 @@ export class MusicService {
         this.preloadTriggeredForPath = null;
       }
       if (this.mixes?.()) { this.crossfadeTriggeredForPath = state.currentTrack.path; return; }
-      if (state.currentTrack.path !== this.crossfadeTriggeredForPath) {
-        // New track started — apply fade-in if crossfade is on
-        if (this.crossfadeDuration > 0 && state.currentTrack.path !== this.crossfadeTriggeredForPath) {
-          this.crossfadeTriggeredForPath = state.currentTrack.path;
-          this.mainPlayer.scheduleFadeIn(Math.min(this.crossfadeDuration, 5));
-        }
+      // New track started — apply fade-in if crossfade is on
+      if (this.crossfadeDuration > 0 && state.currentTrack.path !== this.crossfadeTriggeredForPath) {
+        this.crossfadeTriggeredForPath = state.currentTrack.path;
+        this.mainPlayer.scheduleFadeIn(Math.min(this.crossfadeDuration, 5));
       }
 
       const timeLeft = state.duration - state.currentTime;
@@ -2501,10 +2499,8 @@ export class MusicService {
 
       this.preloadTriggeredForPath = state.currentTrack.path;
       const next = this.peekNextTrack();
-      if (next && next.track.path !== state.currentTrack.path) {
-        if (next.track.source !== 'youtube' && next.track.source !== 'ytmusic') {
-          this.doPreload(next.track, next.pathId);
-        }
+      if (next && next.track.path !== state.currentTrack.path && next.track.source !== 'youtube' && next.track.source !== 'ytmusic') {
+        this.doPreload(next.track, next.pathId);
       }
     });
   }
@@ -2670,7 +2666,10 @@ export class MusicService {
   }
 
   setQueue(pathId: number, tracks: MusicMetadataDto[], index: number) {
-    if (this.remote) { if (tracks[index]) this.remote.add(tracks[index], tracks[index].nasPathId ?? pathId); return; }
+    if (this.remote) {
+      if (tracks[index]) this.remote.add(tracks[index], tracks[index].nasPathId ?? pathId);
+      return;
+    }
     this.releasePreloadAudio(true);
     this.queueSubj.next({ tracks, pathId, index });
     if (this._shuffle) this.buildShuffleOrder();

@@ -41,7 +41,7 @@ public class ChatService {
     private final NotificationService notificationService;
     private final PersonalChatStickerRepository personalStickers;
     private final com.everload.everload.repository.ChatGroupReadRepository chatGroupReadRepository;
-    private final ChatReactionRepository reactions;
+    private final ChatReactionRepository reactionRepository;
 
     @Transactional
     public List<ChatGroupDto> getGroupsForUser(User user) {
@@ -160,6 +160,33 @@ public class ChatService {
         return toMessageDtos(messages, user);
     }
 
+    /** The kind of message, once what it carries has been checked. Any other kind is plain text. */
+    private MessageType checkedType(com.everload.everload.dto.SendMessageRequest request, User sender) {
+        String wanted = request.getMessageType() == null ? "" : request.getMessageType();
+        switch (wanted) {
+            case "YOUTUBE_SHARE":
+                return MessageType.YOUTUBE_SHARE;
+            case "BUZZ":
+                return MessageType.BUZZ;
+            case "STICKER":
+                if (!ChatStickers.contains(request.getContent()) &&
+                        (request.getContent() == null || !personalStickers.collected(request.getContent(), sender.getId()))) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown sticker");
+                }
+                return MessageType.STICKER;
+            case "ROOM":
+                if (request.getVideoId() == null || !request.getVideoId().matches("[a-z0-9]{10}")) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown room");
+                }
+                return MessageType.ROOM;
+            case "SONG":
+                checkSong(request);
+                return MessageType.SONG;
+            default:
+                return MessageType.TEXT;
+        }
+    }
+
     @Transactional
     public ChatMessageDto sendMessage(Long groupId, com.everload.everload.dto.SendMessageRequest request, User sender) {
         ChatGroup group = chatGroupRepository.findById(groupId)
@@ -172,26 +199,7 @@ public class ChatService {
             throw new ChatServiceException("Read-only member cannot send messages");
         }
 
-        MessageType msgType = MessageType.TEXT;
-        if ("YOUTUBE_SHARE".equals(request.getMessageType())) {
-            msgType = MessageType.YOUTUBE_SHARE;
-        } else if ("BUZZ".equals(request.getMessageType())) {
-            msgType = MessageType.BUZZ;
-        } else if ("STICKER".equals(request.getMessageType())) {
-            if (!ChatStickers.contains(request.getContent()) &&
-                    (request.getContent() == null || !personalStickers.collected(request.getContent(), sender.getId()))) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown sticker");
-            }
-            msgType = MessageType.STICKER;
-        } else if ("ROOM".equals(request.getMessageType())) {
-            if (request.getVideoId() == null || !request.getVideoId().matches("[a-z0-9]{10}")) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown room");
-            }
-            msgType = MessageType.ROOM;
-        } else if ("SONG".equals(request.getMessageType())) {
-            checkSong(request);
-            msgType = MessageType.SONG;
-        }
+        MessageType msgType = checkedType(request, sender);
 
         ChatMessage replyTo = null;
         if (request.getReplyToMessageId() != null) {
@@ -499,9 +507,9 @@ public class ChatService {
     public ChatMessageDto react(Long groupId, Long messageId, String emoji, User user) {
         ChatMessage message = memberMessage(groupId, messageId, user);
         if (!REACTIONS.contains(emoji)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown reaction");
-        reactions.findByMessageIdAndUserIdAndEmoji(messageId, user.getId(), emoji).ifPresentOrElse(reactions::delete,
-                () -> reactions.save(ChatReaction.builder().groupId(groupId).messageId(messageId).userId(user.getId()).emoji(emoji).build()));
-        reactions.flush();
+        reactionRepository.findByMessageIdAndUserIdAndEmoji(messageId, user.getId(), emoji).ifPresentOrElse(reactionRepository::delete,
+                () -> reactionRepository.save(ChatReaction.builder().groupId(groupId).messageId(messageId).userId(user.getId()).emoji(emoji).build()));
+        reactionRepository.flush();
         return toMessageDtos(List.of(message), user).get(0);
     }
 
@@ -521,13 +529,13 @@ public class ChatService {
     /** Keeps the replies, but without their reference to the message. */
     private void deleteWithReactions(Long messageId) {
         chatMessageRepository.detachReplies(messageId);
-        reactions.deleteByMessageId(messageId);
+        reactionRepository.deleteByMessageId(messageId);
         chatMessageRepository.deleteById(messageId);
     }
 
     private void deleteMessages(ChatGroup group) {
         chatMessageRepository.detachRepliesToGroup(group.getId());
-        reactions.deleteByGroupId(group.getId());
+        reactionRepository.deleteByGroupId(group.getId());
         chatMessageRepository.deleteByGroup(group);
     }
 
@@ -771,7 +779,7 @@ public class ChatService {
     /** The messages as this person sees them, with what everybody put on them. */
     private List<ChatMessageDto> toMessageDtos(List<ChatMessage> messages, User viewer) {
         if (messages.isEmpty()) return List.of();
-        List<ChatReaction> given = reactions.findByMessageIdInOrderById(messages.stream().map(ChatMessage::getId).toList());
+        List<ChatReaction> given = reactionRepository.findByMessageIdInOrderById(messages.stream().map(ChatMessage::getId).toList());
         Map<Long, String> names = new HashMap<>();
         if (!given.isEmpty()) {
             userRepository.findAllById(given.stream().map(ChatReaction::getUserId).distinct().toList())

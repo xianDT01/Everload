@@ -33,5 +33,6 @@ export function keyFit(a: number | null | undefined, b: number | null | undefine
 
 /** "Am", "F♯"; nothing when the song has no clear key. */
 export function keyName(key: number | null | undefined): string {
-  return key == null || key < 0 ? '' : NAMES[key % 12] + (key < 12 ? '' : 'm');
+  if (key == null || key < 0) return '';
+  return NAMES[key % 12] + (key < 12 ? '' : 'm');
 }

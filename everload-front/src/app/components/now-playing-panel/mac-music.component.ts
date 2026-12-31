@@ -62,11 +62,16 @@ export class MacMusicComponent extends DesktopPlayer {
     this.albums = place.kind === 'albums' ? library.albums.filter(album => has(album.name + ' ' + album.artist)) : [];
     this.artists = place.kind === 'artists' || place.kind === 'artist' ? library.artists.filter(artist => has(artist.name)) : [];
     this.album = place.kind === 'album' ? library.albums.find(album => album.key === place.id) : undefined;
-    this.artist = place.kind === 'artist' ? library.artists.find(artist => artist.key === place.id) : place.kind === 'artists' ? this.artists[0] : undefined;
+    if (place.kind === 'artist') this.artist = library.artists.find(artist => artist.key === place.id);
+    else this.artist = place.kind === 'artists' ? this.artists[0] : undefined;
     this.artistAlbums = this.artist ? albumsOf(this.artist.songs) : [];
     this.loose = this.artist ? this.artist.songs.filter(song => !song.album) : [];
   }
-  override find(text: string): void { if (text && ['home', 'album', 'auto'].includes(this.place.kind)) this.go('songs'); super.find(text); this.shown = 60; }
+  override find(text: string): void {
+    if (text && ['home', 'album', 'auto'].includes(this.place.kind)) this.go('songs');
+    super.find(text);
+    this.shown = 60;
+  }
   /** The album of the whole library, not only the songs of one artist. */
   openAlbum(album?: Album): void { if (album) this.go('album', album.key); }
   more(event: Event): void { const at = event.target as HTMLElement; if (at.scrollTop + at.clientHeight > at.scrollHeight - 500 && this.shown < Math.max(this.albums.length, this.artistAlbums.length)) this.shown += 60; }

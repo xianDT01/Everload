@@ -61,7 +61,7 @@ final class SongPulse {
     private final double[] near = new double[NOTES];
     private final double[] far = new double[NOTES];
     private final double[] noteSum = new double[NOTES];
-    private float[][] notes = new float[4096][];
+    private float[][] pictures = new float[4096][];
     private float[] energy = new float[32_768];
     private float[] bass = new float[32_768];
     private int frames;
@@ -98,13 +98,13 @@ final class SongPulse {
     }
 
     private void picture(int index) {
-        if (index == notes.length) notes = Arrays.copyOf(notes, index * 2);
+        if (index == pictures.length) pictures = Arrays.copyOf(pictures, index * 2);
         float[] now = new float[NOTES];
         for (int i = 0; i < NOTES; i++) {
             now[i] = (float) Math.log(1e-3 + noteSum[i]);
             noteSum[i] = 0;
         }
-        notes[index] = now;
+        pictures[index] = now;
     }
 
     double seconds() { return frames / FPS; }
@@ -345,7 +345,7 @@ final class SongPulse {
         double[] total = new double[4];
         for (int clue = 0; clue < 6; clue++) {
             double[] score = new double[4];
-            double sum = 0;
+            double whole = 0;
             for (int i = Math.max(from, 8); i < Math.min(to, beats.length - 9); i++) {
                 double value = switch (clue) {
                     case 3 -> Math.pow(distance(sound, i, 8), 2);
@@ -354,9 +354,9 @@ final class SongPulse {
                     default -> distance(sound, i, 1 << clue);
                 };
                 score[i % 4] += value;
-                sum += value;
+                whole += value;
             }
-            for (int i = 0; i < 4; i++) total[i] += (clue == 4 ? KICK : 1) * score[i] / (sum + 1e-9);
+            for (int i = 0; i < 4; i++) total[i] += (clue == 4 ? KICK : 1) * score[i] / (whole + 1e-9);
         }
         return total;
     }
@@ -370,11 +370,12 @@ final class SongPulse {
     private float[] notes(double from, double to) {
         float[] result = new float[NOTES];
         double start = Math.max(0, from * FPS / PICTURE);
-        double end = Math.min(frames / PICTURE, to * FPS / PICTURE);
+        int complete = frames / PICTURE;
+        double end = Math.min(complete, to * FPS / PICTURE);
         for (int i = (int) start; i < end; i++) {
             // The pictures at both ends only belong in part to these seconds.
             float share = (float) ((Math.min(end, i + 1.0) - Math.max(start, i)) / (end - start));
-            for (int n = 0; n < NOTES; n++) result[n] += notes[i][n] * share;
+            for (int n = 0; n < NOTES; n++) result[n] += pictures[i][n] * share;
         }
         float mean = 0;
         for (float value : result) mean += value / NOTES;
@@ -400,10 +401,10 @@ final class SongPulse {
         int start = Math.max(0, (int) Math.round(from * FPS));
         int end = Math.min(frames, (int) Math.round(to * FPS));
         double all = 0;
-        double low = 0;
-        for (int i = start; i < end; i++) { all += energy[i]; low += bass[i]; }
+        double deep = 0;
+        for (int i = start; i < end; i++) { all += energy[i]; deep += bass[i]; }
         int count = Math.max(1, end - start);
-        return 10 * Math.log10(all / count + 1e-7) + 10 * Math.log10(low / count + 1e-7);
+        return 10 * Math.log10(all / count + 1e-7) + 10 * Math.log10(deep / count + 1e-7);
     }
 
     /** The bars between two seconds where the song grows the most ([sign] 1) or falls the most (-1). */
@@ -460,16 +461,18 @@ final class SongPulse {
         double[] total = new double[4];
         for (int clue = 0; clue < 3; clue++) {
             double[] score = new double[4];
-            double sum = 0;
+            double whole = 0;
             for (int i = first; i < Math.min(to, beats.length - 17); i += 4) {
                 if (i < Math.max(from, 16)) continue;
-                double value = clue == 0 ? Math.pow(loudness(beats[i], beats[i + 16]) - loudness(beats[i - 16], beats[i]), 2)
-                        : clue == 1 ? Math.pow(loudness(beats[i], beats[i + 4]) - loudness(beats[i - 4], beats[i]), 2)
-                        : Math.pow(distance(bars.sound(), i, 16), 2);
+                double value = switch (clue) {
+                    case 0 -> Math.pow(loudness(beats[i], beats[i + 16]) - loudness(beats[i - 16], beats[i]), 2);
+                    case 1 -> Math.pow(loudness(beats[i], beats[i + 4]) - loudness(beats[i - 4], beats[i]), 2);
+                    default -> Math.pow(distance(bars.sound(), i, 16), 2);
+                };
                 score[i / 4 % 4] += value;
-                sum += value;
+                whole += value;
             }
-            for (int i = 0; i < 4; i++) total[i] += score[i] / (sum + 1e-9);
+            for (int i = 0; i < 4; i++) total[i] += score[i] / (whole + 1e-9);
         }
         return total;
     }
@@ -485,8 +488,8 @@ final class SongPulse {
                 // Drums are in all the notes at once: only what rises above its neighbours is a note.
                 double around = 0;
                 int count = 0;
-                for (int j = Math.max(0, n - 3); j <= Math.min(NOTES - 1, n + 3); j++) if (j != n) { around += notes[i][j]; count++; }
-                result[(n + 9) % 12] += Math.max(0, notes[i][n] - around / count);
+                for (int j = Math.max(0, n - 3); j <= Math.min(NOTES - 1, n + 3); j++) if (j != n) { around += pictures[i][j]; count++; }
+                result[(n + 9) % 12] += Math.max(0, pictures[i][n] - around / count);
             }
         }
         return result;

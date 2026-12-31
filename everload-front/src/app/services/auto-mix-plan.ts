@@ -52,7 +52,10 @@ const SHORTEST_PART = 60;
 const OTHER_LENGTH = 0.6;
 
 /** Of several lengths, the nearest to the one wanted. */
-const closest = (lengths: number[], wanted = WANTED) => lengths.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0];
+function closest(lengths: number[], wanted = WANTED): number {
+  lengths.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
+  return lengths[0];
+}
 
 /** Speed that makes a tempo match another, also at half or double time. */
 export function matchRate(bpm: number, wanted: number): number | null {
@@ -62,7 +65,10 @@ export function matchRate(bpm: number, wanted: number): number | null {
 }
 
 /** Seconds that two songs can sound together: the worse their notes agree, the fewer. */
-const wantedCut = (fit: number) => fit >= 0.3 ? WANTED_CUT : fit >= 0 ? 8 : 4;
+function wantedCut(fit: number): number {
+  if (fit >= 0.3) return WANTED_CUT;
+  return fit >= 0 ? 8 : 4;
+}
 
 /** From the end of a strong part of one song to where the next one gets going: both fall in the middle of the mix. */
 function beatCut(fall: MixMoment, rise: MixMoment | null, next: MixPoints, from: number, fit: number): MixPlan[] {
@@ -101,8 +107,11 @@ function planCuts(out: MixPoints | null, next: MixPoints | null, from: number, e
       const clear = 0.7 * fall.strength / clearest(out.falls) + 0.7 * (rise?.strength ?? 0) / clearest(rises)
         - 2 * Math.max(0, 1 - (fall.at - entered) / SHORTEST_PART);
       const id = `${Math.round(fall.at)}>${Math.round(rise?.at ?? 0)}`;
-      beatCut(fall, rise, next, from, fit).forEach((beat, place) => plans.push({ ...beat, id: place ? `${id}x${Math.round(beat.seconds / beat.beat / 4)}` : id,
-        score: clear + fit - 0.4 * Math.abs(beat.rate - 1) / LARGEST_CHANGE - (place ? OTHER_LENGTH * place : beat.seconds < wantedCut(fit) * 0.6 ? 0.3 : 0) }));
+      beatCut(fall, rise, next, from, fit).forEach((beat, place) => {
+        const tooShort = beat.seconds < wantedCut(fit) * 0.6 ? 0.3 : 0;
+        plans.push({ ...beat, id: place ? `${id}x${Math.round(beat.seconds / beat.beat / 4)}` : id,
+          score: clear + fit - 0.4 * Math.abs(beat.rate - 1) / LARGEST_CHANGE - (place ? OTHER_LENGTH * place : tooShort) });
+      });
       const echo = echoCut(fall, rise, next, from);
       if (echo) plans.push({ ...echo, id: id + 'e', score: clear - 1.5 });
     }
